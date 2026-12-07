@@ -2,3 +2,10 @@
 target/
 node_modules/
 dist/
+.flattened-pom.xml
+*.log
+.idea/
+.vscode/
+storybook-static/
+test-results/
+playwright-report/
