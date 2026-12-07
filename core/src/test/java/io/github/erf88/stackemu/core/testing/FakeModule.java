@@ -1,0 +1,94 @@
+package io.github.erf88.stackemu.core.testing;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.erf88.stackemu.core.module.ConnectionInfo;
+import io.github.erf88.stackemu.core.module.ContainerSpec;
+import io.github.erf88.stackemu.core.module.HealthCheck;
+import io.github.erf88.stackemu.core.module.PortSpec;
+import io.github.erf88.stackemu.core.module.ProvisionReport;
+import io.github.erf88.stackemu.core.module.Provisioner;
+import io.github.erf88.stackemu.core.module.ServiceConnection;
+import io.github.erf88.stackemu.core.module.ServiceDescriptor;
+import io.github.erf88.stackemu.core.module.ServiceModule;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/** A service module for tests: a tiny HTTP container with one port named {@code http}. */
+public final class FakeModule implements ServiceModule {
+  public static final String IMAGE = "traefik/whoami:v1.10";
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  private final ServiceDescriptor descriptor;
+  private final List<ServiceConnection> provisioned = new CopyOnWriteArrayList<>();
+  private volatile ProvisionReport report = new ProvisionReport(List.of(), List.of(), List.of());
+
+  public FakeModule(String id, int containerPort, int hostPort) {
+    this(id, List.of(new PortSpec("http", containerPort, hostPort)), Optional.empty());
+  }
+
+  private FakeModule(String id, List<PortSpec> ports, Optional<String> dataPath) {
+    descriptor =
+        new ServiceDescriptor(
+            id,
+            "Fake " + id,
+            "#4f46e5",
+            new ContainerSpec(IMAGE, ports, Map.of(), List.of(), dataPath),
+            new HealthCheck.HttpCheck("http", "/", Duration.ofSeconds(30)));
+  }
+
+  public static FakeModule withoutPorts(String id) {
+    return new FakeModule(id, List.of(), Optional.empty());
+  }
+
+  public static FakeModule withData(String id, int containerPort, int hostPort) {
+    return new FakeModule(
+        id, List.of(new PortSpec("http", containerPort, hostPort)), Optional.of("/data"));
+  }
+
+  public FakeModule failProvisioning(String resource) {
+    report = new ProvisionReport(List.of(), List.of(), List.of(resource));
+    return this;
+  }
+
+  public List<ServiceConnection> provisioned() {
+    return provisioned;
+  }
+
+  @Override
+  public ServiceDescriptor descriptor() {
+    return descriptor;
+  }
+
+  @Override
+  public JsonNode configSchema() {
+    var schema = JSON.createObjectNode();
+    schema.put("type", "object");
+    schema.put("description", "Fake service used in tests.");
+    schema.put("x-description-pt-BR", "Serviço falso usado nos testes.");
+    schema.putObject("properties");
+    schema.put("additionalProperties", false);
+    return schema;
+  }
+
+  @Override
+  public Provisioner provisioner() {
+    return (connection, settings) -> {
+      provisioned.add(connection);
+      return report;
+    };
+  }
+
+  @Override
+  public List<ConnectionInfo> connections(ServiceConnection connection) {
+    var http = connection.external().get("http");
+    return List.of(
+        new ConnectionInfo(
+            descriptor.id() + ".endpoint",
+            descriptor.displayName() + " endpoint",
+            "http://" + http.host() + ":" + http.port()));
+  }
+}
