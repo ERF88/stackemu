@@ -1,0 +1,21 @@
+import { wcagContrast } from "culori";
+import { describe, expect, it } from "vitest";
+import { brandFor, serviceBrands } from "./services";
+
+const SURFACE = { light: "#ffffff", dark: "#18191b" };
+
+describe("service brands", () => {
+  it.each(Object.values(serviceBrands))("$id names its icon's source and license", (brand) => {
+    expect(brand.source.trim()).not.toBe("");
+    expect(brand.license.trim()).not.toBe("");
+  });
+
+  it.each(Object.values(serviceBrands))("$id colors stand out from the surface in both themes", (brand) => {
+    expect(wcagContrast(brand.color.light, SURFACE.light)).toBeGreaterThanOrEqual(3);
+    expect(wcagContrast(brand.color.dark, SURFACE.dark)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("has no brand for an unknown service", () => {
+    expect(brandFor("nope")).toBeUndefined();
+  });
+});
