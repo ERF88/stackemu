@@ -103,6 +103,40 @@ class AwsApiTest {
         });
   }
 
+  @Test
+  void purgeAnswersNoContent() throws Exception {
+    withS3(
+        AwsApiTest::sqsReply,
+        () ->
+            given()
+                .contentType("application/json")
+                .post("/api/v1/services/aws/sqs/queues/jobs/purge")
+                .then()
+                .statusCode(204));
+  }
+
+  /** The queue url lookup and the purge both succeed; the SDK speaks JSON or query XML. */
+  private static void sqsReply(HttpExchange exchange) throws IOException {
+    var json =
+        String.valueOf(exchange.getRequestHeaders().getFirst("Content-Type"))
+            .startsWith("application/x-amz-json");
+    var url = "http://localhost/000000000000/jobs";
+    var body =
+        json
+            ? "{\"QueueUrl\":\"" + url + "\"}"
+            : "<GetQueueUrlResponse><GetQueueUrlResult><QueueUrl>"
+                + url
+                + "</QueueUrl></GetQueueUrlResult></GetQueueUrlResponse>";
+    exchange.getRequestBody().readAllBytes();
+    exchange
+        .getResponseHeaders()
+        .add("Content-Type", json ? "application/x-amz-json-1.0" : "application/xml");
+    var bytes = body.getBytes(StandardCharsets.UTF_8);
+    exchange.sendResponseHeaders(200, bytes.length);
+    exchange.getResponseBody().write(bytes);
+    exchange.close();
+  }
+
   private static void reply(HttpExchange exchange, int status, String body) throws IOException {
     var bytes = body.getBytes(StandardCharsets.UTF_8);
     exchange.getResponseHeaders().add("Content-Type", "application/xml");

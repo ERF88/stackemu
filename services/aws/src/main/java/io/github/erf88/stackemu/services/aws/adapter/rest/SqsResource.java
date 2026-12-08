@@ -86,6 +86,7 @@ public class SqsResource {
 
   @POST
   @Path("queues/{name}/purge")
+  @APIResponse(responseCode = "204", description = "No Content")
   public void purge(@PathParam("name") String name) {
     sqs().purge(name);
   }
