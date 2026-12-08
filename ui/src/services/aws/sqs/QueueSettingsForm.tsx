@@ -5,7 +5,8 @@ import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { awsKeys, type Queue, toProblem, unwrap } from "../api";
+import { awsKeys, type Queue, unwrap } from "../api";
+import { MutationError } from "../MutationError";
 
 /** The attributes the platform lets the console change. */
 const EDITABLE = [
@@ -59,11 +60,7 @@ export function QueueSettingsForm({ queue }: { queue: Queue }) {
           />
         </div>
       ))}
-      {save.isError && (
-        <p role="alert" className="text-danger text-sm">
-          {toProblem(save.error)}
-        </p>
-      )}
+      <MutationError mutation={save} />
       {save.isSuccess && Object.keys(draft).length === 0 && (
         <p role="status" className="text-success text-sm">
           {t("aws.sqs.saved")}

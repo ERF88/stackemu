@@ -5,7 +5,8 @@ import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { awsKeys, toProblem, unwrap, useQueues } from "../api";
+import { awsKeys, unwrap, useQueues } from "../api";
+import { MutationError } from "../MutationError";
 
 /** Picks one of the queues and subscribes it to the topic. */
 export function SubscribeQueueDialog({
@@ -42,13 +43,7 @@ export function SubscribeQueueDialog({
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) subscribe.reset();
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined}>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
@@ -68,11 +63,7 @@ export function SubscribeQueueDialog({
               ))}
             </select>
           </div>
-          {subscribe.isError && (
-            <p role="alert" className="text-danger text-sm">
-              {toProblem(subscribe.error)}
-            </p>
-          )}
+          <MutationError mutation={subscribe} />
           <DialogFooter>
             <Button type="submit" disabled={!queue || subscribe.isPending}>
               {t("aws.sns.subscribe")}

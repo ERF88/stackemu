@@ -1,5 +1,4 @@
 import { useMutation } from "@tanstack/react-query";
-import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
@@ -7,11 +6,11 @@ import { PayloadEditor } from "@/components/payload/PayloadEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { type Topic, toProblem, unwrap } from "../api";
+import { type Topic, unwrap } from "../api";
+import { type AttributeRow, FifoIdFields, MessageAttributeRows, toAttributes } from "../MessageFields";
+import { MutationError } from "../MutationError";
 
-const TYPES = ["String", "Number", "Binary"];
 const TEMPLATE = '{"default": ""}';
-type Row = { name: string; type: string; value: string };
 
 /** The message to publish: subject, payload (JSON per protocol when structured), typed attributes and, for FIFO topics, the group and deduplication ids. */
 export function PublishForm({ topic }: { topic: Topic }) {
@@ -19,7 +18,7 @@ export function PublishForm({ topic }: { topic: Topic }) {
   const [message, setMessage] = useState("");
   const [subject, setSubject] = useState("");
   const [structured, setStructured] = useState(false);
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<AttributeRow[]>([]);
   const [groupId, setGroupId] = useState("");
   const [deduplicationId, setDeduplicationId] = useState("");
   const publish = useMutation({
@@ -31,9 +30,7 @@ export function PublishForm({ topic }: { topic: Topic }) {
             message,
             subject: subject || undefined,
             structured,
-            attributes: Object.fromEntries(
-              rows.filter((row) => row.name).map(({ name, ...attribute }) => [name, attribute]),
-            ),
+            attributes: toAttributes(rows),
             groupId: groupId || undefined,
             deduplicationId: deduplicationId || undefined,
           },
@@ -41,8 +38,6 @@ export function PublishForm({ topic }: { topic: Topic }) {
       ),
   });
 
-  const update = (index: number, change: Partial<Row>) =>
-    setRows(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
   const toggleStructured = (on: boolean) => {
     setStructured(on);
     if (on && !message.trim()) setMessage(TEMPLATE);
@@ -80,77 +75,17 @@ export function PublishForm({ topic }: { topic: Topic }) {
         language={structured ? "json" : "text"}
         label={t("aws.sns.message")}
       />
-      {rows.map((row, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place and removed by index
-        <div key={index} className="flex items-center gap-2">
-          <Input
-            aria-label={t("aws.sns.attributeName")}
-            placeholder={t("aws.sns.attributeName")}
-            value={row.name}
-            onChange={(event) => update(index, { name: event.target.value })}
-          />
-          <select
-            aria-label={t("aws.sns.attributeType")}
-            className="h-8 rounded-md border border-border bg-surface px-2 text-sm"
-            value={row.type}
-            onChange={(event) => update(index, { type: event.target.value })}
-          >
-            {TYPES.map((type) => (
-              <option key={type}>{type}</option>
-            ))}
-          </select>
-          <Input
-            aria-label={t("aws.sns.attributeValue")}
-            placeholder={t("aws.sns.attributeValue")}
-            value={row.value}
-            onChange={(event) => update(index, { value: event.target.value })}
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={t("aws.sns.removeAttribute")}
-            onClick={() => setRows(rows.filter((_, i) => i !== index))}
-          >
-            <X aria-hidden />
-          </Button>
-        </div>
-      ))}
-      <Button
-        variant="outline"
-        className="self-start"
-        onClick={() => setRows([...rows, { name: "", type: "String", value: "" }])}
-      >
-        <Plus aria-hidden />
-        {t("aws.sns.addAttribute")}
-      </Button>
+      <MessageAttributeRows rows={rows} onChange={setRows} />
       {topic.fifo && (
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="group-id">{t("aws.sns.groupId")}</Label>
-            <Input
-              id="group-id"
-              autoComplete="off"
-              value={groupId}
-              onChange={(event) => setGroupId(event.target.value)}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="dedup-id">{t("aws.sns.deduplicationId")}</Label>
-            <Input
-              id="dedup-id"
-              autoComplete="off"
-              value={deduplicationId}
-              onChange={(event) => setDeduplicationId(event.target.value)}
-            />
-          </div>
-        </div>
+        <FifoIdFields
+          groupId={groupId}
+          deduplicationId={deduplicationId}
+          onGroupId={setGroupId}
+          onDeduplicationId={setDeduplicationId}
+        />
       )}
       {missingGroup && <p className="text-text-muted text-sm">{t("aws.sns.groupRequired")}</p>}
-      {publish.isError && (
-        <p role="alert" className="text-danger text-sm">
-          {toProblem(publish.error)}
-        </p>
-      )}
+      <MutationError mutation={publish} />
       {publish.isSuccess && (
         <p role="status" className="text-success text-sm">
           {t("aws.sns.published", { id: publish.data.messageId })}
