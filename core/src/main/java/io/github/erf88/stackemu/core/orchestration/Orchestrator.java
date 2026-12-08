@@ -14,8 +14,8 @@ import io.github.erf88.stackemu.core.runtime.ImageUnavailableException;
 import io.github.erf88.stackemu.core.runtime.PortInUseException;
 import io.github.erf88.stackemu.core.runtime.RuntimeUnavailableException;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,8 +24,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Brings the Docker host to what stackemu.yaml declares and reports every service's state. Calls to
@@ -45,6 +48,7 @@ public final class Orchestrator {
           Thread.ofPlatform().name("stackemu-orchestrator").factory());
   private final Map<String, ServiceState> states = new LinkedHashMap<>();
   private final Map<String, String> containerIds = new ConcurrentHashMap<>();
+  private volatile boolean closed;
   private volatile DesiredState current;
   private volatile Optional<String> runtimeProblem = Optional.empty();
 
@@ -65,6 +69,7 @@ public final class Orchestrator {
 
   /** Completes when every declared service is ready, degraded, or failed. */
   public CompletableFuture<Void> apply(ProjectConfig config) {
+    if (closed) return CompletableFuture.completedFuture(null);
     return CompletableFuture.runAsync(() -> reconcile(config), worker);
   }
 
@@ -89,25 +94,59 @@ public final class Orchestrator {
     return runtimeProblem;
   }
 
-  /** Stops the services in reverse order of the configuration, unless they are kept. */
-  public void stopAll() {
-    if (settings.keepServices() || current == null) return;
-    var services = new ArrayList<>(current.services());
-    Collections.reverse(services);
-    for (var service : services) {
-      var id = containerIds.get(service.serviceId());
-      if (id == null) continue;
-      try {
-        runtime.stop(id, settings.stopTimeout());
-      } catch (RuntimeException e) {
-        // Shutting down: a container that cannot be stopped is left to Docker.
-      }
-      update(
-          service.serviceId(), ServiceStatus.STOPPED, null, service.request().image(), List.of());
+  /**
+   * Refuses further applies, waits for the one in flight, then stops every service in parallel. All
+   * of it shares one deadline, {@code shutdownTimeout}; a service still running after that is left
+   * to Docker. Services are kept when {@code keepServices} is set.
+   */
+  public void shutdown() {
+    var deadline = System.nanoTime() + settings.shutdownTimeout().toNanos();
+    closed = true;
+    worker.shutdown();
+    try {
+      if (!worker.awaitTermination(remaining(deadline), TimeUnit.NANOSECONDS)) worker.shutdownNow();
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return;
+    }
+    if (settings.keepServices()) return;
+    var stopTimeout = min(settings.stopTimeout(), Duration.ofNanos(remaining(deadline)));
+    var stops = new ArrayList<CompletableFuture<Void>>();
+    var stopper = Executors.newVirtualThreadPerTaskExecutor();
+    for (var entry : Map.copyOf(containerIds).entrySet())
+      stops.add(
+          CompletableFuture.runAsync(
+              () -> stop(entry.getKey(), entry.getValue(), stopTimeout), stopper));
+    stopper.shutdown();
+    try {
+      CompletableFuture.allOf(stops.toArray(CompletableFuture[]::new))
+          .get(remaining(deadline), TimeUnit.NANOSECONDS);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    } catch (ExecutionException | TimeoutException e) {
+      // Shutting down: what could not be stopped in time is left to Docker.
     }
   }
 
+  private void stop(String serviceId, String containerId, Duration timeout) {
+    try {
+      runtime.stop(containerId, timeout);
+    } catch (RuntimeException e) {
+      // Shutting down: a container that cannot be stopped is left to Docker.
+    }
+    update(serviceId, ServiceStatus.STOPPED, null, imageOf(serviceId), List.of());
+  }
+
+  private static long remaining(long deadlineNanos) {
+    return Math.max(0, deadlineNanos - System.nanoTime());
+  }
+
+  private static Duration min(Duration a, Duration b) {
+    return a.compareTo(b) <= 0 ? a : b;
+  }
+
   private void reconcile(ProjectConfig config) {
+    if (closed) return;
     var declared = config.services().keySet();
     forgetAllBut(declared);
     try {
@@ -143,6 +182,7 @@ public final class Orchestrator {
     var checks = new ArrayList<CompletableFuture<Void>>();
     try (var health = Executors.newVirtualThreadPerTaskExecutor()) {
       for (var action : actions) {
+        if (closed) break;
         try {
           switch (action) {
             case Action.Remove(var container) -> remove(container);
@@ -253,6 +293,7 @@ public final class Orchestrator {
     var deadline = clock.instant().plus(check.startTimeout());
     if (!isUp(statusOf(id))) update(id, ServiceStatus.STARTING, null, image, List.of());
     while (!probe.isHealthy(check, endpoint)) {
+      if (closed) return;
       if (clock.instant().isAfter(deadline)) {
         fail(
             id,

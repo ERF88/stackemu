@@ -12,6 +12,7 @@ docker run --rm --name stackemu \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$PWD":/project:ro \
   -p 127.0.0.1:7070:7070 \
+  --stop-timeout 30 \
   ghcr.io/erf88/stackemu:1
 ```
 
@@ -22,6 +23,7 @@ Open <http://localhost:7070>. What each option does:
 | `-v /var/run/docker.sock:…` | Lets StackEmu start the services next to itself ([security](../../SECURITY.md)) |
 | `-v "$PWD":/project:ro` | Lets StackEmu read your `stackemu.yaml`; read-only is enough |
 | `-p 127.0.0.1:7070:7070` | The console, reachable from your machine only |
+| `--stop-timeout 30` | StackEmu stops your services before it exits, so Docker must wait for it (`stop_grace_period: 30s` in Compose) |
 
 If you prefer Compose:
 
@@ -31,6 +33,7 @@ services:
   stackemu:
     image: ghcr.io/erf88/stackemu:1
     ports: ["127.0.0.1:7070:7070"]
+    stop_grace_period: 30s
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/project:ro
@@ -78,6 +81,7 @@ special cases:
 | `STACKEMU_BIND_ADDRESS` | `127.0.0.1` | Host address the services are published on |
 | `STACKEMU_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Host names the console answers to |
 | `STACKEMU_KEEP_SERVICES` | `false` | Leave services running when StackEmu stops |
+| `STACKEMU_SHUTDOWN_TIMEOUT` | `25s` | Total time to stop the services on shutdown; keep it below Docker's stop timeout |
 | `STACKEMU_LOG_LEVEL` | `INFO` | Log level |
 
 ## Troubleshooting

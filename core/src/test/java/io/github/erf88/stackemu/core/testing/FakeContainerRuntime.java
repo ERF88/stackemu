@@ -31,7 +31,21 @@ public final class FakeContainerRuntime implements ContainerRuntime {
   private volatile RuntimeException networkError;
   private volatile String unavailable;
   private volatile Optional<String> self = Optional.empty();
+  private volatile Runnable onCreate = () -> {};
+  private volatile Runnable onStop = () -> {};
   private int sequence;
+
+  /** Runs before each create, outside the fake's lock; a test blocks here to hold an apply. */
+  public FakeContainerRuntime onCreate(Runnable action) {
+    onCreate = action;
+    return this;
+  }
+
+  /** Runs before each stop, outside the fake's lock; a test sleeps or blocks here. */
+  public FakeContainerRuntime onStop(Runnable action) {
+    onStop = action;
+    return this;
+  }
 
   public FakeContainerRuntime unavailable(String detail) {
     unavailable = detail;
@@ -150,7 +164,12 @@ public final class FakeContainerRuntime implements ContainerRuntime {
   }
 
   @Override
-  public synchronized String createAndStart(ContainerRequest request) {
+  public String createAndStart(ContainerRequest request) {
+    onCreate.run();
+    return create(request);
+  }
+
+  private synchronized String create(ContainerRequest request) {
     calls.add("create " + request.name());
     var error = createErrors.get(request.name());
     if (error != null) throw error;
@@ -162,7 +181,12 @@ public final class FakeContainerRuntime implements ContainerRuntime {
   }
 
   @Override
-  public synchronized void stop(String containerId, Duration timeout) {
+  public void stop(String containerId, Duration timeout) {
+    onStop.run();
+    stopNow(containerId);
+  }
+
+  private synchronized void stopNow(String containerId) {
     calls.add("stop " + containerId);
     var c = containers.get(containerId);
     if (c != null) containers.put(containerId, new Container(c.id(), c.request(), false));

@@ -21,6 +21,7 @@ docker run --rm --name stackemu \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$PWD":/project:ro \
   -p 127.0.0.1:7070:7070 \
+  --stop-timeout 30 \
   ghcr.io/erf88/stackemu:1
 ```
 

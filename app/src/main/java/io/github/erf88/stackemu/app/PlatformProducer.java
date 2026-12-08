@@ -73,6 +73,9 @@ public class PlatformProducer {
         activity,
         Clock.systemUTC(),
         new OrchestratorSettings(
-            config.keepServices(), Duration.ofSeconds(10), Duration.ofMillis(500)));
+            config.keepServices(),
+            Duration.ofSeconds(10),
+            Duration.ofMillis(500),
+            config.shutdownTimeout()));
   }
 }

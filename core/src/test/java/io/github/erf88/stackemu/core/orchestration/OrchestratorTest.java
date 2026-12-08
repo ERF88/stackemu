@@ -16,6 +16,7 @@ import io.github.erf88.stackemu.core.testing.RecordingEventSink;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
@@ -27,16 +28,19 @@ class OrchestratorTest {
   private final FakeModule alpha = new FakeModule("alpha", 80, 18080);
   private final FakeModule beta = new FakeModule("beta", 80, 18081);
 
+  private static OrchestratorSettings settings(boolean keepServices, Duration shutdownTimeout) {
+    return new OrchestratorSettings(
+        keepServices, Duration.ofSeconds(1), Duration.ofMillis(5), shutdownTimeout);
+  }
+
   private Orchestrator orchestrator(boolean keepServices, ServiceModule... modules) {
+    return orchestrator(settings(keepServices, Duration.ofSeconds(1)), modules);
+  }
+
+  private Orchestrator orchestrator(OrchestratorSettings settings, ServiceModule... modules) {
     var factory =
         new DesiredStateFactory(new ModuleRegistry(List.of(modules)), "127.0.0.1", "1.0.0");
-    return new Orchestrator(
-        runtime,
-        probe,
-        factory,
-        events,
-        Clock.systemUTC(),
-        new OrchestratorSettings(keepServices, Duration.ofSeconds(1), Duration.ofMillis(5)));
+    return new Orchestrator(runtime, probe, factory, events, Clock.systemUTC(), settings);
   }
 
   private static void await(Orchestrator orchestrator, ProjectConfig config) throws Exception {
@@ -109,7 +113,7 @@ class OrchestratorTest {
             new DesiredStateFactory(new ModuleRegistry(List.of(alpha)), "127.0.0.1", "1.0.0"),
             events,
             Clock.systemUTC(),
-            new OrchestratorSettings(false, Duration.ofSeconds(1), Duration.ofMillis(5)));
+            settings(false, Duration.ofSeconds(1)));
 
     await(orchestrator, project("shop", true, service("alpha")));
 
@@ -132,7 +136,7 @@ class OrchestratorTest {
             new DesiredStateFactory(new ModuleRegistry(List.of(alpha)), "127.0.0.1", "1.0.0"),
             events,
             Clock.systemUTC(),
-            new OrchestratorSettings(false, Duration.ofSeconds(1), Duration.ofMillis(5)));
+            settings(false, Duration.ofSeconds(1)));
 
     await(orchestrator, project("shop", true, service("alpha")));
 
@@ -263,14 +267,14 @@ class OrchestratorTest {
   }
 
   @Test
-  void stopAllStopsInReverseOrder() throws Exception {
+  void shutdownStopsEveryService() throws Exception {
     var orchestrator = orchestrator(false, alpha, beta);
     await(orchestrator, project("shop", true, service("alpha"), service("beta")));
 
-    orchestrator.stopAll();
+    orchestrator.shutdown();
 
     assertThat(runtime.calls().stream().filter(c -> c.startsWith("stop")).toList())
-        .containsExactly("stop c2", "stop c1");
+        .containsExactlyInAnyOrder("stop c1", "stop c2");
     assertThat(orchestrator.states())
         .extracting(ServiceState::status)
         .containsOnly(ServiceStatus.STOPPED);
@@ -281,7 +285,7 @@ class OrchestratorTest {
     var orchestrator = orchestrator(true, alpha);
     await(orchestrator, project("shop", true, service("alpha")));
 
-    orchestrator.stopAll();
+    orchestrator.shutdown();
 
     assertThat(runtime.calls()).noneMatch(c -> c.startsWith("stop"));
   }
@@ -391,5 +395,90 @@ class OrchestratorTest {
         .filteredOn(PlatformEvent.ActivityRecorded.class::isInstance)
         .extracting(e -> ((PlatformEvent.ActivityRecorded) e).activity().messageKey())
         .contains("activity.serviceReady");
+  }
+
+  private static void block(CountDownLatch latch) {
+    try {
+      latch.await();
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private static void sleep(long millis) {
+    try {
+      Thread.sleep(millis);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  @Test
+  void shutdownWaitsForAnInFlightApplyThenStopsWhatItStarted() throws Exception {
+    var creating = new CountDownLatch(1);
+    var release = new CountDownLatch(1);
+    runtime.onCreate(
+        () -> {
+          creating.countDown();
+          block(release);
+        });
+    var orchestrator = orchestrator(false, alpha);
+    orchestrator.apply(project("shop", true, service("alpha")));
+    assertThat(creating.await(5, TimeUnit.SECONDS)).isTrue();
+    var returned = new CountDownLatch(1);
+    Thread.startVirtualThread(
+        () -> {
+          orchestrator.shutdown();
+          returned.countDown();
+        });
+    assertThat(returned.await(200, TimeUnit.MILLISECONDS)).isFalse();
+
+    release.countDown();
+
+    assertThat(returned.await(5, TimeUnit.SECONDS)).isTrue();
+    assertThat(runtime.calls().indexOf("stop c1"))
+        .isGreaterThan(runtime.calls().indexOf("create stackemu-shop-alpha"));
+    assertThat(runtime.containers()).noneMatch(FakeContainerRuntime.Container::running);
+    var creates = runtime.calls().stream().filter(c -> c.startsWith("create")).count();
+    sleep(100);
+    assertThat(runtime.calls().stream().filter(c -> c.startsWith("create")).count())
+        .isEqualTo(creates);
+  }
+
+  @Test
+  void applyAfterShutdownDoesNothing() {
+    var orchestrator = orchestrator(false, alpha);
+    orchestrator.shutdown();
+
+    orchestrator.apply(project("shop", true, service("alpha"))).join();
+
+    assertThat(runtime.calls()).noneMatch(c -> c.startsWith("create"));
+  }
+
+  @Test
+  void shutdownStopsServicesInParallelWithinTheDeadline() throws Exception {
+    var gamma = new FakeModule("gamma", 80, 18082);
+    var orchestrator = orchestrator(settings(false, Duration.ofSeconds(1)), alpha, beta, gamma);
+    await(orchestrator, project("shop", true, service("alpha"), service("beta"), service("gamma")));
+    runtime.onStop(() -> sleep(300));
+
+    var started = System.nanoTime();
+    orchestrator.shutdown();
+
+    assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(800));
+    assertThat(runtime.calls().stream().filter(c -> c.startsWith("stop"))).hasSize(3);
+    assertThat(runtime.containers()).noneMatch(FakeContainerRuntime.Container::running);
+  }
+
+  @Test
+  void shutdownGivesUpAtTheDeadline() throws Exception {
+    var orchestrator = orchestrator(settings(false, Duration.ofMillis(200)), alpha);
+    await(orchestrator, project("shop", true, service("alpha")));
+    runtime.onStop(() -> block(new CountDownLatch(1)));
+
+    var started = System.nanoTime();
+    orchestrator.shutdown();
+
+    assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(500));
   }
 }

@@ -52,7 +52,7 @@ public class Platform {
   }
 
   void onStop(@Observes ShutdownEvent event) {
-    orchestrator.stopAll();
+    orchestrator.shutdown();
   }
 
   /** Reads stackemu.yaml again and applies it; returns before services are ready. */
