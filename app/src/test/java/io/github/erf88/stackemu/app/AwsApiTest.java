@@ -86,6 +86,23 @@ class AwsApiTest {
                 .body("type", equalTo("urn:stackemu:problem:invalid-request")));
   }
 
+  @Test
+  void bucketWithoutNameIsInvalidRequest() throws Exception {
+    withS3(
+        exchange -> reply(exchange, 200, ""),
+        () -> {
+          for (var body : new String[] {"", "{}", "{\"name\":\" \"}"}) {
+            given()
+                .contentType("application/json")
+                .body(body)
+                .post("/api/v1/services/aws/s3/buckets")
+                .then()
+                .statusCode(400)
+                .body("type", equalTo("urn:stackemu:problem:invalid-request"));
+          }
+        });
+  }
+
   private static void reply(HttpExchange exchange, int status, String body) throws IOException {
     var bytes = body.getBytes(StandardCharsets.UTF_8);
     exchange.getResponseHeaders().add("Content-Type", "application/xml");

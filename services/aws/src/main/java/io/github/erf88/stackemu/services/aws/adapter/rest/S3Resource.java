@@ -24,7 +24,9 @@ import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
@@ -51,7 +53,13 @@ public class S3Resource {
   @POST
   @Path("buckets")
   @Consumes(MediaType.APPLICATION_JSON)
+  @APIResponse(
+      responseCode = "201",
+      content = @Content(schema = @Schema(implementation = Bucket.class)))
   public Response createBucket(NewBucket request, UriInfo uri) {
+    if (request == null || request.name() == null || request.name().isBlank()) {
+      throw new StackEmuProblem("invalid-request", 400, "The bucket name is required");
+    }
     var bucket = s3().createBucket(request.name());
     return Response.created(uri.getAbsolutePathBuilder().path(bucket.name()).build())
         .entity(bucket)
