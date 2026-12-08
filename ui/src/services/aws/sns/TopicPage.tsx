@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { ConfirmDialog } from "@/components/dialog/ConfirmDialog";
@@ -9,21 +9,9 @@ import { ResourceHeader } from "@/components/resource/ResourceHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { awsKeys, type Subscription, toProblem, unwrap, useSubscriptions, useTopics } from "../api";
+import { MutationError } from "../MutationError";
 import { PublishForm } from "./PublishForm";
 import { SubscribeQueueDialog } from "./SubscribeQueueDialog";
-
-/** A mutation's failure; it clears itself when the dialog showing it closes, so an error never outlives its dialog. */
-function MutationError({ mutation }: { mutation: { isError: boolean; error: unknown; reset: () => void } }) {
-  const { reset } = mutation;
-  useEffect(() => reset, [reset]);
-  return (
-    mutation.isError && (
-      <p role="alert" className="mt-2 text-danger">
-        {toProblem(mutation.error)}
-      </p>
-    )
-  );
-}
 
 function SubscriptionRow({ topic, subscription }: { topic: string; subscription: Subscription }) {
   const { t } = useTranslation();

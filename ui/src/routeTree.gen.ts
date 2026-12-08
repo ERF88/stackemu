@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ServicesAwsRouteImport } from './routes/services.aws'
 import { Route as ServicesAwsIndexRouteImport } from './routes/services.aws.index'
+import { Route as ServicesAwsDynamodbTableRouteImport } from './routes/services.aws.dynamodb.$table'
 import { Route as ServicesAwsS3BucketRouteImport } from './routes/services.aws.s3.$bucket'
 import { Route as ServicesAwsSnsTopicRouteImport } from './routes/services.aws.sns.$topic'
 import { Route as ServicesAwsSqsQueueRouteImport } from './routes/services.aws.sqs.$queue'
@@ -31,6 +32,12 @@ const ServicesAwsIndexRoute = ServicesAwsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ServicesAwsRoute,
 } as any)
+const ServicesAwsDynamodbTableRoute =
+  ServicesAwsDynamodbTableRouteImport.update({
+    id: '/dynamodb/$table',
+    path: '/dynamodb/$table',
+    getParentRoute: () => ServicesAwsRoute,
+  } as any)
 const ServicesAwsS3BucketRoute = ServicesAwsS3BucketRouteImport.update({
   id: '/s3/$bucket',
   path: '/s3/$bucket',
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/services/aws': typeof ServicesAwsRouteWithChildren
   '/services/aws/': typeof ServicesAwsIndexRoute
+  '/services/aws/dynamodb/$table': typeof ServicesAwsDynamodbTableRoute
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
   '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
   '/services/aws/sqs/$queue': typeof ServicesAwsSqsQueueRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/services/aws': typeof ServicesAwsIndexRoute
+  '/services/aws/dynamodb/$table': typeof ServicesAwsDynamodbTableRoute
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
   '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
   '/services/aws/sqs/$queue': typeof ServicesAwsSqsQueueRoute
@@ -67,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/services/aws': typeof ServicesAwsRouteWithChildren
   '/services/aws/': typeof ServicesAwsIndexRoute
+  '/services/aws/dynamodb/$table': typeof ServicesAwsDynamodbTableRoute
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
   '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
   '/services/aws/sqs/$queue': typeof ServicesAwsSqsQueueRoute
@@ -77,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/services/aws'
     | '/services/aws/'
+    | '/services/aws/dynamodb/$table'
     | '/services/aws/s3/$bucket'
     | '/services/aws/sns/$topic'
     | '/services/aws/sqs/$queue'
@@ -84,6 +95,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/services/aws'
+    | '/services/aws/dynamodb/$table'
     | '/services/aws/s3/$bucket'
     | '/services/aws/sns/$topic'
     | '/services/aws/sqs/$queue'
@@ -92,6 +104,7 @@ export interface FileRouteTypes {
     | '/'
     | '/services/aws'
     | '/services/aws/'
+    | '/services/aws/dynamodb/$table'
     | '/services/aws/s3/$bucket'
     | '/services/aws/sns/$topic'
     | '/services/aws/sqs/$queue'
@@ -125,6 +138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesAwsIndexRouteImport
       parentRoute: typeof ServicesAwsRoute
     }
+    '/services/aws/dynamodb/$table': {
+      id: '/services/aws/dynamodb/$table'
+      path: '/dynamodb/$table'
+      fullPath: '/services/aws/dynamodb/$table'
+      preLoaderRoute: typeof ServicesAwsDynamodbTableRouteImport
+      parentRoute: typeof ServicesAwsRoute
+    }
     '/services/aws/s3/$bucket': {
       id: '/services/aws/s3/$bucket'
       path: '/s3/$bucket'
@@ -151,6 +171,7 @@ declare module '@tanstack/react-router' {
 
 interface ServicesAwsRouteChildren {
   ServicesAwsIndexRoute: typeof ServicesAwsIndexRoute
+  ServicesAwsDynamodbTableRoute: typeof ServicesAwsDynamodbTableRoute
   ServicesAwsS3BucketRoute: typeof ServicesAwsS3BucketRoute
   ServicesAwsSnsTopicRoute: typeof ServicesAwsSnsTopicRoute
   ServicesAwsSqsQueueRoute: typeof ServicesAwsSqsQueueRoute
@@ -158,6 +179,7 @@ interface ServicesAwsRouteChildren {
 
 const ServicesAwsRouteChildren: ServicesAwsRouteChildren = {
   ServicesAwsIndexRoute: ServicesAwsIndexRoute,
+  ServicesAwsDynamodbTableRoute: ServicesAwsDynamodbTableRoute,
   ServicesAwsS3BucketRoute: ServicesAwsS3BucketRoute,
   ServicesAwsSnsTopicRoute: ServicesAwsSnsTopicRoute,
   ServicesAwsSqsQueueRoute: ServicesAwsSqsQueueRoute,

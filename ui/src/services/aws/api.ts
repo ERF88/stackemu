@@ -7,6 +7,8 @@ export type Queue = components["schemas"]["Queue"];
 export type Topic = components["schemas"]["Topic"];
 export type Subscription = components["schemas"]["Subscription"];
 export type Table = components["schemas"]["Table"];
+/** A scan page whose items stay as the exact JSON text the platform sent. */
+export type ItemPage = { items: string[]; cursor?: string };
 export type ObjectListing = components["schemas"]["ObjectListing"];
 export type ObjectDetails = components["schemas"]["ObjectDetails"];
 
@@ -166,3 +168,69 @@ export const useSubscriptions = (topic: string) =>
       ),
     retry,
   });
+
+/** The top-level members of the JSON object or array in `text`, each as its own untouched source text. */
+export function members(text: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 1;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charAt(i);
+    if (c === '"') {
+      i++;
+      while (text.charAt(i) !== '"') i += text.charAt(i) === "\\" ? 2 : 1;
+    } else if (c === "{" || c === "[") depth++;
+    else if (c === "}" || c === "]") {
+      if (--depth === 0 && text.slice(start, i).trim()) out.push(text.slice(start, i).trim());
+    } else if (c === "," && depth === 1) {
+      out.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  return out;
+}
+
+/** An object member `"name": value` as its name and the value's source text. */
+export function splitMember(member: string): [name: string, value: string] {
+  const [, name = "", value = ""] = /^("(?:[^"\\]|\\.)*")\s*:\s*([\s\S]*)$/.exec(member) ?? [];
+  return [JSON.parse(name || '""'), value];
+}
+
+/** Reads a scan response without parsing the items, so numbers keep every digit. */
+export function splitPage(text: string): ItemPage {
+  const fields = Object.fromEntries(members(text).map(splitMember));
+  return {
+    items: members(fields.items ?? "[]"),
+    cursor: fields.cursor ? JSON.parse(fields.cursor) : undefined,
+  };
+}
+
+/** One page of a table's items; "Load more" follows the cursor, and the last page may come back empty. */
+export const useItems = (table: string) =>
+  useInfiniteQuery({
+    queryKey: awsKeys.items(table),
+    queryFn: async ({ pageParam }) =>
+      splitPage(
+        await unwrap<string>(
+          api.GET("/api/v1/services/aws/dynamodb/tables/{name}/items", {
+            params: { path: { name: table }, query: { cursor: pageParam } },
+            parseAs: "text",
+          }),
+        ),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.cursor,
+    retry,
+  });
+
+/** The key of an item (or of text being edited) as JSON text, taken member by member so numbers stay exact; undefined if the text is not an object. */
+export function itemKey(table: Table, item: string): string | undefined {
+  try {
+    if (!item.trimStart().startsWith("{")) return undefined;
+    const fields = new Map(members(item).map(splitMember));
+    const names = [table.partitionKey.name, table.sortKey?.name].filter((name) => name !== undefined);
+    return `{${names.map((name) => `${JSON.stringify(name)}:${fields.get(name) ?? "null"}`).join(",")}}`;
+  } catch {
+    return undefined;
+  }
+}

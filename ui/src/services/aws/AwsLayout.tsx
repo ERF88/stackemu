@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/feedback/ErrorState";
 import { ResourceList } from "@/components/resource/ResourceList";
 import { toProblem, useBuckets, useQueues, useTables, useTopics } from "./api";
+import { CreateTableDialog } from "./dynamodb/CreateTableDialog";
 import { CreateBucketDialog } from "./s3/CreateBucketDialog";
 import { CreateTopicDialog } from "./sns/CreateTopicDialog";
 import { CreateQueueDialog } from "./sqs/CreateQueueDialog";
@@ -17,6 +18,7 @@ export function AwsLayout() {
   const [creatingBucket, setCreatingBucket] = useState(false);
   const [creatingQueue, setCreatingQueue] = useState(false);
   const [creatingTopic, setCreatingTopic] = useState(false);
+  const [creatingTable, setCreatingTable] = useState(false);
   const queues = useQueues();
   const topics = useTopics();
   const tables = useTables();
@@ -66,6 +68,7 @@ export function AwsLayout() {
       "dynamodb",
       t("aws.groups.dynamodb"),
       tables.data?.map((table) => table.name),
+      () => setCreatingTable(true),
     ),
   ];
 
@@ -84,6 +87,7 @@ export function AwsLayout() {
       <CreateBucketDialog open={creatingBucket} onOpenChange={setCreatingBucket} />
       <CreateQueueDialog open={creatingQueue} onOpenChange={setCreatingQueue} />
       <CreateTopicDialog open={creatingTopic} onOpenChange={setCreatingTopic} />
+      <CreateTableDialog open={creatingTable} onOpenChange={setCreatingTable} />
     </div>
   );
 }

@@ -1,0 +1,132 @@
+import { EditorView } from "@codemirror/view";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
+import { expect, it } from "vitest";
+import { server } from "@/test/server";
+import { renderWithProviders } from "@/testing/render";
+import type { Table } from "../api";
+import { problemResponse } from "../mocks";
+import { CreateTableDialog } from "./CreateTableDialog";
+import { TablePage } from "./TablePage";
+
+const base = "/api/v1/services/aws/dynamodb/tables";
+const table: Table = {
+  name: "orders",
+  status: "ACTIVE",
+  itemCount: 3,
+  partitionKey: { name: "id", type: "S" },
+  sortKey: { name: "version", type: "N" },
+};
+const json = (text: string) => new HttpResponse(text, { headers: { "Content-Type": "application/json" } });
+const first = '{"id":"a","version":1,"total":12345678901234567890.123}';
+const second = '{"id":"b","version":2}';
+
+const serve = (...pages: string[]) => {
+  const cursors: (string | null)[] = [];
+  server.use(
+    http.get(base, () => HttpResponse.json([table])),
+    http.get(`${base}/orders/items`, ({ request }) => {
+      const cursor = new URL(request.url).searchParams.get("cursor");
+      cursors.push(cursor);
+      return json(pages[cursor ? 1 : 0] as string);
+    }),
+  );
+  return cursors;
+};
+
+/** Replaces the editor's whole document, the way typing would. */
+const setEditor = (dialog: HTMLElement, text: string) => {
+  const view = EditorView.findFromDOM(within(dialog).getByRole("textbox", { name: "Item" }));
+  if (!view) throw new Error("no editor");
+  act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));
+};
+
+it("pagesWithLoadMore", async () => {
+  const cursors = serve(`{"items":[${first},${second}],"cursor":"c1"}`, '{"items":[]}');
+  renderWithProviders(<TablePage table="orders" />);
+
+  expect(await screen.findByText(/12345678901234567890\.123/)).toBeInTheDocument();
+  expect(screen.getByText(/Partition key id \(S\)/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+
+  await waitFor(() => expect(cursors).toEqual([null, "c1"]));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument());
+  expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
+});
+
+it("savesEditedItem", async () => {
+  serve(`{"items":[${first}]}`);
+  const bodies: string[] = [];
+  server.use(
+    http.put(`${base}/orders/items`, async ({ request }) => {
+      bodies.push(await request.text());
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderWithProviders(<TablePage table="orders" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+
+  const edited = '{"id":"a","version":1,"total":99999999999999999999.999}';
+  setEditor(dialog, edited);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(bodies).toEqual([edited]));
+});
+
+it("warnsWhenKeyChanges", async () => {
+  serve(`{"items":[${first}]}`);
+  renderWithProviders(<TablePage table="orders" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+  const warning = "Saving with a new key creates another item; the original stays";
+
+  expect(within(dialog).queryByText(warning)).not.toBeInTheDocument();
+  setEditor(dialog, '{"id":"z","version":1}');
+  expect(await within(dialog).findByText(warning)).toBeInTheDocument();
+});
+
+it("showsValidationErrorFromServer", async () => {
+  serve(`{"items":[${first}]}`);
+  server.use(
+    http.put(`${base}/orders/items`, () =>
+      problemResponse(400, "invalid-request", "version must be a number (N)"),
+    ),
+  );
+  renderWithProviders(<TablePage table="orders" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("version must be a number (N)");
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+});
+
+it("createsTableWithSortKey", async () => {
+  const bodies: unknown[] = [];
+  server.use(
+    http.post(base, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json(table, { status: 201 });
+    }),
+  );
+  renderWithProviders(<CreateTableDialog open onOpenChange={() => {}} />);
+  const dialog = await screen.findByRole("dialog");
+
+  fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "orders" } });
+  fireEvent.change(within(dialog).getByLabelText("Partition key"), { target: { value: "id" } });
+  fireEvent.change(within(dialog).getByLabelText("Sort key"), { target: { value: "version" } });
+  fireEvent.change(within(dialog).getByLabelText("Sort key type"), { target: { value: "N" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+
+  await waitFor(() =>
+    expect(bodies).toEqual([
+      {
+        name: "orders",
+        partitionKey: { name: "id", type: "S" },
+        sortKey: { name: "version", type: "N" },
+      },
+    ]),
+  );
+});

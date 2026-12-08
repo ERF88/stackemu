@@ -185,6 +185,35 @@
       "topicNameHint": "Termine o nome com .fifo para um tópico FIFO.",
       "create": "Criar",
       "actions": "Ações"
+    },
+    "dynamodb": {
+      "loadFailed": "Não foi possível carregar esta tabela",
+      "partitionKey": "Chave de partição",
+      "sortKey": "Chave de ordenação",
+      "keyType": "Tipo de {{key}}",
+      "partitionKeyIs": "Chave de partição {{name}} ({{type}})",
+      "sortKeyIs": "Chave de ordenação {{name}} ({{type}})",
+      "itemCount": "{{count}} itens",
+      "items": "Itens",
+      "attributes": "Atributos",
+      "actions": "Ações",
+      "noItems": "Esta tabela não tem itens.",
+      "loadMore": "Carregar mais",
+      "newItem": "Novo item",
+      "editItem": "Editar item",
+      "item": "Item",
+      "itemHelp": "JSON puro para strings, números, booleanos, null, listas e mapas. Use {\"$binary\": \"base64\"}, {\"$stringSet\": [...]}, {\"$numberSet\": [...]} ou {\"$binarySet\": [...]} para os outros tipos.",
+      "keyChanged": "Salvar com uma nova chave cria outro item; o original permanece",
+      "save": "Salvar",
+      "edit": "Editar",
+      "delete": "Excluir",
+      "deleteItem": "Excluir item",
+      "deleteItemDescription": "Este item será removido. Isso não pode ser desfeito.",
+      "deleteTable": "Excluir tabela",
+      "deleteTableDescription": "A tabela {{name}} e seus itens serão removidos. Isso não pode ser desfeito.",
+      "createTable": "Criar tabela",
+      "tableName": "Nome",
+      "create": "Criar"
     }
   }
 }

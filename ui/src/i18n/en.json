@@ -185,6 +185,35 @@
       "topicNameHint": "End the name with .fifo for a FIFO topic.",
       "create": "Create",
       "actions": "Actions"
+    },
+    "dynamodb": {
+      "loadFailed": "Could not load this table",
+      "partitionKey": "Partition key",
+      "sortKey": "Sort key",
+      "keyType": "{{key}} type",
+      "partitionKeyIs": "Partition key {{name}} ({{type}})",
+      "sortKeyIs": "Sort key {{name}} ({{type}})",
+      "itemCount": "{{count}} items",
+      "items": "Items",
+      "attributes": "Attributes",
+      "actions": "Actions",
+      "noItems": "This table has no items.",
+      "loadMore": "Load more",
+      "newItem": "New item",
+      "editItem": "Edit item",
+      "item": "Item",
+      "itemHelp": "Plain JSON for strings, numbers, booleans, null, lists and maps. Use {\"$binary\": \"base64\"}, {\"$stringSet\": [...]}, {\"$numberSet\": [...]} or {\"$binarySet\": [...]} for the other types.",
+      "keyChanged": "Saving with a new key creates another item; the original stays",
+      "save": "Save",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteItem": "Delete item",
+      "deleteItemDescription": "This item will be removed. This cannot be undone.",
+      "deleteTable": "Delete table",
+      "deleteTableDescription": "The table {{name}} and its items will be removed. This cannot be undone.",
+      "createTable": "Create table",
+      "tableName": "Name",
+      "create": "Create"
     }
   }
 }
