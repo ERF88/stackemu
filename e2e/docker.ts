@@ -6,7 +6,22 @@ export function docker(...args: string[]): string {
   return execFileSync(command, [...prefix, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
 }
 
-export function removeStacks(label: string) {
-  const ids = docker("ps", "-aq", "--filter", `label=${label}`).split(/\s+/).filter(Boolean);
-  if (ids.length > 0) docker("rm", "-f", ...ids);
+const ids = (...args: string[]) => docker(...args).split(/\s+/).filter(Boolean);
+
+/**
+ * Removes the e2e StackEmu containers and everything they started for the given projects:
+ * containers (by StackEmu's project label), the `stackemu-<project>` network and its `stackemu-<project>-*` volumes.
+ */
+export function removeStacks(label: string, projects: string[]) {
+  const all = [
+    ...ids("ps", "-aq", "--filter", `label=${label}`),
+    ...projects.flatMap((project) => ids("ps", "-aq", "--filter", `label=dev.stackemu.project=${project}`)),
+  ];
+  if (all.length > 0) docker("rm", "-f", ...all);
+  for (const project of projects) {
+    const network = ids("network", "ls", "-q", "--filter", `name=^stackemu-${project}$`);
+    if (network.length > 0) docker("network", "rm", ...network);
+    const volumes = ids("volume", "ls", "-q", "--filter", `name=^stackemu-${project}-`);
+    if (volumes.length > 0) docker("volume", "rm", ...volumes);
+  }
 }

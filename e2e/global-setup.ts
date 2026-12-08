@@ -1,6 +1,7 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { docker, removeStacks } from "./docker";
-import { LABEL, stacks } from "./stacks";
+import { LABEL, PROJECTS, RELOAD_FIXTURE, stacks } from "./stacks";
 
 const IMAGE = "stackemu:e2e";
 
@@ -19,7 +20,8 @@ async function healthy(url: string, deadline: number) {
 /** Builds the image from app/target/quarkus-app and starts one container per fixture. */
 export default async function globalSetup() {
   const fixtures = process.env.E2E_FIXTURES_HOST_DIR ?? resolve("fixtures");
-  removeStacks(LABEL);
+  removeStacks(LABEL, PROJECTS);
+  prepareReloadFixture();
   docker("build", "-t", IMAGE, "..");
   for (const { fixture, url } of Object.values(stacks)) {
     const port = new URL(url).port;
@@ -33,4 +35,14 @@ export default async function globalSetup() {
   }
   const deadline = Date.now() + 60_000;
   await Promise.all(Object.values(stacks).map(({ url }) => healthy(url, deadline)));
+}
+
+/** A copy of the aws fixture under its own project name and AWS port, so the reload test never touches a committed file. */
+function prepareReloadFixture() {
+  const target = resolve(RELOAD_FIXTURE);
+  mkdirSync(target, { recursive: true });
+  const yaml = readFileSync(resolve("fixtures/aws/stackemu.yaml"), "utf8")
+    .replace("project: shop", "project: e2e-aws-reload")
+    .replace("  aws:", "  aws:\n    port: 4567");
+  writeFileSync(`${target}/stackemu.yaml`, yaml);
 }
