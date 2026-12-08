@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/feedback/ErrorState";
 import { ResourceList } from "@/components/resource/ResourceList";
 import { toProblem, useBuckets, useQueues, useTables, useTopics } from "./api";
 import { CreateBucketDialog } from "./s3/CreateBucketDialog";
+import { CreateQueueDialog } from "./sqs/CreateQueueDialog";
 
 const BASE = "/services/aws";
 
@@ -13,6 +14,7 @@ export function AwsLayout() {
   const { t } = useTranslation();
   const buckets = useBuckets();
   const [creatingBucket, setCreatingBucket] = useState(false);
+  const [creatingQueue, setCreatingQueue] = useState(false);
   const queues = useQueues();
   const topics = useTopics();
   const tables = useTables();
@@ -50,6 +52,7 @@ export function AwsLayout() {
       "sqs",
       t("aws.groups.sqs"),
       queues.data?.map((q) => q.name),
+      () => setCreatingQueue(true),
     ),
     group(
       "sns",
@@ -76,6 +79,7 @@ export function AwsLayout() {
         <Outlet />
       </div>
       <CreateBucketDialog open={creatingBucket} onOpenChange={setCreatingBucket} />
+      <CreateQueueDialog open={creatingQueue} onOpenChange={setCreatingQueue} />
     </div>
   );
 }

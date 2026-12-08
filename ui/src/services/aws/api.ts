@@ -143,3 +143,13 @@ export const useTables = () =>
     queryFn: () => unwrap<Table[]>(api.GET("/api/v1/services/aws/dynamodb/tables")),
     retry,
   });
+
+/** One queue with its live counts, refreshed every 5 s. */
+export const useQueue = (name: string) =>
+  useQuery({
+    queryKey: awsKeys.queue(name),
+    queryFn: () =>
+      unwrap<Queue>(api.GET("/api/v1/services/aws/sqs/queues/{name}", { params: { path: { name } } })),
+    refetchInterval: 5000,
+    retry,
+  });
