@@ -9,29 +9,57 @@ import io.github.erf88.stackemu.core.orchestration.ServiceState;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /** Everything the overview shows. */
 public record PlatformView(
-    RuntimeView runtime, ConfigView config, List<ServiceView> services, List<Activity> activity) {
+    @Schema(required = true) RuntimeView runtime,
+    @Schema(required = true) ConfigView config,
+    @Schema(required = true) List<ServiceView> services,
+    @Schema(required = true) List<Activity> activity) {
   private static final int ACTIVITY_LIMIT = 50;
 
-  public record RuntimeView(boolean available, String detail) {}
+  public record RuntimeView(@Schema(required = true) boolean available, String detail) {}
 
   public record ConfigView(
-      String state, String project, Boolean persistence, List<ConfigErrorView> errors) {}
+      @Schema(
+              required = true,
+              enumeration = {"loaded", "missing", "invalid"})
+          String state,
+      String project,
+      Boolean persistence,
+      @Schema(required = true) List<ConfigErrorView> errors) {}
 
-  public record ConfigErrorView(String path, String message, Integer line) {}
+  public record ConfigErrorView(
+      @Schema(required = true) String path,
+      @Schema(required = true) String message,
+      Integer line) {}
 
   public record ServiceView(
-      String id,
-      String displayName,
+      @Schema(required = true) String id,
+      @Schema(required = true) String displayName,
       String color,
-      String status,
+      @Schema(
+              required = true,
+              enumeration = {"starting", "ready", "degraded", "failed", "stopped"})
+          String status,
       FailureView failure,
-      String image,
-      List<ConnectionInfo> connections) {}
+      @Schema(required = true) String image,
+      @Schema(required = true) List<ConnectionInfo> connections) {}
 
-  public record FailureView(String cause, String detail) {}
+  public record FailureView(
+      @Schema(
+              required = true,
+              enumeration = {
+                "DOCKER_UNAVAILABLE",
+                "IMAGE_UNAVAILABLE",
+                "PORT_IN_USE",
+                "PORT_CONFLICT",
+                "UNHEALTHY",
+                "PROVISIONING_FAILED"
+              })
+          String cause,
+      @Schema(required = true) String detail) {}
 
   public static String stateOf(ConfigResult result) {
     return switch (result) {

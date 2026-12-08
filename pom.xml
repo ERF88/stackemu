@@ -29,6 +29,7 @@
     <quinoa.version>2.9.3</quinoa.version>
     <exec-plugin.version>3.5.1</exec-plugin.version>
     <skipTests>false</skipTests>
+    <skipUi>${skipTests}</skipUi>
     <assertj.version>3.27.6</assertj.version>
     <json-schema-validator.version>1.5.8</json-schema-validator.version>
   </properties>

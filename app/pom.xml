@@ -94,7 +94,7 @@
         <configuration>
           <executable>npm</executable>
           <workingDirectory>${project.basedir}/../ui</workingDirectory>
-          <skip>${skipTests}</skip>
+          <skip>${skipUi}</skip>
         </configuration>
         <executions>
           <execution>

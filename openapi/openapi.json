@@ -1,15 +1,17 @@
 {
-  "openapi" : "3.1.0",
   "components" : {
     "schemas" : {
       "Activity" : {
         "type" : "object",
+        "required" : [ "at", "level", "messageKey", "args" ],
         "properties" : {
           "at" : {
-            "$ref" : "#/components/schemas/Instant"
+            "type" : "string",
+            "format" : "date-time"
           },
           "level" : {
-            "$ref" : "#/components/schemas/Level"
+            "type" : "string",
+            "enum" : [ "INFO", "WARN", "ERROR" ]
           },
           "messageKey" : {
             "type" : "string"
@@ -24,6 +26,7 @@
       },
       "ConfigErrorView" : {
         "type" : "object",
+        "required" : [ "path", "message" ],
         "properties" : {
           "path" : {
             "type" : "string"
@@ -39,9 +42,11 @@
       },
       "ConfigView" : {
         "type" : "object",
+        "required" : [ "state", "errors" ],
         "properties" : {
           "state" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "loaded", "missing", "invalid" ]
           },
           "project" : {
             "type" : "string"
@@ -59,6 +64,7 @@
       },
       "ConnectionInfo" : {
         "type" : "object",
+        "required" : [ "key", "label", "value" ],
         "properties" : {
           "key" : {
             "type" : "string"
@@ -73,23 +79,16 @@
       },
       "FailureView" : {
         "type" : "object",
+        "required" : [ "cause", "detail" ],
         "properties" : {
           "cause" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "DOCKER_UNAVAILABLE", "IMAGE_UNAVAILABLE", "PORT_IN_USE", "PORT_CONFLICT", "UNHEALTHY", "PROVISIONING_FAILED" ]
           },
           "detail" : {
             "type" : "string"
           }
         }
-      },
-      "Instant" : {
-        "type" : "string",
-        "format" : "date-time",
-        "examples" : [ "2022-03-10T16:15:50Z" ]
-      },
-      "Level" : {
-        "type" : "string",
-        "enum" : [ "INFO", "WARN", "ERROR" ]
       },
       "MediaType" : {
         "type" : "object",
@@ -151,6 +150,7 @@
       },
       "PlatformView" : {
         "type" : "object",
+        "required" : [ "runtime", "config", "services", "activity" ],
         "properties" : {
           "runtime" : {
             "$ref" : "#/components/schemas/RuntimeView"
@@ -174,6 +174,7 @@
       },
       "RuntimeView" : {
         "type" : "object",
+        "required" : [ "available" ],
         "properties" : {
           "available" : {
             "type" : "boolean"
@@ -185,6 +186,7 @@
       },
       "ServiceView" : {
         "type" : "object",
+        "required" : [ "id", "displayName", "status", "image", "connections" ],
         "properties" : {
           "id" : {
             "type" : "string"
@@ -196,7 +198,8 @@
             "type" : "string"
           },
           "status" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "starting", "ready", "degraded", "failed", "stopped" ]
           },
           "failure" : {
             "$ref" : "#/components/schemas/FailureView"
@@ -214,6 +217,7 @@
       }
     }
   },
+  "openapi" : "3.1.0",
   "paths" : {
     "/api/v1/events" : {
       "get" : {

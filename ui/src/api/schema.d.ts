@@ -117,41 +117,38 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Activity: {
-            at?: components["schemas"]["Instant"];
-            level?: components["schemas"]["Level"];
-            messageKey?: string;
-            args?: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            level: "INFO" | "WARN" | "ERROR";
+            messageKey: string;
+            args: {
                 [key: string]: string;
             };
         };
         ConfigErrorView: {
-            path?: string;
-            message?: string;
+            path: string;
+            message: string;
             /** Format: int32 */
             line?: number;
         };
         ConfigView: {
-            state?: string;
+            /** @enum {string} */
+            state: "loaded" | "missing" | "invalid";
             project?: string;
             persistence?: boolean;
-            errors?: components["schemas"]["ConfigErrorView"][];
+            errors: components["schemas"]["ConfigErrorView"][];
         };
         ConnectionInfo: {
-            key?: string;
-            label?: string;
-            value?: string;
+            key: string;
+            label: string;
+            value: string;
         };
         FailureView: {
-            cause?: string;
-            detail?: string;
+            /** @enum {string} */
+            cause: "DOCKER_UNAVAILABLE" | "IMAGE_UNAVAILABLE" | "PORT_IN_USE" | "PORT_CONFLICT" | "UNHEALTHY" | "PROVISIONING_FAILED";
+            detail: string;
         };
-        /**
-         * Format: date-time
-         * @example 2022-03-10T16:15:50Z
-         */
-        Instant: string;
-        /** @enum {string} */
-        Level: "INFO" | "WARN" | "ERROR";
         MediaType: {
             type?: string;
             subtype?: string;
@@ -176,23 +173,24 @@ export interface components {
             data?: unknown;
         };
         PlatformView: {
-            runtime?: components["schemas"]["RuntimeView"];
-            config?: components["schemas"]["ConfigView"];
-            services?: components["schemas"]["ServiceView"][];
-            activity?: components["schemas"]["Activity"][];
+            runtime: components["schemas"]["RuntimeView"];
+            config: components["schemas"]["ConfigView"];
+            services: components["schemas"]["ServiceView"][];
+            activity: components["schemas"]["Activity"][];
         };
         RuntimeView: {
-            available?: boolean;
+            available: boolean;
             detail?: string;
         };
         ServiceView: {
-            id?: string;
-            displayName?: string;
+            id: string;
+            displayName: string;
             color?: string;
-            status?: string;
+            /** @enum {string} */
+            status: "starting" | "ready" | "degraded" | "failed" | "stopped";
             failure?: components["schemas"]["FailureView"];
-            image?: string;
-            connections?: components["schemas"]["ConnectionInfo"][];
+            image: string;
+            connections: components["schemas"]["ConnectionInfo"][];
         };
     };
     responses: never;
