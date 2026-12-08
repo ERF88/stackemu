@@ -49,6 +49,9 @@ Types JSON cannot express use a tag:
 | Number set | `{"$numberSet": [1, 2]}` |
 | Binary set | `{"$binarySet": ["aGVsbG8="]}` |
 
+Keeping every digit relies on `JSON.rawJSON`, so the DynamoDB pages need Chrome 114+, Firefox 135+ or
+Safari 18.4+.
+
 ## Connect your application
 
 The console lists these values on the overview (the endpoint follows the port you set):

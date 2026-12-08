@@ -51,6 +51,9 @@ todos os dígitos. Tipos que o JSON não expressa usam uma tag:
 | Conjunto de números | `{"$numberSet": [1, 2]}` |
 | Conjunto de binários | `{"$binarySet": ["aGVsbG8="]}` |
 
+Manter todos os dígitos depende de `JSON.rawJSON`, por isso as páginas do DynamoDB exigem Chrome 114+,
+Firefox 135+ ou Safari 18.4+.
+
 ## Conecte sua aplicação
 
 O console lista estes valores na visão geral (o endpoint acompanha a porta que você definir):
