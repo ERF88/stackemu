@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import en from "./en.json";
-import { detectLanguage } from "./index";
+import i18n, { detectLanguage } from "./index";
 import ptBR from "./pt-BR.json";
 
 const flatten = (value: object, prefix = ""): Record<string, string> =>
@@ -25,5 +25,16 @@ describe("translations", () => {
     expect(detectLanguage(null, "pt-PT")).toBe("pt-BR");
     expect(detectLanguage(null, "de-DE")).toBe("en");
     expect(detectLanguage("en", "pt-BR")).toBe("en");
+  });
+});
+
+describe("plurals", () => {
+  it("count DynamoDB items in the singular and the plural", () => {
+    const en = i18n.getFixedT("en");
+    const pt = i18n.getFixedT("pt-BR");
+    expect(en("aws.dynamodb.itemCount", { count: 1 })).toBe("1 item");
+    expect(en("aws.dynamodb.itemCount", { count: 3 })).toBe("3 items");
+    expect(pt("aws.dynamodb.itemCount", { count: 1 })).toBe("1 item");
+    expect(pt("aws.dynamodb.itemCount", { count: 3 })).toBe("3 itens");
   });
 });

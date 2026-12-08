@@ -1,28 +1,36 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { awsKeys, toProblem, unwrap } from "../api";
+import { MutationError } from "./MutationError";
 
-/** Asks for a bucket name and creates the bucket. */
-export function CreateBucketDialog({
+/** Asks for a name and creates a bucket, queue or topic with it; `invalidate` is the list that then shows it. */
+export function CreateByNameDialog({
   open,
   onOpenChange,
+  title,
+  hint,
+  create,
+  invalidate,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  title: string;
+  hint?: string;
+  create: (name: string) => Promise<unknown>;
+  invalidate: QueryKey;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const id = useId();
   const [name, setName] = useState("");
-  const create = useMutation({
-    mutationFn: () => unwrap(api.POST("/api/v1/services/aws/s3/buckets", { body: { name } })),
+  const mutation = useMutation({
+    mutationFn: () => create(name),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: awsKeys.buckets });
+      await queryClient.invalidateQueries({ queryKey: invalidate });
       setName("");
       onOpenChange(false);
     },
@@ -30,39 +38,30 @@ export function CreateBucketDialog({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    create.mutate();
+    mutation.mutate();
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) create.reset();
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined}>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>{t("aws.s3.createBucket")}</DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="bucket-name">{t("aws.s3.bucketName")}</Label>
+            <Label htmlFor={id}>{t("common.name")}</Label>
             <Input
-              id="bucket-name"
+              id={id}
               autoComplete="off"
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
+            {hint && <p className="text-text-muted text-xs">{hint}</p>}
           </div>
-          {create.isError && (
-            <p role="alert" className="text-danger text-sm">
-              {toProblem(create.error)}
-            </p>
-          )}
+          <MutationError mutation={mutation} />
           <DialogFooter>
-            <Button type="submit" disabled={!name || create.isPending}>
-              {t("aws.s3.create")}
+            <Button type="submit" disabled={!name || mutation.isPending}>
+              {t("common.createSubmit")}
             </Button>
           </DialogFooter>
         </form>

@@ -40,7 +40,9 @@
     "cancel": "Cancel",
     "create": "Create {{name}}",
     "breadcrumb": "Breadcrumb",
-    "typeToConfirm": "Type {{text}} to confirm"
+    "typeToConfirm": "Type {{text}} to confirm",
+    "name": "Name",
+    "createSubmit": "Create"
   },
   "payload": {
     "format": "Format",
@@ -86,6 +88,12 @@
     },
     "unavailable": "AWS is not available",
     "backToOverview": "Back to the overview",
+    "notReady": {
+      "starting": "This page opens by itself once AWS is ready.",
+      "undeclared": "Add an aws: section to stackemu.yaml, then reload the configuration from the overview.",
+      "failed": "See the overview for what went wrong and how to fix it."
+    },
+    "groupFailed": "{{group}}: {{cause}}",
     "chooseTitle": "Choose a resource",
     "chooseDescription": "Pick a bucket, queue, topic or table from the list to see it here.",
     "s3": {
@@ -109,8 +117,6 @@
       "deleteBucketDescription": "The bucket {{name}} will be removed. This cannot be undone.",
       "bucketNotEmpty": "Empty the bucket first",
       "createBucket": "Create bucket",
-      "bucketName": "Name",
-      "create": "Create",
       "uploadFailed": "Upload failed: {{cause}}"
     },
     "sqs": {
@@ -133,13 +139,6 @@
       "body": "Message body",
       "send": "Send message",
       "sent": "Sent message {{id}}",
-      "attributeName": "Attribute name",
-      "attributeType": "Attribute type",
-      "attributeValue": "Attribute value",
-      "addAttribute": "Add attribute",
-      "removeAttribute": "Remove attribute",
-      "groupId": "Message group ID",
-      "deduplicationId": "Deduplication ID",
       "groupRequired": "FIFO queues need a message group ID.",
       "save": "Save changes",
       "saved": "Settings saved",
@@ -148,9 +147,7 @@
       "deleteQueue": "Delete queue",
       "deleteQueueDescription": "The queue {{name}} and its messages will be removed. This cannot be undone.",
       "createQueue": "Create queue",
-      "queueName": "Name",
-      "queueNameHint": "End the name with .fifo for a FIFO queue.",
-      "create": "Create"
+      "queueNameHint": "End the name with .fifo for a FIFO queue."
     },
     "sns": {
       "loadFailed": "Could not load this topic",
@@ -170,20 +167,11 @@
       "subject": "Subject",
       "structured": "Structured (JSON per protocol)",
       "published": "Published message {{id}}",
-      "attributeName": "Attribute name",
-      "attributeType": "Attribute type",
-      "attributeValue": "Attribute value",
-      "addAttribute": "Add attribute",
-      "removeAttribute": "Remove attribute",
-      "groupId": "Message group ID",
-      "deduplicationId": "Deduplication ID",
       "groupRequired": "FIFO topics need a message group ID.",
       "deleteTopic": "Delete topic",
       "deleteTopicDescription": "The topic {{name}} and its subscriptions will be removed. This cannot be undone.",
       "createTopic": "Create topic",
-      "topicName": "Name",
       "topicNameHint": "End the name with .fifo for a FIFO topic.",
-      "create": "Create",
       "actions": "Actions"
     },
     "dynamodb": {
@@ -193,7 +181,8 @@
       "keyType": "{{key}} type",
       "partitionKeyIs": "Partition key {{name}} ({{type}})",
       "sortKeyIs": "Sort key {{name}} ({{type}})",
-      "itemCount": "{{count}} items",
+      "itemCount_one": "{{count}} item",
+      "itemCount_other": "{{count}} items",
       "items": "Items",
       "attributes": "Attributes",
       "actions": "Actions",
@@ -211,9 +200,16 @@
       "deleteItemDescription": "This item will be removed. This cannot be undone.",
       "deleteTable": "Delete table",
       "deleteTableDescription": "The table {{name}} and its items will be removed. This cannot be undone.",
-      "createTable": "Create table",
-      "tableName": "Name",
-      "create": "Create"
+      "createTable": "Create table"
+    },
+    "message": {
+      "attributeName": "Attribute name",
+      "attributeType": "Attribute type",
+      "attributeValue": "Attribute value",
+      "addAttribute": "Add attribute",
+      "removeAttribute": "Remove attribute",
+      "groupId": "Message group ID",
+      "deduplicationId": "Deduplication ID"
     }
   }
 }

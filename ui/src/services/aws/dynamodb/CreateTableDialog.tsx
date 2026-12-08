@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { awsKeys, toProblem, unwrap } from "../api";
+import { awsKeys, unwrap } from "../api";
+import { MutationError } from "../MutationError";
 
 const TYPES = ["S", "N", "B"];
 
@@ -82,20 +83,14 @@ export function CreateTableDialog({
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) create.reset();
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined}>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{t("aws.dynamodb.createTable")}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="table-name">{t("aws.dynamodb.tableName")}</Label>
+            <Label htmlFor="table-name">{t("common.name")}</Label>
             <Input
               id="table-name"
               autoComplete="off"
@@ -117,14 +112,10 @@ export function CreateTableDialog({
             onName={(next) => setSk({ ...sk, name: next })}
             onType={(type) => setSk({ ...sk, type })}
           />
-          {create.isError && (
-            <p role="alert" className="text-danger text-sm">
-              {toProblem(create.error)}
-            </p>
-          )}
+          <MutationError mutation={create} />
           <DialogFooter>
             <Button type="submit" disabled={!name || !pk.name || create.isPending}>
-              {t("aws.dynamodb.create")}
+              {t("common.createSubmit")}
             </Button>
           </DialogFooter>
         </form>

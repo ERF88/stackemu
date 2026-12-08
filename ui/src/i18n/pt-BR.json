@@ -40,7 +40,9 @@
     "cancel": "Cancelar",
     "create": "Criar {{name}}",
     "breadcrumb": "Trilha de navegação",
-    "typeToConfirm": "Digite {{text}} para confirmar"
+    "typeToConfirm": "Digite {{text}} para confirmar",
+    "name": "Nome",
+    "createSubmit": "Criar"
   },
   "payload": {
     "format": "Formatar",
@@ -86,6 +88,12 @@
     },
     "unavailable": "A AWS não está disponível",
     "backToOverview": "Voltar para a visão geral",
+    "notReady": {
+      "starting": "Esta página abre sozinha quando a AWS estiver pronta.",
+      "undeclared": "Adicione uma seção aws: ao stackemu.yaml e recarregue a configuração na visão geral.",
+      "failed": "Veja na visão geral o que deu errado e como corrigir."
+    },
+    "groupFailed": "{{group}}: {{cause}}",
     "chooseTitle": "Escolha um recurso",
     "chooseDescription": "Selecione um bucket, fila, tópico ou tabela na lista para vê-lo aqui.",
     "s3": {
@@ -109,8 +117,6 @@
       "deleteBucketDescription": "O bucket {{name}} será removido. Isso não pode ser desfeito.",
       "bucketNotEmpty": "Esvazie o bucket primeiro",
       "createBucket": "Criar bucket",
-      "bucketName": "Nome",
-      "create": "Criar",
       "uploadFailed": "Falha no envio: {{cause}}"
     },
     "sqs": {
@@ -133,13 +139,6 @@
       "body": "Corpo da mensagem",
       "send": "Enviar mensagem",
       "sent": "Mensagem {{id}} enviada",
-      "attributeName": "Nome do atributo",
-      "attributeType": "Tipo do atributo",
-      "attributeValue": "Valor do atributo",
-      "addAttribute": "Adicionar atributo",
-      "removeAttribute": "Remover atributo",
-      "groupId": "ID do grupo de mensagens",
-      "deduplicationId": "ID de deduplicação",
       "groupRequired": "Filas FIFO exigem um ID de grupo de mensagens.",
       "save": "Salvar alterações",
       "saved": "Configurações salvas",
@@ -148,9 +147,7 @@
       "deleteQueue": "Excluir fila",
       "deleteQueueDescription": "A fila {{name}} e suas mensagens serão removidas. Isso não pode ser desfeito.",
       "createQueue": "Criar fila",
-      "queueName": "Nome",
-      "queueNameHint": "Termine o nome com .fifo para uma fila FIFO.",
-      "create": "Criar"
+      "queueNameHint": "Termine o nome com .fifo para uma fila FIFO."
     },
     "sns": {
       "loadFailed": "Não foi possível carregar este tópico",
@@ -170,20 +167,11 @@
       "subject": "Assunto",
       "structured": "Estruturada (JSON por protocolo)",
       "published": "Mensagem {{id}} publicada",
-      "attributeName": "Nome do atributo",
-      "attributeType": "Tipo do atributo",
-      "attributeValue": "Valor do atributo",
-      "addAttribute": "Adicionar atributo",
-      "removeAttribute": "Remover atributo",
-      "groupId": "ID do grupo de mensagens",
-      "deduplicationId": "ID de deduplicação",
       "groupRequired": "Tópicos FIFO exigem um ID de grupo de mensagens.",
       "deleteTopic": "Excluir tópico",
       "deleteTopicDescription": "O tópico {{name}} e suas assinaturas serão removidos. Isso não pode ser desfeito.",
       "createTopic": "Criar tópico",
-      "topicName": "Nome",
       "topicNameHint": "Termine o nome com .fifo para um tópico FIFO.",
-      "create": "Criar",
       "actions": "Ações"
     },
     "dynamodb": {
@@ -193,7 +181,8 @@
       "keyType": "Tipo de {{key}}",
       "partitionKeyIs": "Chave de partição {{name}} ({{type}})",
       "sortKeyIs": "Chave de ordenação {{name}} ({{type}})",
-      "itemCount": "{{count}} itens",
+      "itemCount_one": "{{count}} item",
+      "itemCount_other": "{{count}} itens",
       "items": "Itens",
       "attributes": "Atributos",
       "actions": "Ações",
@@ -211,9 +200,16 @@
       "deleteItemDescription": "Este item será removido. Isso não pode ser desfeito.",
       "deleteTable": "Excluir tabela",
       "deleteTableDescription": "A tabela {{name}} e seus itens serão removidos. Isso não pode ser desfeito.",
-      "createTable": "Criar tabela",
-      "tableName": "Nome",
-      "create": "Criar"
+      "createTable": "Criar tabela"
+    },
+    "message": {
+      "attributeName": "Nome do atributo",
+      "attributeType": "Tipo do atributo",
+      "attributeValue": "Valor do atributo",
+      "addAttribute": "Adicionar atributo",
+      "removeAttribute": "Remover atributo",
+      "groupId": "ID do grupo de mensagens",
+      "deduplicationId": "ID de deduplicação"
     }
   }
 }
