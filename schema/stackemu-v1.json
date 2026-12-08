@@ -1,0 +1,35 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "title" : "stackemu.yaml",
+  "description" : "StackEmu project configuration, version 1.",
+  "x-description-pt-BR" : "Configuração de projeto do StackEmu, versão 1.",
+  "type" : "object",
+  "required" : [ "version", "project" ],
+  "additionalProperties" : false,
+  "properties" : {
+    "version" : {
+      "const" : 1,
+      "description" : "Configuration format version. Always 1.",
+      "x-description-pt-BR" : "Versão do formato de configuração. Sempre 1."
+    },
+    "project" : {
+      "type" : "string",
+      "pattern" : "^[a-z0-9][a-z0-9-]{1,62}$",
+      "description" : "Project name: lower-case letters, digits, and hyphens. Names containers, networks, and volumes.",
+      "x-description-pt-BR" : "Nome do projeto: letras minúsculas, dígitos e hífens. Dá nome a contêineres, redes e volumes."
+    },
+    "services" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : { },
+      "description" : "Services to run. A service is on when its key is present.",
+      "x-description-pt-BR" : "Serviços a executar. Um serviço fica ligado quando sua chave está presente."
+    },
+    "persistence" : {
+      "type" : "boolean",
+      "default" : true,
+      "description" : "Keep service data in Docker volumes between runs.",
+      "x-description-pt-BR" : "Mantém os dados dos serviços em volumes Docker entre execuções."
+    }
+  }
+}

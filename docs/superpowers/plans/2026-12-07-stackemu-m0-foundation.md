@@ -273,14 +273,14 @@
   - Routes: `GET /api/v1/platform` → `PlatformView`; `POST /api/v1/platform/reload` → `202` + `PlatformView`; `GET /api/v1/events` → SSE with event names `service-state`, `image-pull`, `activity`; `GET /schema/v1.json` → assembled schema.
   - `ProblemMapper`: `StackEmuProblem(kind, detail)` and unexpected exceptions → problem+json (`type`, `title`, `status`, `detail`), never a stack trace.
   - Properties: `quarkus.http.port=${STACKEMU_PORT:7070}`, `quarkus.http.host=0.0.0.0`, `stackemu.project-dir=${STACKEMU_PROJECT_DIR:/project}`, `stackemu.keep-services=${STACKEMU_KEEP_SERVICES:false}`, `stackemu.bind-address=${STACKEMU_BIND_ADDRESS:127.0.0.1}`, `quarkus.log.level=${STACKEMU_LOG_LEVEL:INFO}`, `quarkus.smallrye-openapi.store-schema-directory=../openapi`.
-- `SnapshotAssert.assertMatches(Path committed, String generated)`: fails with "run ./mvnw test -Dstackemu.updateSnapshots=true" when different; rewrites the file when that property is set.
+- `SnapshotAssert.assertMatches(Path committed, String generated)`: fails with "run ./mvnw test -DupdateSnapshots=true" when different; rewrites the file when that property is set.
 
 - [ ] **Step 1: Write failing tests:**
   - `PlatformResourceTest.missingConfigIsReported`, `invalidConfigListsErrors` (path `services.nope`), `loadedConfigListsServices` (fake service ends `ready`), `platformReportsRuntimeUnavailable` (fake runtime unavailable → `runtime.available=false`, detail contains `docker.sock`) *(Review Focus 1)*, `reloadRereadsTheConfigFile` (start with no services, write a `fake` service to the temp `stackemu.yaml`, `POST reload`, the service appears) *(Review Focus 2)*, `unknownRouteIsProblemJson`.
   - `EventsResourceTest.streamsServiceStateChanges` (SSE client receives a `service-state` event after reload).
   - `SnapshotTest.schemaFileIsCurrent` (`schema/stackemu-v1.json` vs `SchemaAssembler` output for the production module set — empty in M0) and `openApiFileIsCurrent` (`openapi/openapi.json` vs `/q/openapi?format=json`).
 - [ ] **Step 2:** `./mvnw -B -pl app -am test`. Expected: FAIL.
-- [ ] **Step 3:** Implement; generate the snapshots with `-Dstackemu.updateSnapshots=true`.
+- [ ] **Step 3:** Implement; generate the snapshots with `-DupdateSnapshots=true`.
 - [ ] **Step 4:** `./mvnw -B -pl app -am test`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(app): expose the platform API and event stream`.
 
