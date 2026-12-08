@@ -95,7 +95,13 @@ class AwsProvisionerIT {
   void secondRunReportsEverythingExistingAndDuplicatesNothing() throws Exception {
     var provisioner = new AwsProvisioner();
     var settings =
-        JSON.readTree(EXAMPLE.replace("notifications", "alarms").replace("uploads", "files"));
+        JSON.readTree(
+            EXAMPLE
+                .replace("notifications", "alarms")
+                .replace("uploads", "files")
+                .replace("orders.fifo", "jobs.fifo")
+                .replace("events", "signals")
+                .replace("customers", "clients"));
     provisioner.provision(connection, settings);
 
     var report = provisioner.provision(connection, settings);
@@ -104,7 +110,7 @@ class AwsProvisionerIT {
     assertThat(report.created()).isEmpty();
     assertThat(report.existing())
         .containsExactlyInAnyOrder(
-            "files", "orders.fifo", "events", "alarms", "alarms→events", "customers");
+            "files", "jobs.fifo", "signals", "alarms", "alarms→signals", "clients");
     assertThat(subscriptions("alarms")).hasSize(1);
   }
 
