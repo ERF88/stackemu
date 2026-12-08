@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { awsKeys, problemKind, toProblem, unwrap, uploadObject, useObjects } from "../api";
+import { MutationError } from "../MutationError";
 import { formatBytes } from "./format";
 import { ObjectPanel } from "./ObjectPanel";
 
@@ -32,13 +33,26 @@ export function BucketPage({
   const objects = useObjects(bucket, prefix);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // one mutation for the whole batch, so a later success never hides an earlier failure
   const upload = useMutation({
-    mutationFn: (file: File) => uploadObject(bucket, prefix + file.name, file),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: awsKeys.bucketObjects(bucket) }),
+    mutationFn: async (files: File[]) => {
+      const results = await Promise.allSettled(
+        files.map((file) => uploadObject(bucket, prefix + file.name, file)),
+      );
+      const failed = results.flatMap((result, index) =>
+        result.status === "rejected" ? [`${files[index]?.name}: ${toProblem(result.reason)}`] : [],
+      );
+      if (failed.length > 0) throw new Error(t("aws.s3.uploadFailed", { cause: failed.join("; ") }));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: awsKeys.bucketObjects(bucket) }),
   });
   const removeBucket = useMutation({
     mutationFn: () =>
-      unwrap(api.DELETE("/api/v1/services/aws/s3/buckets/{bucket}", { params: { path: { bucket } } })),
+      unwrap(api.DELETE("/api/v1/services/aws/s3/buckets/{bucket}", { params: { path: { bucket } } })).catch(
+        (error: unknown) => {
+          throw problemKind(error) === "conflict" ? new Error(t("aws.s3.bucketNotEmpty")) : error;
+        },
+      ),
     onSuccess: async () => {
       await navigate({ to: "/services/aws" });
       await queryClient.invalidateQueries({ queryKey: awsKeys.buckets });
@@ -46,7 +60,7 @@ export function BucketPage({
   });
 
   const send = (files: FileList | null) => {
-    for (const file of files ?? []) upload.mutate(file);
+    if (files?.length) upload.mutate([...files]);
   };
   const drop = (event: DragEvent) => {
     event.preventDefault();
@@ -68,12 +82,6 @@ export function BucketPage({
   const folders = pages.flatMap((page) => page.prefixes);
   const files = pages.flatMap((page) => page.objects);
   const close = () => navigate({ to: ROUTE, params: { bucket }, search: { prefix: prefix || undefined } });
-
-  const bucketError = removeBucket.isError
-    ? problemKind(removeBucket.error) === "conflict"
-      ? t("aws.s3.bucketNotEmpty")
-      : toProblem(removeBucket.error)
-    : null;
 
   return (
     <div className="flex gap-6">
@@ -108,11 +116,7 @@ export function BucketPage({
                 description={
                   <>
                     <p>{t("aws.s3.deleteBucketDescription", { name: bucket })}</p>
-                    {bucketError && (
-                      <p role="alert" className="mt-2 text-danger">
-                        {bucketError}
-                      </p>
-                    )}
+                    <MutationError mutation={removeBucket} />
                   </>
                 }
                 confirmLabel={t("aws.s3.deleteBucket")}
@@ -124,11 +128,7 @@ export function BucketPage({
           }
         />
         <p className="text-text-muted text-xs">{t("aws.s3.dropHint", { path: `${bucket}/${prefix}` })}</p>
-        {upload.isError && (
-          <p role="alert" className="text-danger text-sm">
-            {t("aws.s3.uploadFailed", { cause: toProblem(upload.error) })}
-          </p>
-        )}
+        <MutationError mutation={upload} />
         {objects.isError ? (
           <ErrorState title={t("aws.s3.loadFailed")} cause={toProblem(objects.error)} />
         ) : objects.isPending ? (

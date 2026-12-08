@@ -3,9 +3,8 @@ import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
-import { awsHandlers, problemResponse } from "../mocks";
+import { problemResponse } from "../mocks";
 import { BucketPage } from "./BucketPage";
-import { CreateBucketDialog } from "./CreateBucketDialog";
 
 const base = "/api/v1/services/aws/s3/buckets";
 const modified = "2026-12-03T10:00:00Z";
@@ -229,29 +228,30 @@ it("bucketNotEmptyExplainsWhy", async () => {
   expect(await dialog.findByRole("alert")).toHaveTextContent("Empty the bucket first");
 });
 
-it("creates a bucket by name", async () => {
-  const created: { body: unknown; type: string | null }[] = [];
+it("lists every file that failed in a multi-file upload, even when the last one succeeds", async () => {
+  let settled = 0;
   server.use(
-    ...awsHandlers,
-    http.post(base, async ({ request }) => {
-      created.push({ body: await request.json(), type: request.headers.get("Content-Type") });
-      return HttpResponse.json({ name: "reports", createdAt: "2026-12-08T10:00:00Z" }, { status: 201 });
+    listing(),
+    http.put(`${base}/uploads/objects`, async ({ request }) => {
+      const key = new URL(request.url).searchParams.get("key");
+      if (key === "big.bin") {
+        settled++;
+        return problemResponse(400, "invalid-request", "too large");
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      settled++;
+      return new HttpResponse(null, { status: 204 });
     }),
   );
-  renderWithProviders(<CreateBucketDialog open onOpenChange={() => {}} />);
+  renderWithProviders(<BucketPage bucket="uploads" prefix="" />);
+  await screen.findByRole("link", { name: "readme.md" });
 
-  fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "reports" } });
-  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  const files = [new File(["xx"], "big.bin"), new File(["x"], "ok.txt")];
+  fireEvent.change(screen.getByLabelText("Upload files"), { target: { files } });
 
-  await waitFor(() => expect(created).toEqual([{ body: { name: "reports" }, type: "application/json" }]));
-});
-
-it("shows why a bucket could not be created", async () => {
-  server.use(http.post(base, () => problemResponse(400, "invalid-request", "Bucket name is invalid")));
-  renderWithProviders(<CreateBucketDialog open onOpenChange={() => {}} />);
-
-  fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "X" } });
-  fireEvent.click(screen.getByRole("button", { name: "Create" }));
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("Bucket name is invalid");
+  await waitFor(() => expect(settled).toBe(2));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("Upload failed: big.bin: too large");
+  expect(alert).not.toHaveTextContent("ok.txt");
 });

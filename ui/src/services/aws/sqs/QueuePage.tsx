@@ -14,12 +14,15 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { awsKeys, toProblem, unwrap, useQueue } from "../api";
+import { MutationError } from "../MutationError";
 import { MessageList } from "./MessageList";
 import { QueueSettingsForm } from "./QueueSettingsForm";
 import { SendMessageForm } from "./SendMessageForm";
 
 type Message = components["schemas"]["Message"];
 const PATH = "/api/v1/services/aws/sqs/queues/{name}";
+/** What was typed in the maximum-messages box, as a whole number from 1 to 10. */
+const clampMax = (text: string) => Math.min(10, Math.max(1, Math.trunc(Number(text)) || 1));
 
 /** A queue: live counts, peeking and receiving messages, sending, settings, purge and delete. */
 export function QueuePage({ queue }: { queue: string }) {
@@ -32,7 +35,7 @@ function QueueView({ name }: { name: string }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const queue = useQueue(name);
-  const [max, setMax] = useState(10);
+  const [max, setMax] = useState("10");
   const [messages, setMessages] = useState<Message[]>([]);
   const refresh = () => queryClient.invalidateQueries({ queryKey: awsKeys.queue(name) });
 
@@ -41,7 +44,7 @@ function QueueView({ name }: { name: string }) {
       unwrap(
         api.POST(`${PATH}/messages/receive`, {
           params: { path: { name } },
-          body: { max, visibilityTimeout },
+          body: { max: clampMax(max), visibilityTimeout },
         }),
       ),
     onSuccess: (received) => {
@@ -86,13 +89,6 @@ function QueueView({ name }: { name: string }) {
   if (queue.isPending) return <Skeleton className="h-32" />;
   const { data } = queue;
 
-  const failure = (mutation: { isError: boolean; error: unknown }) =>
-    mutation.isError && (
-      <p role="alert" className="mt-2 text-danger">
-        {toProblem(mutation.error)}
-      </p>
-    );
-
   return (
     <section aria-label={name} className="flex flex-col gap-4">
       <ResourceHeader
@@ -105,7 +101,7 @@ function QueueView({ name }: { name: string }) {
               description={
                 <>
                   <p>{t("aws.sqs.purgeDescription", { name })}</p>
-                  {failure(purge)}
+                  <MutationError mutation={purge} />
                 </>
               }
               confirmLabel={t("aws.sqs.purge")}
@@ -117,7 +113,7 @@ function QueueView({ name }: { name: string }) {
               description={
                 <>
                   <p>{t("aws.sqs.deleteQueueDescription", { name })}</p>
-                  {failure(removeQueue)}
+                  <MutationError mutation={removeQueue} />
                 </>
               }
               confirmLabel={t("aws.sqs.deleteQueue")}
@@ -159,7 +155,8 @@ function QueueView({ name }: { name: string }) {
                 max={10}
                 className="w-24"
                 value={max}
-                onChange={(event) => setMax(Math.min(10, Math.max(1, Number(event.target.value) || 1)))}
+                onChange={(event) => setMax(event.target.value)}
+                onBlur={() => setMax(String(clampMax(max)))}
               />
             </div>
             <Button variant="outline" disabled={receive.isPending} onClick={() => receive.mutate(0)}>
@@ -169,8 +166,8 @@ function QueueView({ name }: { name: string }) {
               {t("aws.sqs.receive")}
             </Button>
           </div>
-          {failure(receive)}
-          {failure(remove)}
+          <MutationError mutation={receive} />
+          <MutationError mutation={remove} />
           <MessageList messages={messages} onDelete={(message) => remove.mutate(message)} />
         </TabsContent>
         <TabsContent value="send">

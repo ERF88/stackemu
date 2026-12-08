@@ -9,6 +9,7 @@ import type { PayloadLanguage } from "@/components/payload/payload-format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { awsKeys, objectContentUrl, toProblem, unwrap, useObjectDetails, useObjectText } from "../api";
+import { MutationError } from "../MutationError";
 import { formatBytes } from "./format";
 
 const MAX_PREVIEW_BYTES = 1024 * 1024;
@@ -95,11 +96,7 @@ export function ObjectPanel({
               description={
                 <>
                   <p>{t("aws.s3.deleteObjectDescription", { key: objectKey })}</p>
-                  {remove.isError && (
-                    <p role="alert" className="mt-2 text-danger">
-                      {toProblem(remove.error)}
-                    </p>
-                  )}
+                  <MutationError mutation={remove} />
                 </>
               }
               confirmLabel={t("aws.s3.delete")}

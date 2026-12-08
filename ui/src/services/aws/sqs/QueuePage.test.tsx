@@ -197,3 +197,29 @@ it("movingToAnotherQueueResetsTheState", async () => {
   expect(screen.queryByText("m1")).not.toBeInTheDocument();
   expect(handles).toEqual([]);
 });
+
+it("keeps what is typed in maximum messages and clamps it on blur", async () => {
+  const requests: unknown[] = [];
+  serve(queue());
+  server.use(
+    http.post(`${base}/jobs/messages/receive`, async ({ request }) => {
+      requests.push(await request.json());
+      return HttpResponse.json([]);
+    }),
+  );
+  renderWithProviders(<QueuePage queue="jobs" />);
+  await screen.findByRole("button", { name: "Peek" });
+  const input = screen.getByLabelText("Maximum messages");
+
+  fireEvent.change(input, { target: { value: "" } });
+  expect(input).toHaveValue(null);
+  fireEvent.change(input, { target: { value: "5" } });
+  expect(input).toHaveValue(5);
+  fireEvent.change(input, { target: { value: "25" } });
+  fireEvent.blur(input);
+  expect(input).toHaveValue(10);
+  fireEvent.change(input, { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: "Peek" }));
+
+  await waitFor(() => expect(requests).toEqual([{ max: 1, visibilityTimeout: 0 }]));
+});
