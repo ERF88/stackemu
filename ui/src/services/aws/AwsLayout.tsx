@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/feedback/ErrorState";
 import { ResourceList } from "@/components/resource/ResourceList";
 import { toProblem, useBuckets, useQueues, useTables, useTopics } from "./api";
 import { CreateBucketDialog } from "./s3/CreateBucketDialog";
+import { CreateTopicDialog } from "./sns/CreateTopicDialog";
 import { CreateQueueDialog } from "./sqs/CreateQueueDialog";
 
 const BASE = "/services/aws";
@@ -15,6 +16,7 @@ export function AwsLayout() {
   const buckets = useBuckets();
   const [creatingBucket, setCreatingBucket] = useState(false);
   const [creatingQueue, setCreatingQueue] = useState(false);
+  const [creatingTopic, setCreatingTopic] = useState(false);
   const queues = useQueues();
   const topics = useTopics();
   const tables = useTables();
@@ -58,6 +60,7 @@ export function AwsLayout() {
       "sns",
       t("aws.groups.sns"),
       topics.data?.map((topic) => topic.name),
+      () => setCreatingTopic(true),
     ),
     group(
       "dynamodb",
@@ -80,6 +83,7 @@ export function AwsLayout() {
       </div>
       <CreateBucketDialog open={creatingBucket} onOpenChange={setCreatingBucket} />
       <CreateQueueDialog open={creatingQueue} onOpenChange={setCreatingQueue} />
+      <CreateTopicDialog open={creatingTopic} onOpenChange={setCreatingTopic} />
     </div>
   );
 }

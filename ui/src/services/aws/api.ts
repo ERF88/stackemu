@@ -5,6 +5,7 @@ import type { components } from "@/api/schema";
 export type Bucket = components["schemas"]["Bucket"];
 export type Queue = components["schemas"]["Queue"];
 export type Topic = components["schemas"]["Topic"];
+export type Subscription = components["schemas"]["Subscription"];
 export type Table = components["schemas"]["Table"];
 export type ObjectListing = components["schemas"]["ObjectListing"];
 export type ObjectDetails = components["schemas"]["ObjectDetails"];
@@ -151,5 +152,17 @@ export const useQueue = (name: string) =>
     queryFn: () =>
       unwrap<Queue>(api.GET("/api/v1/services/aws/sqs/queues/{name}", { params: { path: { name } } })),
     refetchInterval: 5000,
+    retry,
+  });
+
+export const useSubscriptions = (topic: string) =>
+  useQuery({
+    queryKey: awsKeys.subscriptions(topic),
+    queryFn: () =>
+      unwrap<Subscription[]>(
+        api.GET("/api/v1/services/aws/sns/topics/{name}/subscriptions", {
+          params: { path: { name: topic } },
+        }),
+      ),
     retry,
   });

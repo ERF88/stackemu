@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ServicesAwsRouteImport } from './routes/services.aws'
 import { Route as ServicesAwsIndexRouteImport } from './routes/services.aws.index'
 import { Route as ServicesAwsS3BucketRouteImport } from './routes/services.aws.s3.$bucket'
+import { Route as ServicesAwsSnsTopicRouteImport } from './routes/services.aws.sns.$topic'
 import { Route as ServicesAwsSqsQueueRouteImport } from './routes/services.aws.sqs.$queue'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const ServicesAwsS3BucketRoute = ServicesAwsS3BucketRouteImport.update({
   path: '/s3/$bucket',
   getParentRoute: () => ServicesAwsRoute,
 } as any)
+const ServicesAwsSnsTopicRoute = ServicesAwsSnsTopicRouteImport.update({
+  id: '/sns/$topic',
+  path: '/sns/$topic',
+  getParentRoute: () => ServicesAwsRoute,
+} as any)
 const ServicesAwsSqsQueueRoute = ServicesAwsSqsQueueRouteImport.update({
   id: '/sqs/$queue',
   path: '/sqs/$queue',
@@ -46,12 +52,14 @@ export interface FileRoutesByFullPath {
   '/services/aws': typeof ServicesAwsRouteWithChildren
   '/services/aws/': typeof ServicesAwsIndexRoute
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
+  '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
   '/services/aws/sqs/$queue': typeof ServicesAwsSqsQueueRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/services/aws': typeof ServicesAwsIndexRoute
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
+  '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
   '/services/aws/sqs/$queue': typeof ServicesAwsSqsQueueRoute
 }
 export interface FileRoutesById {
@@ -60,6 +68,7 @@ export interface FileRoutesById {
   '/services/aws': typeof ServicesAwsRouteWithChildren
   '/services/aws/': typeof ServicesAwsIndexRoute
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
+  '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
   '/services/aws/sqs/$queue': typeof ServicesAwsSqsQueueRoute
 }
 export interface FileRouteTypes {
@@ -69,12 +78,14 @@ export interface FileRouteTypes {
     | '/services/aws'
     | '/services/aws/'
     | '/services/aws/s3/$bucket'
+    | '/services/aws/sns/$topic'
     | '/services/aws/sqs/$queue'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/services/aws'
     | '/services/aws/s3/$bucket'
+    | '/services/aws/sns/$topic'
     | '/services/aws/sqs/$queue'
   id:
     | '__root__'
@@ -82,6 +93,7 @@ export interface FileRouteTypes {
     | '/services/aws'
     | '/services/aws/'
     | '/services/aws/s3/$bucket'
+    | '/services/aws/sns/$topic'
     | '/services/aws/sqs/$queue'
   fileRoutesById: FileRoutesById
 }
@@ -120,6 +132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesAwsS3BucketRouteImport
       parentRoute: typeof ServicesAwsRoute
     }
+    '/services/aws/sns/$topic': {
+      id: '/services/aws/sns/$topic'
+      path: '/sns/$topic'
+      fullPath: '/services/aws/sns/$topic'
+      preLoaderRoute: typeof ServicesAwsSnsTopicRouteImport
+      parentRoute: typeof ServicesAwsRoute
+    }
     '/services/aws/sqs/$queue': {
       id: '/services/aws/sqs/$queue'
       path: '/sqs/$queue'
@@ -133,12 +152,14 @@ declare module '@tanstack/react-router' {
 interface ServicesAwsRouteChildren {
   ServicesAwsIndexRoute: typeof ServicesAwsIndexRoute
   ServicesAwsS3BucketRoute: typeof ServicesAwsS3BucketRoute
+  ServicesAwsSnsTopicRoute: typeof ServicesAwsSnsTopicRoute
   ServicesAwsSqsQueueRoute: typeof ServicesAwsSqsQueueRoute
 }
 
 const ServicesAwsRouteChildren: ServicesAwsRouteChildren = {
   ServicesAwsIndexRoute: ServicesAwsIndexRoute,
   ServicesAwsS3BucketRoute: ServicesAwsS3BucketRoute,
+  ServicesAwsSnsTopicRoute: ServicesAwsSnsTopicRoute,
   ServicesAwsSqsQueueRoute: ServicesAwsSqsQueueRoute,
 }
 
