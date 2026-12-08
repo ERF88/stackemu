@@ -1,5 +1,6 @@
 version: 1
-project: shop
+# differs from examples/aws only in the project name, so an e2e run never touches a developer's own stack
+project: e2e-aws
 services:
   aws:
     s3: { buckets: [uploads] }

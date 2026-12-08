@@ -42,7 +42,7 @@ function prepareReloadFixture() {
   const target = resolve(RELOAD_FIXTURE);
   mkdirSync(target, { recursive: true });
   const yaml = readFileSync(resolve("fixtures/aws/stackemu.yaml"), "utf8")
-    .replace("project: shop", "project: e2e-aws-reload")
+    .replace("project: e2e-aws", "project: e2e-aws-reload")
     .replace("  aws:", "  aws:\n    port: 4567");
   writeFileSync(`${target}/stackemu.yaml`, yaml);
 }

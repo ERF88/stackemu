@@ -11,6 +11,6 @@ export const stacks = {
 export const LABEL = "dev.stackemu.e2e=true";
 
 /** Projects the e2e fixtures declare services for; teardown removes what StackEmu started for them. */
-export const PROJECTS = ["shop", "e2e-aws-reload", "e2e-empty"];
+export const PROJECTS = ["e2e-aws", "e2e-aws-reload", "e2e-empty"];
 
 export const RELOAD_FIXTURE = "fixtures/.run/aws-reload";
