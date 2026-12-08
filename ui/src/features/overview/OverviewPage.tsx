@@ -13,7 +13,7 @@ import { useEventStream } from "./useEventStream";
 import { usePlatform, useReload } from "./usePlatform";
 
 const DOCKER_RUN =
-  'docker run --rm -p 7070:7070 -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/project" ghcr.io/erf88/stackemu';
+  'docker run --rm --name stackemu -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD":/project:ro -p 127.0.0.1:7070:7070 ghcr.io/erf88/stackemu:1';
 const EXAMPLE = "version: 1\nproject: shop\nservices:\n  aws:\n    s3:\n      buckets: [uploads]";
 const SERVICES_EXAMPLE = "services:\n  aws:\n    s3:\n      buckets: [uploads]";
 

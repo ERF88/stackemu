@@ -9,16 +9,16 @@ Read from the owners' published policies. This is a reading of public pages, not
 A row whose terms are unclear, or that do not allow use in a third-party UI, gets `own mark`:
 a StackEmu-drawn mark in the same grid, with the service's name in plain text.
 
-| Service | Candidate source | License of the source | Owner policy | Logo in a third-party UI | Decision |
-|---|---|---|---|---|---|
-| Apache Kafka | Simple Icons `apachekafka` | CC0 (does not waive trademarks) | [ASF trademark policy](https://www.apache.org/foundation/marks/), [FAQ](https://www.apache.org/foundation/marks/faq/) | Not allowed without ASF approval; the name may be used nominatively as "Apache Kafka" | own mark |
-| RabbitMQ | Simple Icons `rabbitmq` | CC0 (does not waive trademarks) | [RabbitMQ trademark guidelines](https://www.rabbitmq.com/trademark-guidelines) | Logos reserved to Broadcom; nominative use of the name does not extend to the logo | own mark |
-| WireMock | none (no Simple Icons entry) | — | No published trademark policy found ([wiremock.io](https://www.wiremock.io/)); Apache-2.0 grants no trademark rights | Unclear | own mark |
-| AWS | none (no Simple Icons entry) | — | [AWS trademark guidelines](https://aws.amazon.com/trademark-guidelines/) | Fair use in plain text only, no logos | own mark |
-| Amazon S3 | AWS Architecture Icons | Licensed for architecture diagrams | [Architecture Icons](https://aws.amazon.com/architecture/icons/), [guidelines](https://aws.amazon.com/trademark-guidelines/) | Not licensed for software UIs; do not imitate AWS icons | own mark |
-| Amazon SQS | AWS Architecture Icons | as above | as above | as above | own mark |
-| Amazon SNS | AWS Architecture Icons | as above | as above | as above | own mark |
-| Amazon DynamoDB | AWS Architecture Icons | as above | as above | as above | own mark |
+| Service         | Candidate source             | License of the source              | Owner policy                                                                                                                 | Logo in a third-party UI                                                              | Decision |
+| --------------- | ---------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------- |
+| Apache Kafka    | Simple Icons `apachekafka`   | CC0 (does not waive trademarks)    | [ASF trademark policy](https://www.apache.org/foundation/marks/), [FAQ](https://www.apache.org/foundation/marks/faq/)        | Not allowed without ASF approval; the name may be used nominatively as "Apache Kafka" | own mark |
+| RabbitMQ        | Simple Icons `rabbitmq`      | CC0 (does not waive trademarks)    | [RabbitMQ trademark guidelines](https://www.rabbitmq.com/trademark-guidelines)                                               | Logos reserved to Broadcom; nominative use of the name does not extend to the logo    | own mark |
+| WireMock        | none (no Simple Icons entry) | —                                  | No published trademark policy found ([wiremock.io](https://www.wiremock.io/)); Apache-2.0 grants no trademark rights         | Unclear                                                                               | own mark |
+| AWS             | none (no Simple Icons entry) | —                                  | [AWS trademark guidelines](https://aws.amazon.com/trademark-guidelines/)                                                     | Fair use in plain text only, no logos                                                 | own mark |
+| Amazon S3       | AWS Architecture Icons       | Licensed for architecture diagrams | [Architecture Icons](https://aws.amazon.com/architecture/icons/), [guidelines](https://aws.amazon.com/trademark-guidelines/) | Not licensed for software UIs; do not imitate AWS icons                               | own mark |
+| Amazon SQS      | AWS Architecture Icons       | as above                           | as above                                                                                                                     | as above                                                                              | own mark |
+| Amazon SNS      | AWS Architecture Icons       | as above                           | as above                                                                                                                     | as above                                                                              | own mark |
+| Amazon DynamoDB | AWS Architecture Icons       | as above                           | as above                                                                                                                     | as above                                                                              | own mark |
 
 ## Rules for own marks
 
