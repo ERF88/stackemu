@@ -51,6 +51,18 @@ class LocalRequestFilterTest {
   }
 
   @Test
+  void putMayCarryRawBytesButStillNeedsTheOwnOrigin() {
+    given()
+        .header("Host", "localhost:7070")
+        .header("Origin", "http://evil.example")
+        .contentType("text/plain")
+        .body("x")
+        .put("/api/v1/services/aws/s3/buckets/b/objects")
+        .then()
+        .statusCode(403);
+  }
+
+  @Test
   void mutationFromForeignOriginIsForbidden() {
     given()
         .header("Host", "localhost:7070")

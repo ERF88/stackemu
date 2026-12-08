@@ -12,12 +12,15 @@ import java.util.Set;
 
 /**
  * Runs before every route, the UI included. Accepts only requests addressed to a local host name,
- * which defeats DNS rebinding; mutations must be JSON from the console's own origin, which defeats
- * cross-site requests.
+ * which defeats DNS rebinding; mutations must come from the console's own origin, and those that a
+ * plain cross-site form could send (POST, PATCH) must also be JSON. PUT and DELETE need a CORS
+ * preflight from other origins, which is never granted, so PUT can carry raw bytes (object
+ * uploads).
  */
 @ApplicationScoped
 public class LocalRequestFilter {
   private static final Set<String> MUTATIONS = Set.of("POST", "PUT", "PATCH", "DELETE");
+  private static final Set<String> JSON_ONLY = Set.of("POST", "PATCH");
   private final StackEmuConfig config;
 
   public LocalRequestFilter(StackEmuConfig config) {
@@ -41,7 +44,8 @@ public class LocalRequestFilter {
     }
     if (MUTATIONS.contains(request.method().name())) {
       var type = request.getHeader(HttpHeaders.CONTENT_TYPE);
-      if (type == null || !type.toLowerCase(Locale.ROOT).startsWith("application/json")) {
+      if (JSON_ONLY.contains(request.method().name())
+          && (type == null || !type.toLowerCase(Locale.ROOT).startsWith("application/json"))) {
         reject(context, 415, "unsupported", "send application/json");
         return;
       }

@@ -26,12 +26,14 @@
       },
       "Bucket" : {
         "type" : "object",
+        "required" : [ "name", "createdAt" ],
         "properties" : {
           "name" : {
             "type" : "string"
           },
           "createdAt" : {
-            "$ref" : "#/components/schemas/Instant"
+            "$ref" : "#/components/schemas/Instant",
+            "type" : "string"
           }
         }
       },
@@ -130,6 +132,85 @@
           },
           "wildcardSubtype" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "NewBucket" : {
+        "type" : "object",
+        "required" : [ "name" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ObjectDetails" : {
+        "type" : "object",
+        "required" : [ "key", "size", "lastModified", "etag", "metadata" ],
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "contentType" : {
+            "type" : "string"
+          },
+          "lastModified" : {
+            "$ref" : "#/components/schemas/Instant",
+            "type" : "string"
+          },
+          "etag" : {
+            "type" : "string"
+          },
+          "metadata" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "ObjectListing" : {
+        "type" : "object",
+        "required" : [ "prefixes", "objects" ],
+        "properties" : {
+          "prefixes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "objects" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ObjectSummary"
+            }
+          },
+          "nextToken" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ObjectSummary" : {
+        "type" : "object",
+        "required" : [ "key", "size", "lastModified", "etag" ],
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastModified" : {
+            "$ref" : "#/components/schemas/Instant",
+            "type" : "string"
+          },
+          "etag" : {
+            "type" : "string"
           }
         }
       },
@@ -288,7 +369,35 @@
       }
     },
     "/api/v1/services/aws/s3/buckets" : {
+      "post" : {
+        "tags" : [ "AWS S3" ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewBucket"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Create Bucket"
+      },
       "get" : {
+        "tags" : [ "AWS S3" ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -304,11 +413,201 @@
             }
           }
         },
-        "summary" : "Buckets",
-        "tags" : [ "S 3 Resource" ]
+        "summary" : "Buckets"
+      }
+    },
+    "/api/v1/services/aws/s3/buckets/{bucket}" : {
+      "delete" : {
+        "tags" : [ "AWS S3" ],
+        "parameters" : [ {
+          "name" : "bucket",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete Bucket"
+      }
+    },
+    "/api/v1/services/aws/s3/buckets/{bucket}/objects" : {
+      "put" : {
+        "tags" : [ "AWS S3" ],
+        "parameters" : [ {
+          "name" : "bucket",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "key",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "Content-Length",
+          "in" : "header",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/octet-stream" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "binary"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Put"
+      },
+      "get" : {
+        "tags" : [ "AWS S3" ],
+        "parameters" : [ {
+          "name" : "bucket",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "prefix",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "default" : ""
+          }
+        }, {
+          "name" : "token",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ObjectListing"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "List"
+      },
+      "delete" : {
+        "tags" : [ "AWS S3" ],
+        "parameters" : [ {
+          "name" : "bucket",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "key",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete"
+      }
+    },
+    "/api/v1/services/aws/s3/buckets/{bucket}/objects/content" : {
+      "get" : {
+        "tags" : [ "AWS S3" ],
+        "parameters" : [ {
+          "name" : "bucket",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "download",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "name" : "key",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : { }
+            }
+          }
+        },
+        "summary" : "Content"
+      }
+    },
+    "/api/v1/services/aws/s3/buckets/{bucket}/objects/metadata" : {
+      "get" : {
+        "tags" : [ "AWS S3" ],
+        "parameters" : [ {
+          "name" : "bucket",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "key",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ObjectDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Details"
       }
     }
   },
+  "tags" : [ {
+    "name" : "AWS S3"
+  } ],
   "info" : {
     "title" : "StackEmu API",
     "version" : "1",

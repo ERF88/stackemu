@@ -80,6 +80,10 @@ class ArchitectureTest {
         .check(CLASSES);
   }
 
+  /**
+   * OpenAPI annotations only describe the generated schema; they do not tie the domain to a
+   * framework.
+   */
   @Test
   void serviceDomainDependsOnlyOnItself() {
     classes()
@@ -87,7 +91,8 @@ class ArchitectureTest {
         .resideInAPackage("..services.*.domain..")
         .should()
         .onlyDependOnClassesThat()
-        .resideInAnyPackage("java..", "..services.*.domain..")
+        .resideInAnyPackage(
+            "java..", "..services.*.domain..", "org.eclipse.microprofile.openapi.annotations..")
         .check(CLASSES);
   }
 

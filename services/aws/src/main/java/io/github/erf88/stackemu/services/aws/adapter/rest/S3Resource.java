@@ -1,15 +1,38 @@
 package io.github.erf88.stackemu.services.aws.adapter.rest;
 
+import io.github.erf88.stackemu.core.problem.StackEmuProblem;
+import io.github.erf88.stackemu.services.aws.application.S3Operations;
 import io.github.erf88.stackemu.services.aws.domain.Bucket;
+import io.github.erf88.stackemu.services.aws.domain.ObjectDetails;
+import io.github.erf88.stackemu.services.aws.domain.ObjectListing;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriInfo;
+import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
 /** S3 in the AWS console. */
 @Path("/v1/services/aws/s3")
 @Produces(MediaType.APPLICATION_JSON)
+@Tag(name = "AWS S3")
 public class S3Resource {
   private final CurrentAws aws;
 
@@ -17,11 +40,115 @@ public class S3Resource {
     this.aws = aws;
   }
 
+  public record NewBucket(@Schema(required = true) String name) {}
+
   @GET
   @Path("buckets")
   public List<Bucket> buckets() {
-    return aws.clients().s3().listBuckets().buckets().stream()
-        .map(bucket -> new Bucket(bucket.name(), bucket.creationDate()))
-        .toList();
+    return s3().buckets();
+  }
+
+  @POST
+  @Path("buckets")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response createBucket(NewBucket request, UriInfo uri) {
+    var bucket = s3().createBucket(request.name());
+    return Response.created(uri.getAbsolutePathBuilder().path(bucket.name()).build())
+        .entity(bucket)
+        .build();
+  }
+
+  @DELETE
+  @Path("buckets/{bucket}")
+  public void deleteBucket(@PathParam("bucket") String bucket) {
+    s3().deleteBucket(bucket);
+  }
+
+  @GET
+  @Path("buckets/{bucket}/objects")
+  public ObjectListing list(
+      @PathParam("bucket") String bucket,
+      @QueryParam("prefix") @DefaultValue("") String prefix,
+      @QueryParam("token") String token) {
+    return s3().list(bucket, prefix, token);
+  }
+
+  /** Stores the request body as the object; needs {@code Content-Length}, so no chunked upload. */
+  @PUT
+  @Path("buckets/{bucket}/objects")
+  public void put(
+      @PathParam("bucket") String bucket,
+      @QueryParam("key") String key,
+      @HeaderParam(HttpHeaders.CONTENT_TYPE) String contentType,
+      @HeaderParam(HttpHeaders.CONTENT_LENGTH) Long length,
+      InputStream body) {
+    if (length == null) {
+      throw new StackEmuProblem(
+          "invalid-request", 400, "Content-Length is required to upload an object");
+    }
+    s3().put(bucket, requireKey(key), contentType, length, body);
+  }
+
+  @GET
+  @Path("buckets/{bucket}/objects/metadata")
+  public ObjectDetails details(@PathParam("bucket") String bucket, @QueryParam("key") String key) {
+    return s3().details(bucket, requireKey(key));
+  }
+
+  @GET
+  @Path("buckets/{bucket}/objects/content")
+  @Produces(MediaType.WILDCARD)
+  public Response content(
+      @PathParam("bucket") String bucket,
+      @QueryParam("key") String key,
+      @QueryParam("download") boolean download) {
+    return contentResponse(s3().open(bucket, requireKey(key)), key, download);
+  }
+
+  @DELETE
+  @Path("buckets/{bucket}/objects")
+  public void delete(@PathParam("bucket") String bucket, @QueryParam("key") String key) {
+    s3().delete(bucket, requireKey(key));
+  }
+
+  /**
+   * The object's bytes with its own content type, sandboxed so that stored HTML or SVG cannot run
+   * script in the console's origin.
+   */
+  static Response contentResponse(
+      ResponseInputStream<GetObjectResponse> object, String key, boolean download) {
+    var info = object.response();
+    var response =
+        Response.ok(object)
+            .type(
+                info.contentType() == null
+                    ? MediaType.APPLICATION_OCTET_STREAM
+                    : info.contentType())
+            .header("Content-Security-Policy", "sandbox")
+            .header("X-Content-Type-Options", "nosniff");
+    if (info.contentLength() != null)
+      response.header(HttpHeaders.CONTENT_LENGTH, info.contentLength());
+    if (download) {
+      response.header(
+          HttpHeaders.CONTENT_DISPOSITION,
+          "attachment; filename*=UTF-8''" + percentEncode(key.substring(key.lastIndexOf('/') + 1)));
+    }
+    return response.build();
+  }
+
+  /** RFC 5987 value encoding: everything outside the unreserved set becomes UTF-8 percent bytes. */
+  private static String percentEncode(String text) {
+    return URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20").replace("*", "%2A");
+  }
+
+  private static String requireKey(String key) {
+    if (key == null || key.isEmpty()) {
+      throw new StackEmuProblem("invalid-request", 400, "The key query parameter is required");
+    }
+    return key;
+  }
+
+  private S3Operations s3() {
+    return new S3Operations(aws.clients().s3());
   }
 }

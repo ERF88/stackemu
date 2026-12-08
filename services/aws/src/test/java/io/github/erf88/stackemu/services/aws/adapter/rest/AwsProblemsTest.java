@@ -53,7 +53,8 @@ class AwsProblemsTest {
         "ValidationException",
         "InvalidParameterValue",
         "InvalidAttributeValue",
-        "MissingParameter"
+        "MissingParameter",
+        "InvalidBucketName"
       })
   void refusedInputIsInvalidRequest(String code) {
     assertProblem(error(code, 400), "invalid-request", 400);

@@ -31,7 +31,8 @@ public class AwsProblems implements ProblemTranslator {
           "ValidationException",
           "InvalidParameterValue",
           "InvalidAttributeValue",
-          "MissingParameter");
+          "MissingParameter",
+          "InvalidBucketName");
 
   @Override
   public Optional<StackEmuProblem> translate(Throwable error) {
