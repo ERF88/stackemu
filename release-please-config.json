@@ -5,7 +5,9 @@
       "release-type": "simple",
       "package-name": "stackemu",
       "changelog-path": "CHANGELOG.md",
-      "include-v-in-tag": true
+      "include-v-in-tag": true,
+      "initial-version": "0.1.0",
+      "bump-minor-pre-major": true
     }
   }
 }
