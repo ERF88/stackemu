@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { ConfirmDialog } from "@/components/dialog/ConfirmDialog";
@@ -11,6 +11,57 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { awsKeys, type Subscription, toProblem, unwrap, useSubscriptions, useTopics } from "../api";
 import { PublishForm } from "./PublishForm";
 import { SubscribeQueueDialog } from "./SubscribeQueueDialog";
+
+/** A mutation's failure; it clears itself when the dialog showing it closes, so an error never outlives its dialog. */
+function MutationError({ mutation }: { mutation: { isError: boolean; error: unknown; reset: () => void } }) {
+  const { reset } = mutation;
+  useEffect(() => reset, [reset]);
+  return (
+    mutation.isError && (
+      <p role="alert" className="mt-2 text-danger">
+        {toProblem(mutation.error)}
+      </p>
+    )
+  );
+}
+
+function SubscriptionRow({ topic, subscription }: { topic: string; subscription: Subscription }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const unsubscribe = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.DELETE("/api/v1/services/aws/sns/subscriptions", {
+          params: { query: { arn: subscription.arn } },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: awsKeys.subscriptions(topic) }),
+  });
+  return (
+    <tr className="border-t">
+      <td className="py-2">{subscription.protocol}</td>
+      <td className="break-all py-2 font-mono text-xs">{subscription.endpoint}</td>
+      <td className="py-2 text-right">
+        <ConfirmDialog
+          title={t("aws.sns.unsubscribe")}
+          description={
+            <>
+              <p>{t("aws.sns.unsubscribeDescription", { endpoint: subscription.endpoint })}</p>
+              <MutationError mutation={unsubscribe} />
+            </>
+          }
+          confirmLabel={t("aws.sns.unsubscribe")}
+          onConfirm={() => unsubscribe.mutateAsync()}
+          trigger={
+            <Button variant="outline" size="sm">
+              {t("aws.sns.unsubscribe")}
+            </Button>
+          }
+        />
+      </td>
+    </tr>
+  );
+}
 
 /** A topic: its subscriptions, subscribing a queue, publishing and delete. */
 export function TopicPage({ topic }: { topic: string }) {
@@ -26,11 +77,6 @@ function TopicView({ name }: { name: string }) {
   const subscriptions = useSubscriptions(name);
   const [subscribing, setSubscribing] = useState(false);
 
-  const unsubscribe = useMutation({
-    mutationFn: ({ arn }: Subscription) =>
-      unwrap(api.DELETE("/api/v1/services/aws/sns/subscriptions", { params: { query: { arn } } })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: awsKeys.subscriptions(name) }),
-  });
   const removeTopic = useMutation({
     mutationFn: () =>
       unwrap(api.DELETE("/api/v1/services/aws/sns/topics/{name}", { params: { path: { name } } })),
@@ -46,13 +92,6 @@ function TopicView({ name }: { name: string }) {
   if (!topics.data || !subscriptions.data) return <Skeleton className="h-32" />;
   if (!topic) return <ErrorState title={t("aws.sns.loadFailed")} cause={name} />;
 
-  const failure = (mutation: { isError: boolean; error: unknown }) =>
-    mutation.isError && (
-      <p role="alert" className="mt-2 text-danger">
-        {toProblem(mutation.error)}
-      </p>
-    );
-
   return (
     <section aria-label={name} className="flex flex-col gap-4">
       <ResourceHeader
@@ -64,7 +103,7 @@ function TopicView({ name }: { name: string }) {
             description={
               <>
                 <p>{t("aws.sns.deleteTopicDescription", { name })}</p>
-                {failure(removeTopic)}
+                <MutationError mutation={removeTopic} />
               </>
             }
             confirmLabel={t("aws.sns.deleteTopic")}
@@ -95,28 +134,7 @@ function TopicView({ name }: { name: string }) {
           </thead>
           <tbody>
             {subscriptions.data.map((subscription) => (
-              <tr key={subscription.arn} className="border-t">
-                <td className="py-2">{subscription.protocol}</td>
-                <td className="break-all py-2 font-mono text-xs">{subscription.endpoint}</td>
-                <td className="py-2 text-right">
-                  <ConfirmDialog
-                    title={t("aws.sns.unsubscribe")}
-                    description={
-                      <>
-                        <p>{t("aws.sns.unsubscribeDescription", { endpoint: subscription.endpoint })}</p>
-                        {failure(unsubscribe)}
-                      </>
-                    }
-                    confirmLabel={t("aws.sns.unsubscribe")}
-                    onConfirm={() => unsubscribe.mutateAsync(subscription)}
-                    trigger={
-                      <Button variant="outline" size="sm">
-                        {t("aws.sns.unsubscribe")}
-                      </Button>
-                    }
-                  />
-                </td>
-              </tr>
+              <SubscriptionRow key={subscription.arn} topic={name} subscription={subscription} />
             ))}
           </tbody>
         </table>

@@ -85,3 +85,35 @@ it("showsTheServerErrorWhenDefaultIsMissing", async () => {
 
   expect(await screen.findByRole("alert")).toHaveTextContent("No default entry");
 });
+
+it("aFailedUnsubscribeErrorStaysInItsOwnDialog", async () => {
+  const other = {
+    ...subscription,
+    arn: `${subscription.arn}:2`,
+    endpoint: "arn:aws:sqs:us-east-1:000000000000:other",
+  };
+  serve([subscription, other]);
+  server.use(
+    http.delete("/api/v1/services/aws/sns/subscriptions", () =>
+      problemResponse(409, "conflict", "Cannot unsubscribe"),
+    ),
+  );
+  renderWithProviders(<TopicPage topic="alerts" />);
+  const buttons = await screen.findAllByRole("button", { name: "Unsubscribe" });
+
+  fireEvent.click(buttons[0] as HTMLElement);
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Unsubscribe" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Cannot unsubscribe");
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Unsubscribe" })[1] as HTMLElement);
+  await screen.findByRole("dialog");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Unsubscribe" })[0] as HTMLElement);
+  await screen.findByRole("dialog");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
