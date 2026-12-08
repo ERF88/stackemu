@@ -127,4 +127,40 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <!-- ./mvnw verify -Pe2e: builds the image and runs the browser tests in e2e/ against it. -->
+      <id>e2e</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>e2e-install</id>
+                <phase>integration-test</phase>
+                <goals><goal>exec</goal></goals>
+                <configuration>
+                  <skip>false</skip>
+                  <workingDirectory>${project.basedir}/../e2e</workingDirectory>
+                  <arguments><argument>ci</argument></arguments>
+                </configuration>
+              </execution>
+              <execution>
+                <id>e2e-test</id>
+                <phase>integration-test</phase>
+                <goals><goal>exec</goal></goals>
+                <configuration>
+                  <skip>false</skip>
+                  <workingDirectory>${project.basedir}/../e2e</workingDirectory>
+                  <arguments><argument>test</argument></arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
