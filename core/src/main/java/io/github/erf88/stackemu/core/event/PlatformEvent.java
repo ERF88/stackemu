@@ -9,4 +9,6 @@ public sealed interface PlatformEvent {
   record ImagePullProgress(String serviceId, String image, int percent) implements PlatformEvent {}
 
   record ActivityRecorded(Activity activity) implements PlatformEvent {}
+
+  record ServiceRemoved(String serviceId) implements PlatformEvent {}
 }

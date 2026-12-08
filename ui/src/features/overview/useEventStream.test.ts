@@ -35,3 +35,19 @@ it("serviceStateEventUpdatesTheCache", () => {
   expect(view?.services).toHaveLength(4);
   expect(view?.activity[0]?.args.service).toBe("kafka");
 });
+
+it("serviceRemovedDropsTheServiceFromTheCachedPlatformView", () => {
+  const client = testQueryClient();
+  client.setQueryData(PLATFORM_KEY, platform());
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client }, children);
+  renderHook(() => useEventStream(), { wrapper });
+  const before = client.getQueryData<PlatformView>(PLATFORM_KEY)?.services ?? [];
+  const removed = before[0]?.id ?? "";
+
+  act(() => FakeEventSource.latest().emit("serviceRemoved", { serviceId: removed }));
+
+  const after = client.getQueryData<PlatformView>(PLATFORM_KEY)?.services ?? [];
+  expect(after.map((s) => s.id)).not.toContain(removed);
+  expect(after).toHaveLength(before.length - 1);
+});

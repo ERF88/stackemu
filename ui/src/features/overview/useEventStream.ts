@@ -30,7 +30,12 @@ export function useEventStream() {
     // After a reconnect, events may have been missed: read the whole state again.
     source.onopen = () => void client.invalidateQueries({ queryKey: PLATFORM_KEY });
     source.addEventListener("service-state", onState);
+    const onRemoved = (event: MessageEvent<string>) => {
+      const { serviceId }: { serviceId: string } = JSON.parse(event.data);
+      update(client, (view) => ({ ...view, services: view.services.filter((s) => s.id !== serviceId) }));
+    };
     source.addEventListener("activity", onActivity);
+    source.addEventListener("serviceRemoved", onRemoved);
     return () => source.close();
   }, [client]);
 }

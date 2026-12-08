@@ -73,6 +73,17 @@ public final class Orchestrator {
     }
   }
 
+  /** How to reach a service; present only while it is ready or degraded. */
+  public Optional<ServiceConnection> connection(String serviceId) {
+    if (!isUp(statusOf(serviceId)) || !containerIds.containsKey(serviceId)) return Optional.empty();
+    var desired = current;
+    if (desired == null) return Optional.empty();
+    return desired.services().stream()
+        .filter(s -> s.serviceId().equals(serviceId))
+        .findFirst()
+        .map(this::connection);
+  }
+
   public Optional<String> runtimeProblem() {
     return runtimeProblem;
   }
@@ -111,10 +122,10 @@ public final class Orchestrator {
     try {
       desired = factory.from(config);
     } catch (PortConflictException e) {
+      var detail =
+          e.getMessage() + "; give one of them another port: under services.<id> in stackemu.yaml";
       for (var id : declared)
-        if (e.serviceIds().contains(id))
-          fail(id, FailureCause.PORT_CONFLICT, e.getMessage(), imageOf(id));
-        else update(id, ServiceStatus.STOPPED, null, imageOf(id), List.of());
+        if (e.serviceIds().contains(id)) fail(id, FailureCause.PORT_CONFLICT, detail, imageOf(id));
       return;
     }
     current = desired;
@@ -239,7 +250,7 @@ public final class Orchestrator {
     var check = service.module().descriptor().health();
     var endpoint = connection.internal().get(healthPort(check));
     var deadline = clock.instant().plus(check.startTimeout());
-    update(id, ServiceStatus.STARTING, null, image, List.of());
+    if (!isUp(statusOf(id))) update(id, ServiceStatus.STARTING, null, image, List.of());
     while (!probe.isHealthy(check, endpoint)) {
       if (clock.instant().isAfter(deadline)) {
         fail(
@@ -262,8 +273,9 @@ public final class Orchestrator {
       degrade(id, String.valueOf(e.getMessage()), image, connections);
       return;
     }
+    var wasReady = statusOf(id) == ServiceStatus.READY;
     update(id, ServiceStatus.READY, null, image, connections);
-    activity(Activity.Level.INFO, "activity.serviceReady", Map.of("service", id));
+    if (!wasReady) activity(Activity.Level.INFO, "activity.serviceReady", Map.of("service", id));
   }
 
   private void degrade(String id, String detail, String image, List<ConnectionInfo> connections) {
@@ -310,6 +322,17 @@ public final class Orchestrator {
     }
   }
 
+  private ServiceStatus statusOf(String id) {
+    synchronized (states) {
+      var state = states.get(id);
+      return state == null ? null : state.status();
+    }
+  }
+
+  private static boolean isUp(ServiceStatus status) {
+    return status == ServiceStatus.READY || status == ServiceStatus.DEGRADED;
+  }
+
   private String imageOf(String id) {
     synchronized (states) {
       var state = states.get(id);
@@ -318,9 +341,12 @@ public final class Orchestrator {
   }
 
   private void forgetAllBut(Set<String> declared) {
+    List<String> dropped;
     synchronized (states) {
-      states.keySet().retainAll(declared);
+      dropped = states.keySet().stream().filter(id -> !declared.contains(id)).toList();
+      states.keySet().removeAll(dropped);
     }
+    for (var id : dropped) events.publish(new PlatformEvent.ServiceRemoved(id));
   }
 
   private void fail(String id, FailureCause cause, String detail, String image) {

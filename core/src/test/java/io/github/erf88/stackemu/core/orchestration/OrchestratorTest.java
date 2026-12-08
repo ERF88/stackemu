@@ -307,6 +307,78 @@ class OrchestratorTest {
   }
 
   @Test
+  void removingAServicePublishesServiceRemoved() throws Exception {
+    var a = new FakeModule("a", 80, 18080);
+    var b = new FakeModule("b", 80, 18081);
+    var orchestrator = orchestrator(false, a, b);
+    await(orchestrator, project("shop", true, service("a"), service("b")));
+
+    await(orchestrator, project("shop", true, service("a")));
+
+    assertThat(events.events()).contains(new PlatformEvent.ServiceRemoved("b"));
+    assertThat(orchestrator.states()).extracting(ServiceState::serviceId).containsExactly("a");
+  }
+
+  @Test
+  void reloadOfAReadyServiceStaysReadyAndRecordsNoNewReadyActivity() throws Exception {
+    var orchestrator = orchestrator(false, alpha);
+    var config = project("shop", true, service("alpha"));
+    await(orchestrator, config);
+    var before = events.events().size();
+
+    await(orchestrator, config);
+
+    assertThat(events.events().subList(before, events.events().size()))
+        .filteredOn(PlatformEvent.ServiceStateChanged.class::isInstance)
+        .extracting(e -> ((PlatformEvent.ServiceStateChanged) e).state().status())
+        .doesNotContain(ServiceStatus.STARTING);
+    assertThat(events.events())
+        .filteredOn(PlatformEvent.ActivityRecorded.class::isInstance)
+        .extracting(e -> ((PlatformEvent.ActivityRecorded) e).activity().messageKey())
+        .containsOnlyOnce("activity.serviceReady");
+  }
+
+  @Test
+  void portConflictLeavesOtherServicesAsTheyWere() throws Exception {
+    var a = new FakeModule("a", 80, 18080);
+    var b = new FakeModule("b", 80, 9000);
+    var c = new FakeModule("c", 80, 9000);
+    var orchestrator = orchestrator(false, a, b, c);
+    await(orchestrator, project("shop", true, service("a")));
+
+    await(orchestrator, project("shop", true, service("a"), service("b"), service("c")));
+
+    assertThat(state(orchestrator, "a").status()).isEqualTo(ServiceStatus.READY);
+    for (var id : List.of("b", "c")) {
+      assertThat(state(orchestrator, id).failure())
+          .hasValueSatisfying(
+              f -> {
+                assertThat(f.cause()).isEqualTo(FailureCause.PORT_CONFLICT);
+                assertThat(f.detail())
+                    .isEqualTo(
+                        "host port 9000 is declared by b and c; give one of them another port:"
+                            + " under services.<id> in stackemu.yaml");
+              });
+    }
+  }
+
+  @Test
+  void connectionIsPresentOnlyWhileReadyOrDegraded() throws Exception {
+    var a = new FakeModule("a", 80, 18080);
+    var b = new FakeModule("b", 80, 18081);
+    var orchestrator = orchestrator(false, a, b);
+    assertThat(orchestrator.connection("a")).isEmpty();
+
+    await(orchestrator, project("shop", true, service("a"), service("b")));
+
+    assertThat(orchestrator.connection("a").orElseThrow().internal()).containsKey("http");
+
+    await(orchestrator, project("shop", true, service("b")));
+
+    assertThat(orchestrator.connection("a")).isEmpty();
+  }
+
+  @Test
   void readyServiceIsRecordedInTheActivity() throws Exception {
     var orchestrator = orchestrator(false, alpha);
 

@@ -20,10 +20,9 @@ export function useReload() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const { data, error } = await api.POST("/api/v1/platform/reload", { body: {} as never });
-      if (error || !data) throw new Error("reload failed");
-      return data as PlatformView;
+      const { error } = await api.POST("/api/v1/platform/reload", { body: {} as never });
+      if (error) throw new Error("reload failed");
     },
-    onSuccess: (view) => client.setQueryData(PLATFORM_KEY, view),
+    onSuccess: () => client.invalidateQueries({ queryKey: PLATFORM_KEY }),
   });
 }

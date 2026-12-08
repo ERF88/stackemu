@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { platformIs, reloadAccepts } from "@/test/handlers";
 import { server } from "@/test/server";
@@ -64,5 +65,22 @@ describe("OverviewPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Reload configuration" }));
 
     await waitFor(() => expect(contentType).toMatch(/^application\/json/));
+  });
+
+  it("reloadRefetchesInsteadOfWritingItsResponseOverNewerState", async () => {
+    const stale = platform({ config: loaded, services: [service({ status: "starting" })] });
+    const newer = platform({ config: loaded, services: [service({ status: "ready" })] });
+    let reads = 0;
+    server.use(
+      http.get("/api/v1/platform", () => HttpResponse.json(++reads === 1 ? stale : newer)),
+      reloadAccepts(stale),
+    );
+    renderWithProviders(<OverviewPage />);
+    expect(await screen.findByText("0 of 1 services ready")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reload configuration" }));
+
+    expect(await screen.findByText("1 of 1 services ready")).toBeInTheDocument();
+    expect(reads).toBe(2);
   });
 });
