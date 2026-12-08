@@ -1,8 +1,10 @@
 package io.github.erf88.stackemu.app.api;
 
+import io.vertx.core.json.JsonObject;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -29,16 +31,22 @@ public class ProblemMapper {
   }
 
   public static Response response(int status, String kind, String detail) {
+    return Response.status(status).type(PROBLEM_JSON).entity(body(status, kind, detail)).build();
+  }
+
+  /** The same problem as a JSON string, for handlers outside JAX-RS. */
+  public static String json(int status, String kind, String detail) {
+    return new JsonObject(body(status, kind, detail)).encode();
+  }
+
+  private static Map<String, Object> body(int status, String kind, String detail) {
+    var reason = Response.Status.fromStatusCode(status);
     var body = new LinkedHashMap<String, Object>();
     body.put("type", "urn:stackemu:problem:" + kind);
-    body.put(
-        "title",
-        Response.Status.fromStatusCode(status) == null
-            ? kind
-            : Response.Status.fromStatusCode(status).getReasonPhrase());
+    body.put("title", reason == null ? kind : reason.getReasonPhrase());
     body.put("status", status);
     body.put("detail", detail);
-    return Response.status(status).type(PROBLEM_JSON).entity(body).build();
+    return body;
   }
 
   static String kindOf(int status) {

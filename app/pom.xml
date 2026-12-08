@@ -34,6 +34,11 @@
       <artifactId>quarkus-smallrye-health</artifactId>
     </dependency>
     <dependency>
+      <groupId>io.quarkiverse.quinoa</groupId>
+      <artifactId>quarkus-quinoa</artifactId>
+      <version>${quinoa.version}</version>
+    </dependency>
+    <dependency>
       <groupId>io.github.erf88.stackemu</groupId>
       <artifactId>stackemu-core</artifactId>
       <type>test-jar</type>
@@ -51,7 +56,7 @@
     </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
-      <artifactId>quarkus-junit5</artifactId>
+      <artifactId>quarkus-junit</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -61,7 +66,7 @@
     </dependency>
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
-      <artifactId>archunit-junit5</artifactId>
+      <artifactId>archunit</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
@@ -78,6 +83,37 @@
               <goal>generate-code</goal>
               <goal>generate-code-tests</goal>
             </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!-- The UI is checked and tested with the Java tests; -DskipTests skips both. -->
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec-plugin.version}</version>
+        <configuration>
+          <executable>npm</executable>
+          <workingDirectory>${project.basedir}/../ui</workingDirectory>
+          <skip>${skipTests}</skip>
+        </configuration>
+        <executions>
+          <execution>
+            <id>ui-install</id>
+            <phase>test</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration><arguments><argument>ci</argument></arguments></configuration>
+          </execution>
+          <execution>
+            <id>ui-check</id>
+            <phase>test</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration><arguments><argument>run</argument><argument>check</argument></arguments></configuration>
+          </execution>
+          <execution>
+            <id>ui-test</id>
+            <phase>test</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration><arguments><argument>test</argument></arguments></configuration>
           </execution>
         </executions>
       </plugin>

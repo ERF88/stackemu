@@ -10,7 +10,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 /** The platform overview and the reload action. */
-@Path("/api/v1/platform")
+@Path("/v1/platform")
 @Produces(MediaType.APPLICATION_JSON)
 public class PlatformResource {
   private final Platform platform;

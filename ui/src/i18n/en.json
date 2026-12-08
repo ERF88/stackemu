@@ -1,0 +1,10 @@
+{
+  "app": { "name": "StackEmu", "loading": "Loading…" },
+  "settings": {
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language"
+  }
+}

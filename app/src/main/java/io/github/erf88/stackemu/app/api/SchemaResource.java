@@ -1,25 +1,31 @@
 package io.github.erf88.stackemu.app.api;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.erf88.stackemu.core.config.SchemaAssembler;
 import io.github.erf88.stackemu.core.module.ModuleRegistry;
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.MediaType;
+import io.vertx.core.http.HttpHeaders;
+import io.vertx.ext.web.Router;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 
-/** The JSON Schema of stackemu.yaml for the modules of this StackEmu. */
-@Path("/schema/v1.json")
+/**
+ * Serves the JSON Schema of stackemu.yaml, for the modules of this StackEmu, at /schema/v1.json.
+ */
+@ApplicationScoped
 public class SchemaResource {
-  private final JsonNode schema;
+  private final String schema;
 
   public SchemaResource(ModuleRegistry modules) {
-    this.schema = SchemaAssembler.assemble(modules);
+    this.schema = SchemaAssembler.assemble(modules).toPrettyString();
   }
 
-  @GET
-  @Produces(MediaType.APPLICATION_JSON)
-  public JsonNode schema() {
-    return schema;
+  void routes(@Observes Router router) {
+    router
+        .get("/schema/v1.json")
+        .handler(
+            context ->
+                context
+                    .response()
+                    .putHeader(HttpHeaders.CONTENT_TYPE, "application/schema+json")
+                    .end(schema));
   }
 }

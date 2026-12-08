@@ -26,6 +26,9 @@
     <quarkus.version>3.40.1</quarkus.version>
     <archunit.version>1.4.1</archunit.version>
     <docker-java.version>3.5.1</docker-java.version>
+    <quinoa.version>2.9.3</quinoa.version>
+    <exec-plugin.version>3.5.1</exec-plugin.version>
+    <skipTests>false</skipTests>
     <assertj.version>3.27.6</assertj.version>
     <json-schema-validator.version>1.5.8</json-schema-validator.version>
   </properties>
@@ -76,7 +79,7 @@
       </dependency>
       <dependency>
         <groupId>com.tngtech.archunit</groupId>
-        <artifactId>archunit-junit5</artifactId>
+        <artifactId>archunit</artifactId>
         <version>${archunit.version}</version>
       </dependency>
     </dependencies>

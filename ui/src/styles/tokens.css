@@ -1,0 +1,90 @@
+/* Design tokens: one role per variable. Values are the spec's hex colors in OKLCH;
+   contrast-pairs.ts holds the same colors and the contrast test guards them. */
+:root {
+  --background: oklch(98.84% 0.0013 286.38); /* #fbfbfc */
+  --surface: oklch(100% 0 0); /* #ffffff */
+  --surface-muted: oklch(95.6% 0.004 286.32); /* #f0f0f3 */
+  --border: oklch(88.73% 0.0095 286.2); /* #d9d9e0 */
+  --border-strong: oklch(59.73% 0.0155 272.56); /* #7c7f89 */
+  --text: oklch(24.11% 0.0097 248.23); /* #1c2024 */
+  --text-muted: oklch(50.25% 0.0136 264.44); /* #60646c */
+  --accent: oklch(51.06% 0.2301 276.97); /* #4f46e5 */
+  --accent-solid: oklch(51.06% 0.2301 276.97); /* #4f46e5 */
+  --accent-foreground: oklch(100% 0 0); /* #ffffff */
+  --accent-text: oklch(51.06% 0.2301 276.97); /* #4f46e5 */
+  --success: oklch(44.79% 0.1083 151.33); /* #166534 */
+  --success-bg: oklch(96.24% 0.0434 156.74); /* #dcfce7 */
+  --warning: oklch(47.32% 0.1247 46.2); /* #92400e */
+  --warning-bg: oklch(96.19% 0.058 95.62); /* #fef3c7 */
+  --danger: oklch(44.37% 0.1613 26.9); /* #991b1b */
+  --danger-bg: oklch(93.56% 0.0309 17.72); /* #fee2e2 */
+  --service: var(--accent); /* each service page sets its own color */
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --row-height: 36px;
+  --gap: 16px;
+  color-scheme: light;
+}
+
+.dark {
+  --background: oklch(17.85% 0.0041 285.98); /* #111113 */
+  --surface: oklch(21.32% 0.0042 264.48); /* #18191b */
+  --surface-muted: oklch(25.21% 0.0058 271.18); /* #212225 */
+  --border: oklch(34.66% 0.0103 253.97); /* #363a3f */
+  --border-strong: oklch(53.7% 0.0153 262.34); /* #696e77 */
+  --text: oklch(94.89% 0.0029 264.54); /* #edeef0 */
+  --text-muted: oklch(76.86% 0.0096 258.34); /* #b0b4ba */
+  --accent: oklch(58.54% 0.2041 277.12); /* #6366f1 */
+  --accent-solid: oklch(51.06% 0.2301 276.97); /* #4f46e5 */
+  --accent-foreground: oklch(100% 0 0); /* #ffffff */
+  --accent-text: oklch(78.53% 0.1041 274.71); /* #a5b4fc */
+  --success: oklch(87.12% 0.1363 154.45); /* #86efac */
+  --success-bg: oklch(26.64% 0.0628 152.93); /* #052e16 */
+  --warning: oklch(83.69% 0.1644 84.43); /* #fbbf24 */
+  --warning-bg: oklch(27.91% 0.0742 45.64); /* #451a03 */
+  --danger: oklch(80.77% 0.1035 19.57); /* #fca5a5 */
+  --danger-bg: oklch(25.75% 0.0886 26.04); /* #450a0a */
+  color-scheme: dark;
+}
+
+[data-density="compact"] {
+  --row-height: 28px;
+  --gap: 12px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-text: var(--accent-text);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-service: var(--service);
+
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+
+  --spacing: 4px;
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-card);
+}

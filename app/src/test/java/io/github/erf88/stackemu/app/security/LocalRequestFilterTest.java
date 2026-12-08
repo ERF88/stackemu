@@ -23,6 +23,12 @@ class LocalRequestFilterTest {
   }
 
   @Test
+  void foreignHostIsForbiddenOutsideTheApiToo() {
+    given().header("Host", "evil.example").get("/q/health").then().statusCode(403);
+    given().header("Host", "evil.example").get("/schema/v1.json").then().statusCode(403);
+  }
+
+  @Test
   void localhostWithPortIsAllowed() {
     given().header("Host", "localhost:7070").get(PLATFORM).then().statusCode(200);
   }

@@ -13,7 +13,7 @@ import jakarta.ws.rs.sse.Sse;
 import java.util.Map;
 
 /** Live platform events as Server-Sent Events: service-state, image-pull, activity. */
-@Path("/api/v1/events")
+@Path("/v1/events")
 public class EventsResource {
   private final EventStream stream;
   private final ModuleRegistry modules;
