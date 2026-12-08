@@ -8,8 +8,6 @@ import io.github.erf88.stackemu.core.module.Provisioner;
 import io.github.erf88.stackemu.core.module.ServiceConnection;
 import io.github.erf88.stackemu.services.aws.domain.AwsSettings;
 import io.github.erf88.stackemu.services.aws.domain.AwsSettings.TableDecl;
-import io.github.erf88.stackemu.services.aws.domain.KeyAttribute;
-import io.github.erf88.stackemu.services.aws.domain.Queue;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -17,19 +15,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
-import software.amazon.awssdk.services.dynamodb.model.AttributeDefinition;
-import software.amazon.awssdk.services.dynamodb.model.BillingMode;
-import software.amazon.awssdk.services.dynamodb.model.KeySchemaElement;
-import software.amazon.awssdk.services.dynamodb.model.KeyType;
 import software.amazon.awssdk.services.dynamodb.model.ResourceNotFoundException;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
-import software.amazon.awssdk.services.sqs.model.QueueAttributeName;
 import software.amazon.awssdk.services.sqs.model.QueueDoesNotExistException;
 
 /**
  * Creates the buckets, queues, topics, subscriptions and tables declared in stackemu.yaml. Each
  * resource is attempted on its own: a failure is reported and nothing is rolled back, because
- * declared resources are wanted state that the next reload retries.
+ * declared resources are wanted state that the next reload retries. The creation itself is the
+ * console's; this class only probes what already exists.
  */
 public class AwsProvisioner implements Provisioner {
   private static final ObjectMapper JSON =
@@ -46,9 +40,20 @@ public class AwsProvisioner implements Provisioner {
     }
   }
 
+  /** The reason a resource failed: AWS's own message, else the exception's, else its class. */
+  static String reason(RuntimeException e) {
+    var details = e instanceof AwsServiceException aws ? aws.awsErrorDetails() : null;
+    if (details != null && details.errorMessage() != null) {
+      return details.errorMessage();
+    }
+    return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+  }
+
   private static final class Run {
     private final AwsClients aws;
     private final AwsSettings settings;
+    private final SqsOperations sqs;
+    private final SnsOperations sns;
     private final List<String> created = new ArrayList<>();
     private final List<String> existing = new ArrayList<>();
     private final List<String> failed = new ArrayList<>();
@@ -56,6 +61,8 @@ public class AwsProvisioner implements Provisioner {
     Run(AwsClients aws, AwsSettings settings) {
       this.aws = aws;
       this.settings = settings;
+      this.sqs = new SqsOperations(aws.sqs());
+      this.sns = new SnsOperations(aws.sns(), aws.sqs());
     }
 
     ProvisionReport execute() {
@@ -79,13 +86,10 @@ public class AwsProvisioner implements Provisioner {
       try {
         (step.run() ? created : existing).add(name);
         return true;
-      } catch (AwsServiceException e) {
-        var details = e.awsErrorDetails();
-        failed.add(name + ": " + (details == null ? e.getMessage() : details.errorMessage()));
       } catch (RuntimeException e) {
-        failed.add(name + ": " + e.getMessage());
+        failed.add(name + ": " + reason(e));
+        return false;
       }
-      return false;
     }
 
     private boolean bucket(String name) {
@@ -93,7 +97,7 @@ public class AwsProvisioner implements Provisioner {
         aws.s3().headBucket(b -> b.bucket(name));
         return false;
       } catch (NoSuchBucketException e) {
-        aws.s3().createBucket(b -> b.bucket(name));
+        new S3Operations(aws.s3()).createBucket(name);
         return true;
       }
     }
@@ -103,11 +107,7 @@ public class AwsProvisioner implements Provisioner {
         aws.sqs().getQueueUrl(b -> b.queueName(name));
         return false;
       } catch (QueueDoesNotExistException e) {
-        var attributes =
-            Queue.isFifo(name)
-                ? Map.of(QueueAttributeName.FIFO_QUEUE, "true")
-                : Map.<QueueAttributeName, String>of();
-        aws.sqs().createQueue(b -> b.queueName(name).attributes(attributes));
+        sqs.create(name, Map.of());
         return true;
       }
     }
@@ -116,41 +116,21 @@ public class AwsProvisioner implements Provisioner {
       var exists =
           aws.sns().listTopicsPaginator().topics().stream()
               .anyMatch(t -> t.topicArn().endsWith(":" + name));
-      topicArn(name);
+      sns.create(name);
       return !exists;
     }
 
-    /** CreateTopic is idempotent, so it also answers the ARN of an existing topic. */
-    private String topicArn(String name) {
-      var attributes = Queue.isFifo(name) ? Map.of("FifoTopic", "true") : Map.<String, String>of();
-      return aws.sns().createTopic(b -> b.name(name).attributes(attributes)).topicArn();
-    }
-
     private boolean subscribe(String topic, String queue) {
-      var topicArn = topicArn(topic);
       String queueArn;
       try {
         queueArn = SnsOperations.queueArn(aws.sqs(), queue);
       } catch (QueueDoesNotExistException e) {
         throw new IllegalStateException("queue " + queue + " does not exist", e);
       }
-      var subscribed =
-          aws
-              .sns()
-              .listSubscriptionsByTopicPaginator(b -> b.topicArn(topicArn))
-              .subscriptions()
-              .stream()
-              .anyMatch(s -> queueArn.equals(s.endpoint()));
-      if (subscribed) {
+      if (sns.subscriptions(topic).stream().anyMatch(s -> queueArn.equals(s.endpoint()))) {
         return false;
       }
-      aws.sns()
-          .subscribe(
-              b ->
-                  b.topicArn(topicArn)
-                      .protocol("sqs")
-                      .endpoint(queueArn)
-                      .attributes(Map.of("RawMessageDelivery", "false")));
+      sns.subscribeQueue(topic, queue);
       return true;
     }
 
@@ -159,38 +139,11 @@ public class AwsProvisioner implements Provisioner {
         aws.dynamo().describeTable(b -> b.tableName(table.name()));
         return false;
       } catch (ResourceNotFoundException e) {
-        var keys = new ArrayList<KeyAttribute>();
-        keys.add(table.partitionKey());
-        if (table.sortKey() != null) {
-          keys.add(table.sortKey());
-        }
-        var schema = new ArrayList<KeySchemaElement>();
-        schema.add(key(table.partitionKey(), KeyType.HASH));
-        if (table.sortKey() != null) {
-          schema.add(key(table.sortKey(), KeyType.RANGE));
-        }
-        aws.dynamo()
-            .createTable(
-                b ->
-                    b.tableName(table.name())
-                        .billingMode(BillingMode.PAY_PER_REQUEST)
-                        .attributeDefinitions(
-                            keys.stream()
-                                .map(
-                                    k ->
-                                        AttributeDefinition.builder()
-                                            .attributeName(k.name())
-                                            .attributeType(k.type())
-                                            .build())
-                                .toList())
-                        .keySchema(schema));
+        new DynamoOperations(aws.dynamo())
+            .create(table.name(), table.partitionKey(), table.sortKey());
         return true;
       }
     }
-  }
-
-  private static KeySchemaElement key(KeyAttribute attribute, KeyType type) {
-    return KeySchemaElement.builder().attributeName(attribute.name()).keyType(type).build();
   }
 
   @FunctionalInterface
