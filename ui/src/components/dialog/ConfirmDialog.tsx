@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 
 /**
  * A destructive confirmation. With `typeToConfirm` the button stays disabled until that text is typed.
- * The dialog closes once `onConfirm` settles; if it rejects the dialog stays open.
+ * The dialog closes once `onConfirm` resolves; if it rejects the dialog stays open and the caller reports the error.
  */
 export function ConfirmDialog({
   title,
@@ -44,6 +44,9 @@ export function ConfirmDialog({
     try {
       await onConfirm();
       setOpen(false);
+      setTyped("");
+    } catch {
+      // the caller reports the failure; the dialog stays open so the action can be retried
     } finally {
       setPending(false);
     }

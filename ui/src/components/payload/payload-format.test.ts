@@ -18,3 +18,26 @@ it("returns text and xml unchanged", () => {
   expect(formatPayload("  hello ", "text")).toEqual({ ok: true, value: "  hello " });
   expect(formatPayload("<a><b/></a>", "xml")).toEqual({ ok: true, value: "<a><b/></a>" });
 });
+
+it("keeps numbers beyond double precision and duplicate keys exactly", () => {
+  expect(formatPayload('{"big":12345678901234567890.123,"n":9007199254740993,"k":1,"k":2}', "json")).toEqual({
+    ok: true,
+    value: '{\n  "big": 12345678901234567890.123,\n  "n": 9007199254740993,\n  "k": 1,\n  "k": 2\n}',
+  });
+});
+
+it("leaves string contents untouched", () => {
+  const str = ['"a { , ] ', '\\"', " ", "\\\\", " ", '\u00e9 é"'].join("");
+  const text = `{"s":${str}}`;
+  expect(formatPayload(text, "json")).toEqual({
+    ok: true,
+    value: `{\n  "s": ${text.slice(5, -1)}\n}`,
+  });
+});
+
+it("keeps empty containers compact", () => {
+  expect(formatPayload('{"a":{},"b":[ ]}', "json")).toEqual({
+    ok: true,
+    value: '{\n  "a": {},\n  "b": []\n}',
+  });
+});
