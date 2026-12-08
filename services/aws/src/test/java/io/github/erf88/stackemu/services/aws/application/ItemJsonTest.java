@@ -68,6 +68,21 @@ class ItemJsonTest {
   }
 
   @Test
+  void storesNumbersWithoutExponents() throws Exception {
+    var stored =
+        ItemJson.toItem(
+            json(
+                "{\"id\": \"a\", \"small\": 0.0000001, \"e\": 1e3,"
+                    + " \"nums\": {\"$numberSet\": [0.0000001, \"1e3\"]}}"),
+            PK,
+            null);
+
+    assertThat(stored.get("small").n()).isEqualTo("0.0000001");
+    assertThat(stored.get("e").n()).isEqualTo("1000");
+    assertThat(stored.get("nums").ns()).containsExactly("0.0000001", "1000");
+  }
+
+  @Test
   void refusesEmptySet() throws Exception {
     var item = json("{\"id\": \"a\", \"tags\": {\"$stringSet\": []}}");
 

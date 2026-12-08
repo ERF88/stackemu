@@ -131,7 +131,7 @@ public final class ItemJson {
       return AttributeValue.fromS(node.textValue());
     }
     if (node.isNumber()) {
-      return AttributeValue.fromN(node.decimalValue().toString());
+      return AttributeValue.fromN(node.decimalValue().toPlainString());
     }
     if (node.isBoolean()) {
       return AttributeValue.fromBool(node.booleanValue());
@@ -200,11 +200,11 @@ public final class ItemJson {
 
   private static String numberText(JsonNode element) {
     if (element.isNumber()) {
-      return element.decimalValue().toString();
+      return element.decimalValue().toPlainString();
     }
     if (element.isTextual()) {
       try {
-        return new BigDecimal(element.textValue()).toString();
+        return new BigDecimal(element.textValue()).toPlainString();
       } catch (NumberFormatException e) {
         return null;
       }

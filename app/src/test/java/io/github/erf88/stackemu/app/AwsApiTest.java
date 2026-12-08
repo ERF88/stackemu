@@ -31,7 +31,8 @@ class AwsApiTest {
         .then()
         .statusCode(409)
         .contentType("application/problem+json")
-        .body("type", equalTo("urn:stackemu:problem:service-not-ready"));
+        .body("type", equalTo("urn:stackemu:problem:service-not-ready"))
+        .body("detail", equalTo("AWS is not declared in stackemu.yaml"));
   }
 
   /** An SDK error crosses the REST layer and the module's translator, found through its index. */
@@ -129,7 +130,8 @@ class AwsApiTest {
           case "Scan" ->
               "{\"Items\":[{\"id\":{\"S\":\"a\"},\"big\":{\"N\":\""
                   + BIG
-                  + "\"},\"set\":{\"NS\":[\"1\",\"2.50\"]}}],\"Count\":1}";
+                  + "\"},\"small\":{\"N\":\"0.0000001\"},\"set\":{\"NS\":[\"1\",\"2.50\"]}}],"
+                  + "\"Count\":1}";
           case "DescribeTable" ->
               "{\"Table\":{\"TableName\":\"t\",\"KeySchema\":[{\"AttributeName\":\"id\","
                   + "\"KeyType\":\"HASH\"}],\"AttributeDefinitions\":[{\"AttributeName\":\"id\","
@@ -160,17 +162,20 @@ class AwsApiTest {
                   .statusCode(200)
                   .extract()
                   .asString();
-          assertThat(page).contains("\"big\":" + BIG).contains("\"$numberSet\":[1,2.50]");
+          assertThat(page)
+              .contains("\"big\":" + BIG)
+              .contains("\"small\":0.0000001")
+              .contains("\"$numberSet\":[1,2.50]");
 
           given()
               .contentType("application/json")
-              .body("{\"id\":\"a\",\"big\":" + BIG + "}")
+              .body("{\"id\":\"a\",\"big\":" + BIG + ",\"e\":1e3}")
               .put("/api/v1/services/aws/dynamodb/tables/t/items")
               .then()
               .statusCode(204);
         });
     assertThat(puts).hasSize(1);
-    assertThat(puts.get(0)).contains("\"N\":\"" + BIG + "\"");
+    assertThat(puts.get(0)).contains("\"N\":\"" + BIG + "\"", "\"N\":\"1000\"");
   }
 
   @Test
