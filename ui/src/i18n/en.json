@@ -87,6 +87,31 @@
     "unavailable": "AWS is not available",
     "backToOverview": "Back to the overview",
     "chooseTitle": "Choose a resource",
-    "chooseDescription": "Pick a bucket, queue, topic or table from the list to see it here."
+    "chooseDescription": "Pick a bucket, queue, topic or table from the list to see it here.",
+    "s3": {
+      "loadMore": "Load more",
+      "uploadFiles": "Upload files",
+      "dropHint": "Drop files here to upload them to {{path}}",
+      "name": "Name",
+      "size": "Size",
+      "modified": "Modified",
+      "empty": "This folder is empty.",
+      "loadFailed": "Could not load this bucket",
+      "noPreview": "No preview",
+      "contentType": "Content type",
+      "etag": "ETag",
+      "download": "Download",
+      "delete": "Delete",
+      "close": "Close panel",
+      "deleteObjectTitle": "Delete object",
+      "deleteObjectDescription": "{{key}} will be removed. This cannot be undone.",
+      "deleteBucket": "Delete bucket",
+      "deleteBucketDescription": "The bucket {{name}} will be removed. This cannot be undone.",
+      "bucketNotEmpty": "Empty the bucket first",
+      "createBucket": "Create bucket",
+      "bucketName": "Name",
+      "create": "Create",
+      "uploadFailed": "Upload failed: {{cause}}"
+    }
   }
 }

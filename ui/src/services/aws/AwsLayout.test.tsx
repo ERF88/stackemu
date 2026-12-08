@@ -53,3 +53,30 @@ it("filter narrows every group", async () => {
   }
   expect(screen.getByRole("heading", { name: /DynamoDB/ })).toHaveTextContent("1");
 });
+
+it("shows the not-ready state without waiting for retries", async () => {
+  let requests = 0;
+  server.use(
+    http.get("/api/v1/services/aws/*", () => {
+      requests++;
+      return problemResponse(409, "service-not-ready", "AWS is still starting");
+    }),
+  );
+  // the hooks carry their own retry policy, so this holds with the production default of retrying too
+  const { queryClient } = renderWithProviders(<AwsLayout />, "/services/aws");
+  queryClient.setDefaultOptions({ queries: { retry: 3 } });
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("AWS is still starting");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(requests).toBe(4);
+});
+
+it("opens the create bucket dialog from the S3 group", async () => {
+  server.use(...awsHandlers);
+  renderWithProviders(<AwsLayout />, "/services/aws");
+
+  await screen.findByRole("link", { name: "uploads" });
+  fireEvent.click(screen.getByRole("button", { name: "Create S3 buckets" }));
+
+  expect(await screen.findByRole("dialog")).toHaveTextContent("Create bucket");
+});

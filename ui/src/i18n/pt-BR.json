@@ -87,6 +87,31 @@
     "unavailable": "A AWS não está disponível",
     "backToOverview": "Voltar para a visão geral",
     "chooseTitle": "Escolha um recurso",
-    "chooseDescription": "Selecione um bucket, fila, tópico ou tabela na lista para vê-lo aqui."
+    "chooseDescription": "Selecione um bucket, fila, tópico ou tabela na lista para vê-lo aqui.",
+    "s3": {
+      "loadMore": "Carregar mais",
+      "uploadFiles": "Enviar arquivos",
+      "dropHint": "Solte arquivos aqui para enviá-los para {{path}}",
+      "name": "Nome",
+      "size": "Tamanho",
+      "modified": "Modificado",
+      "empty": "Esta pasta está vazia.",
+      "loadFailed": "Não foi possível carregar este bucket",
+      "noPreview": "Sem pré-visualização",
+      "contentType": "Tipo de conteúdo",
+      "etag": "ETag",
+      "download": "Baixar",
+      "delete": "Excluir",
+      "close": "Fechar painel",
+      "deleteObjectTitle": "Excluir objeto",
+      "deleteObjectDescription": "{{key}} será removido. Isso não pode ser desfeito.",
+      "deleteBucket": "Excluir bucket",
+      "deleteBucketDescription": "O bucket {{name}} será removido. Isso não pode ser desfeito.",
+      "bucketNotEmpty": "Esvazie o bucket primeiro",
+      "createBucket": "Criar bucket",
+      "bucketName": "Nome",
+      "create": "Criar",
+      "uploadFailed": "Falha no envio: {{cause}}"
+    }
   }
 }

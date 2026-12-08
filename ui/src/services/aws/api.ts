@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import type { components } from "@/api/schema";
 
@@ -6,11 +6,15 @@ export type Bucket = components["schemas"]["Bucket"];
 export type Queue = components["schemas"]["Queue"];
 export type Topic = components["schemas"]["Topic"];
 export type Table = components["schemas"]["Table"];
+export type ObjectListing = components["schemas"]["ObjectListing"];
+export type ObjectDetails = components["schemas"]["ObjectDetails"];
 
 /** Query keys for the AWS pages; a list key is the prefix of its children's, so invalidating it refreshes both. */
 export const awsKeys = {
   buckets: ["aws", "s3", "buckets"] as const,
-  objects: (bucket: string, prefix: string) => ["aws", "s3", "buckets", bucket, "objects", prefix] as const,
+  bucketObjects: (bucket: string) => ["aws", "s3", "buckets", bucket, "objects"] as const,
+  objects: (bucket: string, prefix: string) => [...awsKeys.bucketObjects(bucket), prefix] as const,
+  object: (bucket: string, key: string) => ["aws", "s3", "buckets", bucket, "object", key] as const,
   queues: ["aws", "sqs", "queues"] as const,
   queue: (name: string) => ["aws", "sqs", "queues", name] as const,
   topics: ["aws", "sns", "topics"] as const,
@@ -36,26 +40,106 @@ export function toProblem(error: unknown): string {
   return String(error);
 }
 
+/** The kind of a problem+json error (`conflict`, `not-found`, ...), if the error is one. */
+export function problemKind(error: unknown): string | undefined {
+  const { type } = (error ?? {}) as { type?: unknown };
+  return typeof type === "string" ? type.replace("urn:stackemu:problem:", "") : undefined;
+}
+
+/** The platform answers 4xx for what trying again cannot fix (not ready, missing, invalid); anything else gets one more try. */
+const retry = (failureCount: number, error: unknown) => {
+  const { status } = (error ?? {}) as { status?: unknown };
+  return !(typeof status === "number" && status >= 400 && status < 500) && failureCount < 1;
+};
+
+/** Where an object's bytes are served; the key travels as a query parameter so any character survives. */
+export const objectContentUrl = (bucket: string, key: string, download = false) => {
+  const query = new URLSearchParams({ key });
+  if (download) query.set("download", "true");
+  return `/api/v1/services/aws/s3/buckets/${encodeURIComponent(bucket)}/objects/content?${query}`;
+};
+
+/** Stores `file` under `key`. The body is the raw bytes, so this is a plain PUT rather than a JSON call. */
+export async function uploadObject(bucket: string, key: string, file: File): Promise<void> {
+  const url = new URL(
+    `/api/v1/services/aws/s3/buckets/${encodeURIComponent(bucket)}/objects`,
+    globalThis.location.origin,
+  );
+  url.search = new URLSearchParams({ key }).toString();
+  const response = await fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": file.type || "application/octet-stream" },
+    body: file,
+  });
+  if (!response.ok) throw await response.json().catch(() => new Error(response.statusText));
+}
+
 export const useBuckets = () =>
   useQuery({
     queryKey: awsKeys.buckets,
     queryFn: () => unwrap<Bucket[]>(api.GET("/api/v1/services/aws/s3/buckets")),
+    retry,
+  });
+
+/** One folder level of a bucket, a page of keys at a time. */
+export const useObjects = (bucket: string, prefix: string) =>
+  useInfiniteQuery({
+    queryKey: awsKeys.objects(bucket, prefix),
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/api/v1/services/aws/s3/buckets/{bucket}/objects", {
+          params: { path: { bucket }, query: { prefix: prefix || undefined, token: pageParam } },
+        }),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextToken,
+    retry,
+  });
+
+export const useObjectDetails = (bucket: string, key: string) =>
+  useQuery({
+    queryKey: awsKeys.object(bucket, key),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/services/aws/s3/buckets/{bucket}/objects/metadata", {
+          params: { path: { bucket }, query: { key } },
+        }),
+      ),
+    retry,
+  });
+
+/** An object's bytes read as text, for the preview. */
+export const useObjectText = (bucket: string, key: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...awsKeys.object(bucket, key), "text"],
+    queryFn: () =>
+      unwrap<string>(
+        api.GET("/api/v1/services/aws/s3/buckets/{bucket}/objects/content", {
+          params: { path: { bucket }, query: { key } },
+          parseAs: "text",
+        }),
+      ),
+    enabled,
+    retry,
   });
 
 export const useQueues = () =>
   useQuery({
     queryKey: awsKeys.queues,
     queryFn: () => unwrap<Queue[]>(api.GET("/api/v1/services/aws/sqs/queues")),
+    retry,
   });
 
 export const useTopics = () =>
   useQuery({
     queryKey: awsKeys.topics,
     queryFn: () => unwrap<Topic[]>(api.GET("/api/v1/services/aws/sns/topics")),
+    retry,
   });
 
 export const useTables = () =>
   useQuery({
     queryKey: awsKeys.tables,
     queryFn: () => unwrap<Table[]>(api.GET("/api/v1/services/aws/dynamodb/tables")),
+    retry,
   });

@@ -1,8 +1,10 @@
 import { Link, Outlet } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/feedback/ErrorState";
 import { ResourceList } from "@/components/resource/ResourceList";
 import { toProblem, useBuckets, useQueues, useTables, useTopics } from "./api";
+import { CreateBucketDialog } from "./s3/CreateBucketDialog";
 
 const BASE = "/services/aws";
 
@@ -10,6 +12,7 @@ const BASE = "/services/aws";
 export function AwsLayout() {
   const { t } = useTranslation();
   const buckets = useBuckets();
+  const [creatingBucket, setCreatingBucket] = useState(false);
   const queues = useQueues();
   const topics = useTopics();
   const tables = useTables();
@@ -30,16 +33,18 @@ export function AwsLayout() {
       </div>
     );
 
-  const group = (id: string, label: string, names: string[] | undefined) => ({
+  const group = (id: string, label: string, names: string[] | undefined, onCreate?: () => void) => ({
     id,
     label,
     items: (names ?? []).map((name) => ({ id: name, label: name, to: `${BASE}/${id}/${name}` })),
+    onCreate,
   });
   const groups = [
     group(
       "s3",
       t("aws.groups.s3"),
       buckets.data?.map((b) => b.name),
+      () => setCreatingBucket(true),
     ),
     group(
       "sqs",
@@ -70,6 +75,7 @@ export function AwsLayout() {
       <div className="min-w-0 flex-1 p-6">
         <Outlet />
       </div>
+      <CreateBucketDialog open={creatingBucket} onOpenChange={setCreatingBucket} />
     </div>
   );
 }

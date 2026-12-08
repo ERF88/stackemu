@@ -9,7 +9,7 @@ export function ResourceHeader({
   status,
   actions,
 }: {
-  breadcrumb: { label: string; to?: string }[];
+  breadcrumb: { label: string; to?: string; search?: Record<string, string> }[];
   title: string;
   status?: ReactNode;
   actions?: ReactNode;
@@ -23,7 +23,7 @@ export function ResourceHeader({
             <li key={crumb.label} className="flex items-center gap-1.5">
               {index > 0 && <span aria-hidden>/</span>}
               {crumb.to ? (
-                <Link to={crumb.to} className="hover:text-text hover:underline">
+                <Link to={crumb.to} search={crumb.search} className="hover:text-text hover:underline">
                   {crumb.label}
                 </Link>
               ) : (

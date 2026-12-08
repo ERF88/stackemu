@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ServicesAwsRouteImport } from './routes/services.aws'
 import { Route as ServicesAwsIndexRouteImport } from './routes/services.aws.index'
+import { Route as ServicesAwsS3BucketRouteImport } from './routes/services.aws.s3.$bucket'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,28 +29,42 @@ const ServicesAwsIndexRoute = ServicesAwsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ServicesAwsRoute,
 } as any)
+const ServicesAwsS3BucketRoute = ServicesAwsS3BucketRouteImport.update({
+  id: '/s3/$bucket',
+  path: '/s3/$bucket',
+  getParentRoute: () => ServicesAwsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/services/aws': typeof ServicesAwsRouteWithChildren
   '/services/aws/': typeof ServicesAwsIndexRoute
+  '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/services/aws': typeof ServicesAwsIndexRoute
+  '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/services/aws': typeof ServicesAwsRouteWithChildren
   '/services/aws/': typeof ServicesAwsIndexRoute
+  '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/services/aws' | '/services/aws/'
+  fullPaths:
+    '/' | '/services/aws' | '/services/aws/' | '/services/aws/s3/$bucket'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/services/aws'
-  id: '__root__' | '/' | '/services/aws' | '/services/aws/'
+  to: '/' | '/services/aws' | '/services/aws/s3/$bucket'
+  id:
+    | '__root__'
+    | '/'
+    | '/services/aws'
+    | '/services/aws/'
+    | '/services/aws/s3/$bucket'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -80,15 +95,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesAwsIndexRouteImport
       parentRoute: typeof ServicesAwsRoute
     }
+    '/services/aws/s3/$bucket': {
+      id: '/services/aws/s3/$bucket'
+      path: '/s3/$bucket'
+      fullPath: '/services/aws/s3/$bucket'
+      preLoaderRoute: typeof ServicesAwsS3BucketRouteImport
+      parentRoute: typeof ServicesAwsRoute
+    }
   }
 }
 
 interface ServicesAwsRouteChildren {
   ServicesAwsIndexRoute: typeof ServicesAwsIndexRoute
+  ServicesAwsS3BucketRoute: typeof ServicesAwsS3BucketRoute
 }
 
 const ServicesAwsRouteChildren: ServicesAwsRouteChildren = {
   ServicesAwsIndexRoute: ServicesAwsIndexRoute,
+  ServicesAwsS3BucketRoute: ServicesAwsS3BucketRoute,
 }
 
 const ServicesAwsRouteWithChildren = ServicesAwsRoute._addFileChildren(
