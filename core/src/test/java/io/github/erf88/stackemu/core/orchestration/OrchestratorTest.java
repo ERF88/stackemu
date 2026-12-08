@@ -366,12 +366,15 @@ class OrchestratorTest {
   void connectionIsPresentOnlyWhileReadyOrDegraded() throws Exception {
     var a = new FakeModule("a", 80, 18080);
     var b = new FakeModule("b", 80, 18081);
-    var orchestrator = orchestrator(false, a, b);
+    var d = new FakeModule("d", 80, 18082).failProvisioning("bucket uploads");
+    var orchestrator = orchestrator(false, a, b, d);
     assertThat(orchestrator.connection("a")).isEmpty();
 
-    await(orchestrator, project("shop", true, service("a"), service("b")));
+    await(orchestrator, project("shop", true, service("a"), service("b"), service("d")));
 
     assertThat(orchestrator.connection("a").orElseThrow().internal()).containsKey("http");
+    assertThat(state(orchestrator, "d").status()).isEqualTo(ServiceStatus.DEGRADED);
+    assertThat(orchestrator.connection("d")).isPresent();
 
     await(orchestrator, project("shop", true, service("b")));
 

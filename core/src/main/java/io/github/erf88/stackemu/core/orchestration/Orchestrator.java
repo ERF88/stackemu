@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -43,7 +44,7 @@ public final class Orchestrator {
       Executors.newSingleThreadExecutor(
           Thread.ofPlatform().name("stackemu-orchestrator").factory());
   private final Map<String, ServiceState> states = new LinkedHashMap<>();
-  private final Map<String, String> containerIds = new HashMap<>();
+  private final Map<String, String> containerIds = new ConcurrentHashMap<>();
   private volatile DesiredState current;
   private volatile Optional<String> runtimeProblem = Optional.empty();
 
