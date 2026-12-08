@@ -22,7 +22,12 @@ type Message = components["schemas"]["Message"];
 const PATH = "/api/v1/services/aws/sqs/queues/{name}";
 
 /** A queue: live counts, peeking and receiving messages, sending, settings, purge and delete. */
-export function QueuePage({ queue: name }: { queue: string }) {
+export function QueuePage({ queue }: { queue: string }) {
+  // keyed so that moving to another queue never carries messages or drafts over
+  return <QueueView key={queue} name={queue} />;
+}
+
+function QueueView({ name }: { name: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();

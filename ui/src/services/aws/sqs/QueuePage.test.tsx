@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
+import { useState } from "react";
 import { expect, it } from "vitest";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
@@ -22,6 +23,18 @@ const message = (id: string, body: string) => ({
   messageAttributes: {},
 });
 const serve = (q: Queue) => server.use(http.get(`${base}/${q.name}`, () => HttpResponse.json(q)));
+function Harness() {
+  const [name, setName] = useState("jobs");
+  return (
+    <>
+      <button type="button" onClick={() => setName("other")}>
+        go
+      </button>
+      <QueuePage queue={name} />
+    </>
+  );
+}
+
 const tab = (name: string) => fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
 
 it("showsCountsAndDeadLetterLink", async () => {
@@ -140,4 +153,47 @@ it("purgesWithAJsonContentType", async () => {
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Purge queue" }));
 
   await waitFor(() => expect(types).toEqual(["application/json"]));
+});
+
+it("addingOrRemovingAnAttributeDoesNotSend", async () => {
+  let sent = 0;
+  serve(queue({ name: "orders.fifo", fifo: true }));
+  server.use(
+    http.post(`${base}/orders.fifo/messages`, () => {
+      sent++;
+      return HttpResponse.json({ messageId: "x" });
+    }),
+  );
+  renderWithProviders(<QueuePage queue="orders.fifo" />);
+  await screen.findByRole("tab", { name: "Send" });
+  tab("Send");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Add attribute" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Remove attribute" }));
+
+  expect(screen.queryByLabelText("Attribute name")).not.toBeInTheDocument();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(sent).toBe(0);
+});
+
+it("movingToAnotherQueueResetsTheState", async () => {
+  const handles: string[] = [];
+  serve(queue());
+  serve(queue({ name: "other" }));
+  server.use(
+    http.post(`${base}/jobs/messages/receive`, () => HttpResponse.json([message("m1", "one")])),
+    http.delete(`${base}/other/messages`, () => {
+      handles.push("wrong queue");
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderWithProviders(<Harness />);
+  fireEvent.click(await screen.findByRole("button", { name: "Receive" }));
+  await screen.findByText("m1");
+
+  fireEvent.click(screen.getByRole("button", { name: "go" }));
+
+  await screen.findByRole("region", { name: "other" });
+  expect(screen.queryByText("m1")).not.toBeInTheDocument();
+  expect(handles).toEqual([]);
 });

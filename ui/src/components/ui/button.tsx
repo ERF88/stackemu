@@ -27,5 +27,7 @@ export function Button({
   ...props
 }: ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   const Component = asChild ? Slot.Root : "button";
-  return <Component className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+  // a button is not a submit button unless it says so: inside a form the browser default would send it
+  const type = asChild ? undefined : "button";
+  return <Component type={type} className={cn(buttonVariants({ variant, size, className }))} {...props} />;
 }
