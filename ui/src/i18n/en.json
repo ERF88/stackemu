@@ -1,5 +1,8 @@
 {
-  "app": { "name": "StackEmu", "loading": "Loading…" },
+  "app": {
+    "name": "StackEmu",
+    "loading": "Loading…"
+  },
   "nav": {
     "overview": "Overview",
     "skipToContent": "Skip to content",
@@ -23,7 +26,9 @@
     "failed": "Failed",
     "stopped": "Stopped"
   },
-  "service": { "image": "Image" },
+  "service": {
+    "image": "Image"
+  },
   "connection": {
     "title": "Connection",
     "copyValue": "Copy {{label}}",
@@ -31,7 +36,9 @@
     "copied": "Copied",
     "copyFailed": "Could not copy; select the text and copy it"
   },
-  "code": { "copy": "Copy" },
+  "code": {
+    "copy": "Copy"
+  },
   "activity": {
     "title": "Activity",
     "empty": "Nothing has happened yet.",
@@ -43,5 +50,20 @@
     "serviceFailed": "{{service}} failed: {{detail}}",
     "serviceRemoved": "{{service}} was removed",
     "provisioningFailed": "{{service}} is running, but provisioning failed: {{detail}}"
+  },
+  "overview": {
+    "reload": "Reload configuration",
+    "readyCount": "{{ready}} of {{total}} services ready",
+    "connections": "Connection details",
+    "loadFailed": "Could not reach StackEmu",
+    "loadFailedCause": "Check that the StackEmu container is still running, then refresh this page.",
+    "dockerTitle": "Docker is unavailable",
+    "dockerFix": "Start StackEmu with access to the Docker socket:",
+    "missingTitle": "No stackemu.yaml found",
+    "missingDescription": "Create stackemu.yaml in your project folder, then reload. For example:",
+    "invalidTitle": "stackemu.yaml has errors",
+    "errorLine": "line {{line}}",
+    "noServicesTitle": "No services enabled",
+    "noServicesDescription": "Add a service under services: in stackemu.yaml, then reload. For example:"
   }
 }
