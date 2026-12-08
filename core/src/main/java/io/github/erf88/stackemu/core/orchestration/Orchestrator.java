@@ -1,0 +1,311 @@
+package io.github.erf88.stackemu.core.orchestration;
+
+import io.github.erf88.stackemu.core.config.ProjectConfig;
+import io.github.erf88.stackemu.core.event.Activity;
+import io.github.erf88.stackemu.core.event.EventSink;
+import io.github.erf88.stackemu.core.event.PlatformEvent;
+import io.github.erf88.stackemu.core.module.ConnectionInfo;
+import io.github.erf88.stackemu.core.module.Endpoint;
+import io.github.erf88.stackemu.core.module.HealthCheck;
+import io.github.erf88.stackemu.core.module.ServiceConnection;
+import io.github.erf88.stackemu.core.runtime.ContainerRuntime;
+import io.github.erf88.stackemu.core.runtime.HealthProbe;
+import io.github.erf88.stackemu.core.runtime.ImageUnavailableException;
+import io.github.erf88.stackemu.core.runtime.PortInUseException;
+import io.github.erf88.stackemu.core.runtime.RuntimeUnavailableException;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Brings the Docker host to what stackemu.yaml declares and reports every service's state. Calls to
+ * {@link #apply} run one at a time; health checks of one apply run in parallel.
+ */
+public final class Orchestrator {
+  private static final long PULL_EVENT_INTERVAL_MS = 500;
+
+  private final ContainerRuntime runtime;
+  private final HealthProbe probe;
+  private final DesiredStateFactory factory;
+  private final EventSink events;
+  private final Clock clock;
+  private final OrchestratorSettings settings;
+  private final ExecutorService worker =
+      Executors.newSingleThreadExecutor(
+          Thread.ofPlatform().name("stackemu-orchestrator").factory());
+  private final Map<String, ServiceState> states = new LinkedHashMap<>();
+  private final Map<String, String> containerIds = new HashMap<>();
+  private volatile DesiredState current;
+  private volatile Optional<String> runtimeProblem = Optional.empty();
+
+  public Orchestrator(
+      ContainerRuntime runtime,
+      HealthProbe probe,
+      DesiredStateFactory factory,
+      EventSink events,
+      Clock clock,
+      OrchestratorSettings settings) {
+    this.runtime = runtime;
+    this.probe = probe;
+    this.factory = factory;
+    this.events = events;
+    this.clock = clock;
+    this.settings = settings;
+  }
+
+  /** Completes when every declared service is ready, degraded, or failed. */
+  public CompletableFuture<Void> apply(ProjectConfig config) {
+    return CompletableFuture.runAsync(() -> reconcile(config), worker);
+  }
+
+  public List<ServiceState> states() {
+    synchronized (states) {
+      return List.copyOf(states.values());
+    }
+  }
+
+  public Optional<String> runtimeProblem() {
+    return runtimeProblem;
+  }
+
+  /** Stops the services in reverse order of the configuration, unless they are kept. */
+  public void stopAll() {
+    if (settings.keepServices() || current == null) return;
+    var services = new ArrayList<>(current.services());
+    Collections.reverse(services);
+    for (var service : services) {
+      var id = containerIds.get(service.serviceId());
+      if (id == null) continue;
+      try {
+        runtime.stop(id, settings.stopTimeout());
+      } catch (RuntimeException e) {
+        // Shutting down: a container that cannot be stopped is left to Docker.
+      }
+      update(
+          service.serviceId(), ServiceStatus.STOPPED, null, service.request().image(), List.of());
+    }
+  }
+
+  private void reconcile(ProjectConfig config) {
+    var declared = config.services().keySet();
+    forgetAllBut(declared);
+    try {
+      runtime.verifyAvailable();
+      runtimeProblem = Optional.empty();
+    } catch (RuntimeUnavailableException e) {
+      runtimeProblem = Optional.of(e.getMessage());
+      for (var id : declared)
+        fail(id, FailureCause.DOCKER_UNAVAILABLE, e.getMessage(), imageOf(id));
+      return;
+    }
+    DesiredState desired;
+    try {
+      desired = factory.from(config);
+    } catch (PortConflictException e) {
+      for (var id : declared)
+        if (e.serviceIds().contains(id))
+          fail(id, FailureCause.PORT_CONFLICT, e.getMessage(), imageOf(id));
+        else update(id, ServiceStatus.STOPPED, null, imageOf(id), List.of());
+      return;
+    }
+    current = desired;
+    runtime.ensureNetwork(desired.network(), Map.of(Labels.PROJECT, desired.project()));
+    runtime.attachSelf(desired.network());
+    var checks = new ArrayList<CompletableFuture<Void>>();
+    try (var health = Executors.newVirtualThreadPerTaskExecutor()) {
+      for (var action : Reconciler.plan(desired, runtime.listManaged(desired.project()))) {
+        switch (action) {
+          case Action.Remove(var container) -> remove(container);
+          case Action.Adopt(var container, var service) -> {
+            containerIds.put(service.serviceId(), container.id());
+            checks.add(CompletableFuture.runAsync(() -> becomeReady(service), health));
+          }
+          case Action.Replace(var old, var service) -> {
+            remove(old);
+            if (start(service))
+              checks.add(CompletableFuture.runAsync(() -> becomeReady(service), health));
+          }
+          case Action.Create(var service) -> {
+            if (start(service))
+              checks.add(CompletableFuture.runAsync(() -> becomeReady(service), health));
+          }
+        }
+      }
+      CompletableFuture.allOf(checks.toArray(CompletableFuture[]::new)).join();
+    }
+  }
+
+  private void remove(ManagedContainer container) {
+    runtime.stop(container.id(), settings.stopTimeout());
+    runtime.remove(container.id());
+    containerIds.remove(container.serviceId());
+    synchronized (states) {
+      states.remove(container.serviceId());
+    }
+    activity(
+        Activity.Level.INFO, "activity.serviceRemoved", Map.of("service", container.serviceId()));
+  }
+
+  /** Pulls the image and creates the container; false when the service failed. */
+  private boolean start(DesiredService service) {
+    var id = service.serviceId();
+    var image = service.request().image();
+    update(id, ServiceStatus.STARTING, null, image, List.of());
+    try {
+      if (!runtime.hasImage(image)) pull(id, image);
+      containerIds.put(id, runtime.createAndStart(service.request()));
+      return true;
+    } catch (ImageUnavailableException e) {
+      fail(id, FailureCause.IMAGE_UNAVAILABLE, e.getMessage(), image);
+    } catch (PortInUseException e) {
+      fail(
+          id,
+          FailureCause.PORT_IN_USE,
+          "host port "
+              + e.port()
+              + " is already in use; choose another with port: under services."
+              + id
+              + " in stackemu.yaml",
+          image);
+    }
+    return false;
+  }
+
+  private void pull(String id, String image) {
+    var last = new long[] {Long.MIN_VALUE};
+    runtime.pullImage(
+        image,
+        percent -> {
+          var now = clock.millis();
+          if (percent >= 100 || now - last[0] >= PULL_EVENT_INTERVAL_MS) {
+            last[0] = now;
+            events.publish(new PlatformEvent.ImagePullProgress(id, image, percent));
+          }
+        });
+  }
+
+  private void becomeReady(DesiredService service) {
+    var id = service.serviceId();
+    var image = service.request().image();
+    var connection = connection(service);
+    var check = service.module().descriptor().health();
+    var endpoint = connection.internal().get(healthPort(check));
+    var deadline = clock.instant().plus(check.startTimeout());
+    update(id, ServiceStatus.STARTING, null, image, List.of());
+    while (!probe.isHealthy(check, endpoint)) {
+      if (clock.instant().isAfter(deadline)) {
+        fail(
+            id,
+            FailureCause.UNHEALTHY,
+            "not healthy after " + check.startTimeout().toSeconds() + "s",
+            image);
+        return;
+      }
+      sleep();
+    }
+    List<ConnectionInfo> connections = service.module().connections(connection);
+    try {
+      var report = service.module().provisioner().provision(connection, service.settings().body());
+      if (!report.failed().isEmpty()) {
+        degrade(id, String.join(", ", report.failed()), image, connections);
+        return;
+      }
+    } catch (RuntimeException e) {
+      degrade(id, String.valueOf(e.getMessage()), image, connections);
+      return;
+    }
+    update(id, ServiceStatus.READY, null, image, connections);
+    activity(Activity.Level.INFO, "activity.serviceReady", Map.of("service", id));
+  }
+
+  private void degrade(String id, String detail, String image, List<ConnectionInfo> connections) {
+    update(
+        id,
+        ServiceStatus.DEGRADED,
+        new Failure(FailureCause.PROVISIONING_FAILED, detail),
+        image,
+        connections);
+    activity(
+        Activity.Level.WARN,
+        "activity.provisioningFailed",
+        Map.of("service", id, "detail", detail));
+  }
+
+  private static String healthPort(HealthCheck check) {
+    return switch (check) {
+      case HealthCheck.HttpCheck http -> http.portName();
+      case HealthCheck.TcpCheck tcp -> tcp.portName();
+    };
+  }
+
+  private ServiceConnection connection(DesiredService service) {
+    var inside = runtime.selfContainerId().isPresent();
+    var internal = new HashMap<String, Endpoint>();
+    var external = new HashMap<String, Endpoint>();
+    for (var port : service.request().ports()) {
+      internal.put(
+          port.name(),
+          inside
+              ? new Endpoint(service.request().alias(), port.containerPort())
+              : new Endpoint("127.0.0.1", port.hostPort()));
+      external.put(port.name(), new Endpoint("localhost", port.hostPort()));
+    }
+    return new ServiceConnection(service.serviceId(), internal, external, Map.of());
+  }
+
+  private void sleep() {
+    try {
+      Thread.sleep(settings.pollInterval());
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("interrupted while waiting for a service", e);
+    }
+  }
+
+  private String imageOf(String id) {
+    synchronized (states) {
+      var state = states.get(id);
+      return state == null ? "" : state.image();
+    }
+  }
+
+  private void forgetAllBut(Set<String> declared) {
+    synchronized (states) {
+      states.keySet().retainAll(declared);
+    }
+  }
+
+  private void fail(String id, FailureCause cause, String detail, String image) {
+    update(id, ServiceStatus.FAILED, new Failure(cause, detail), image, List.of());
+    activity(
+        Activity.Level.ERROR, "activity.serviceFailed", Map.of("service", id, "detail", detail));
+  }
+
+  private void update(
+      String id,
+      ServiceStatus status,
+      Failure failure,
+      String image,
+      List<ConnectionInfo> connections) {
+    var state = new ServiceState(id, status, Optional.ofNullable(failure), image, connections);
+    synchronized (states) {
+      var previous = states.put(id, state);
+      if (state.equals(previous)) return;
+    }
+    events.publish(new PlatformEvent.ServiceStateChanged(state));
+  }
+
+  private void activity(Activity.Level level, String key, Map<String, String> args) {
+    events.publish(
+        new PlatformEvent.ActivityRecorded(new Activity(clock.instant(), level, key, args)));
+  }
+}

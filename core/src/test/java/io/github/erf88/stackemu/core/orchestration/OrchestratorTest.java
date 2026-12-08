@@ -1,0 +1,287 @@
+package io.github.erf88.stackemu.core.orchestration;
+
+import static io.github.erf88.stackemu.core.orchestration.Configs.project;
+import static io.github.erf88.stackemu.core.orchestration.Configs.service;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.erf88.stackemu.core.config.ProjectConfig;
+import io.github.erf88.stackemu.core.event.PlatformEvent;
+import io.github.erf88.stackemu.core.module.Endpoint;
+import io.github.erf88.stackemu.core.module.ModuleRegistry;
+import io.github.erf88.stackemu.core.module.ServiceModule;
+import io.github.erf88.stackemu.core.testing.FakeContainerRuntime;
+import io.github.erf88.stackemu.core.testing.FakeHealthProbe;
+import io.github.erf88.stackemu.core.testing.FakeModule;
+import io.github.erf88.stackemu.core.testing.RecordingEventSink;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+
+class OrchestratorTest {
+  private final FakeContainerRuntime runtime =
+      new FakeContainerRuntime().withImage(FakeModule.IMAGE);
+  private final FakeHealthProbe probe = new FakeHealthProbe();
+  private final RecordingEventSink events = new RecordingEventSink();
+  private final FakeModule alpha = new FakeModule("alpha", 80, 18080);
+  private final FakeModule beta = new FakeModule("beta", 80, 18081);
+
+  private Orchestrator orchestrator(boolean keepServices, ServiceModule... modules) {
+    var factory =
+        new DesiredStateFactory(new ModuleRegistry(List.of(modules)), "127.0.0.1", "1.0.0");
+    return new Orchestrator(
+        runtime,
+        probe,
+        factory,
+        events,
+        Clock.systemUTC(),
+        new OrchestratorSettings(keepServices, Duration.ofSeconds(1), Duration.ofMillis(5)));
+  }
+
+  private static void await(Orchestrator orchestrator, ProjectConfig config) throws Exception {
+    orchestrator.apply(config).get(10, TimeUnit.SECONDS);
+  }
+
+  private static ServiceState state(Orchestrator orchestrator, String id) {
+    return orchestrator.states().stream()
+        .filter(s -> s.serviceId().equals(id))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private List<ServiceStatus> statusesOf(String id) {
+    return events.events().stream()
+        .filter(PlatformEvent.ServiceStateChanged.class::isInstance)
+        .map(e -> ((PlatformEvent.ServiceStateChanged) e).state())
+        .filter(s -> s.serviceId().equals(id))
+        .map(ServiceState::status)
+        .toList();
+  }
+
+  @Test
+  void startsDeclaredServiceAndBecomesReady() throws Exception {
+    var orchestrator = orchestrator(false, alpha);
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(statusesOf("alpha")).containsExactly(ServiceStatus.STARTING, ServiceStatus.READY);
+    assertThat(alpha.provisioned()).hasSize(1);
+    assertThat(state(orchestrator, "alpha").connections())
+        .singleElement()
+        .satisfies(c -> assertThat(c.value()).isEqualTo("http://localhost:18080"));
+  }
+
+  @Test
+  void applyReportsDockerUnavailable() throws Exception {
+    runtime.unavailable("permission denied on /var/run/docker.sock");
+    var orchestrator = orchestrator(false, alpha);
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(orchestrator.runtimeProblem())
+        .hasValueSatisfying(d -> assertThat(d).contains("docker.sock"));
+    assertThat(state(orchestrator, "alpha").status()).isEqualTo(ServiceStatus.FAILED);
+    assertThat(state(orchestrator, "alpha").failure())
+        .hasValueSatisfying(f -> assertThat(f.cause()).isEqualTo(FailureCause.DOCKER_UNAVAILABLE));
+  }
+
+  @Test
+  void runtimeProblemClearsWhenDockerComesBack() throws Exception {
+    runtime.unavailable("down");
+    var orchestrator = orchestrator(false, alpha);
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    runtime.available();
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(orchestrator.runtimeProblem()).isEmpty();
+    assertThat(state(orchestrator, "alpha").status()).isEqualTo(ServiceStatus.READY);
+  }
+
+  @Test
+  void missingImageWithoutNetworkFails() throws Exception {
+    var offline = new FakeContainerRuntime().withUnavailableImage(FakeModule.IMAGE);
+    var orchestrator =
+        new Orchestrator(
+            offline,
+            probe,
+            new DesiredStateFactory(new ModuleRegistry(List.of(alpha)), "127.0.0.1", "1.0.0"),
+            events,
+            Clock.systemUTC(),
+            new OrchestratorSettings(false, Duration.ofSeconds(1), Duration.ofMillis(5)));
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(offline.calls()).noneMatch(call -> call.startsWith("create"));
+    assertThat(state(orchestrator, "alpha").failure())
+        .hasValueSatisfying(
+            f -> {
+              assertThat(f.cause()).isEqualTo(FailureCause.IMAGE_UNAVAILABLE);
+              assertThat(f.detail()).contains(FakeModule.IMAGE);
+            });
+  }
+
+  @Test
+  void pullsMissingImagesAndReportsProgress() throws Exception {
+    var fresh = new FakeContainerRuntime();
+    var orchestrator =
+        new Orchestrator(
+            fresh,
+            probe,
+            new DesiredStateFactory(new ModuleRegistry(List.of(alpha)), "127.0.0.1", "1.0.0"),
+            events,
+            Clock.systemUTC(),
+            new OrchestratorSettings(false, Duration.ofSeconds(1), Duration.ofMillis(5)));
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(fresh.calls()).contains("pull " + FakeModule.IMAGE);
+    assertThat(events.events())
+        .filteredOn(PlatformEvent.ImagePullProgress.class::isInstance)
+        .extracting(e -> ((PlatformEvent.ImagePullProgress) e).percent())
+        .contains(100);
+  }
+
+  @Test
+  void portInUseFailsOnlyThatService() throws Exception {
+    runtime.withBusyPort(18080);
+    var orchestrator = orchestrator(false, alpha, beta);
+
+    await(orchestrator, project("shop", true, service("alpha"), service("beta")));
+
+    assertThat(state(orchestrator, "alpha").failure())
+        .hasValueSatisfying(
+            f -> {
+              assertThat(f.cause()).isEqualTo(FailureCause.PORT_IN_USE);
+              assertThat(f.detail()).contains("18080").contains("port:");
+            });
+    assertThat(state(orchestrator, "beta").status()).isEqualTo(ServiceStatus.READY);
+  }
+
+  @Test
+  void portConflictFailsBeforeTouchingDocker() throws Exception {
+    var twin = new FakeModule("twin", 80, 18080);
+    var orchestrator = orchestrator(false, alpha, twin);
+
+    await(orchestrator, project("shop", true, service("alpha"), service("twin")));
+
+    assertThat(runtime.calls()).noneMatch(call -> call.startsWith("create"));
+    assertThat(orchestrator.states())
+        .extracting(s -> s.failure().orElseThrow().cause())
+        .containsOnly(FailureCause.PORT_CONFLICT);
+  }
+
+  @Test
+  void unhealthyAfterTimeoutFails() throws Exception {
+    probe.unhealthy(18090);
+    var slow = FakeModule.withStartTimeout("slow", 18090, Duration.ofMillis(50));
+    var orchestrator = orchestrator(false, slow);
+
+    await(orchestrator, project("shop", true, service("slow")));
+
+    assertThat(state(orchestrator, "slow").failure())
+        .hasValueSatisfying(f -> assertThat(f.cause()).isEqualTo(FailureCause.UNHEALTHY));
+  }
+
+  @Test
+  void provisioningFailureDegrades() throws Exception {
+    alpha.failProvisioning("bucket uploads");
+    var orchestrator = orchestrator(false, alpha);
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(state(orchestrator, "alpha").status()).isEqualTo(ServiceStatus.DEGRADED);
+    assertThat(state(orchestrator, "alpha").failure())
+        .hasValueSatisfying(
+            f -> {
+              assertThat(f.cause()).isEqualTo(FailureCause.PROVISIONING_FAILED);
+              assertThat(f.detail()).contains("bucket uploads");
+            });
+  }
+
+  @Test
+  void adoptsExistingContainers() throws Exception {
+    var config = project("shop", true, service("alpha"));
+    var hash =
+        new DesiredStateFactory(new ModuleRegistry(List.of(alpha)), "127.0.0.1", "1.0.0")
+            .from(config)
+            .services()
+            .getFirst()
+            .specHash();
+    runtime.withContainer("existing", "shop", "alpha", hash, true);
+    var orchestrator = orchestrator(false, alpha);
+
+    await(orchestrator, config);
+
+    assertThat(runtime.calls()).noneMatch(call -> call.startsWith("create"));
+    assertThat(state(orchestrator, "alpha").status()).isEqualTo(ServiceStatus.READY);
+  }
+
+  @Test
+  void removesServicesTakenOutOfTheConfig() throws Exception {
+    var orchestrator = orchestrator(false, alpha, beta);
+    await(orchestrator, project("shop", true, service("alpha"), service("beta")));
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(runtime.containers()).extracting(c -> c.request().alias()).containsExactly("alpha");
+    assertThat(orchestrator.states()).extracting(ServiceState::serviceId).containsExactly("alpha");
+  }
+
+  @Test
+  void stopAllStopsInReverseOrder() throws Exception {
+    var orchestrator = orchestrator(false, alpha, beta);
+    await(orchestrator, project("shop", true, service("alpha"), service("beta")));
+
+    orchestrator.stopAll();
+
+    assertThat(runtime.calls().stream().filter(c -> c.startsWith("stop")).toList())
+        .containsExactly("stop c2", "stop c1");
+    assertThat(orchestrator.states())
+        .extracting(ServiceState::status)
+        .containsOnly(ServiceStatus.STOPPED);
+  }
+
+  @Test
+  void keepServicesSkipsStop() throws Exception {
+    var orchestrator = orchestrator(true, alpha);
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    orchestrator.stopAll();
+
+    assertThat(runtime.calls()).noneMatch(c -> c.startsWith("stop"));
+  }
+
+  @Test
+  void internalEndpointUsesAliasInsideAContainer() throws Exception {
+    runtime.insideContainer("self");
+    var orchestrator = orchestrator(false, alpha);
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(probe.probed()).contains(new Endpoint("alpha", 80));
+    assertThat(runtime.calls()).contains("attach stackemu-shop");
+  }
+
+  @Test
+  void internalEndpointUsesLocalhostOutside() throws Exception {
+    var orchestrator = orchestrator(false, alpha);
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(probe.probed()).contains(new Endpoint("127.0.0.1", 18080));
+  }
+
+  @Test
+  void readyServiceIsRecordedInTheActivity() throws Exception {
+    var orchestrator = orchestrator(false, alpha);
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(events.events())
+        .filteredOn(PlatformEvent.ActivityRecorded.class::isInstance)
+        .extracting(e -> ((PlatformEvent.ActivityRecorded) e).activity().messageKey())
+        .contains("activity.serviceReady");
+  }
+}

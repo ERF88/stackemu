@@ -27,17 +27,31 @@ public final class FakeModule implements ServiceModule {
   private volatile ProvisionReport report = new ProvisionReport(List.of(), List.of(), List.of());
 
   public FakeModule(String id, int containerPort, int hostPort) {
-    this(id, List.of(new PortSpec("http", containerPort, hostPort)), Optional.empty());
+    this(
+        id,
+        List.of(new PortSpec("http", containerPort, hostPort)),
+        Optional.empty(),
+        Duration.ofSeconds(30));
   }
 
   private FakeModule(String id, List<PortSpec> ports, Optional<String> dataPath) {
+    this(id, ports, dataPath, Duration.ofSeconds(30));
+  }
+
+  private FakeModule(
+      String id, List<PortSpec> ports, Optional<String> dataPath, Duration startTimeout) {
     descriptor =
         new ServiceDescriptor(
             id,
             "Fake " + id,
             "#4f46e5",
             new ContainerSpec(IMAGE, ports, Map.of(), List.of(), dataPath),
-            new HealthCheck.HttpCheck("http", "/", Duration.ofSeconds(30)));
+            new HealthCheck.HttpCheck("http", "/", startTimeout));
+  }
+
+  public static FakeModule withStartTimeout(String id, int hostPort, Duration startTimeout) {
+    return new FakeModule(
+        id, List.of(new PortSpec("http", 80, hostPort)), Optional.empty(), startTimeout);
   }
 
   public static FakeModule withoutPorts(String id) {
