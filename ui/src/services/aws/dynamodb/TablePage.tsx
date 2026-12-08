@@ -8,24 +8,14 @@ import { ErrorState } from "@/components/feedback/ErrorState";
 import { ResourceHeader } from "@/components/resource/ResourceHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  awsKeys,
-  itemKey,
-  members,
-  splitMember,
-  type Table,
-  toProblem,
-  unwrap,
-  useItems,
-  useTables,
-} from "../api";
+import { awsKeys, type Item, itemKey, type Table, toProblem, unwrap, useItems, useTables } from "../api";
 import { MutationError } from "../MutationError";
 import { ItemEditorDialog } from "./ItemEditorDialog";
 
-/** A key value for display: strings unquoted, everything else as the platform wrote it. */
-const show = (value = "") => (value.startsWith('"') ? JSON.parse(value) : value);
+/** A key value for display: strings unquoted, everything else as JSON. */
+const show = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
 
-function ItemRow({ table, item }: { table: Table; item: string }) {
+function ItemRow({ table, item }: { table: Table; item: Item }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -33,23 +23,19 @@ function ItemRow({ table, item }: { table: Table; item: string }) {
     mutationFn: () =>
       unwrap(
         api.DELETE("/api/v1/services/aws/dynamodb/tables/{name}/items", {
-          params: { path: { name: table.name }, query: { key: itemKey(table, item) as string } },
+          params: { path: { name: table.name }, query: { key: itemKey(table, item) ?? "" } },
         }),
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: awsKeys.tables }),
   });
-  const fields = members(item).map(splitMember);
   const keyNames = [table.partitionKey.name, table.sortKey?.name];
-  const rest = fields.filter(([name]) => !keyNames.includes(name));
-  const key = (name?: string) => show(fields.find(([field]) => field === name)?.[1]);
+  const rest = Object.fromEntries(Object.entries(item).filter(([name]) => !keyNames.includes(name)));
 
   return (
     <tr className="border-t align-top">
-      <td className="py-2 pr-3">{key(table.partitionKey.name)}</td>
-      {table.sortKey && <td className="py-2 pr-3">{key(table.sortKey.name)}</td>}
-      <td className="break-all py-2 pr-3 font-mono text-xs">
-        {`{${rest.map(([name, value]) => `${JSON.stringify(name)}:${value}`).join(",")}}`}
-      </td>
+      <td className="py-2 pr-3">{show(item[table.partitionKey.name])}</td>
+      {table.sortKey && <td className="py-2 pr-3">{show(item[table.sortKey.name])}</td>}
+      <td className="break-all py-2 pr-3 font-mono text-xs">{JSON.stringify(rest)}</td>
       <td className="whitespace-nowrap py-2 text-right">
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
           {t("aws.dynamodb.edit")}

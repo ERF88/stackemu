@@ -82,8 +82,39 @@ it("warnsWhenKeyChanges", async () => {
   const warning = "Saving with a new key creates another item; the original stays";
 
   expect(within(dialog).queryByText(warning)).not.toBeInTheDocument();
+  setEditor(dialog, `  ${first.replace("12345678901234567890.123", "1")}\n`);
+  expect(within(dialog).queryByText(warning)).not.toBeInTheDocument();
   setEditor(dialog, '{"id":"z","version":1}');
   expect(await within(dialog).findByText(warning)).toBeInTheDocument();
+});
+
+it("doesNotWarnOnOpeningAnItemWithABinaryKey", async () => {
+  const binaryTable = { ...table, partitionKey: { name: "id", type: "B" }, sortKey: undefined };
+  server.use(
+    http.get(base, () => HttpResponse.json([binaryTable])),
+    http.get(`${base}/orders/items`, () => json('{"items":[{"id":{"$binary":"AAE="},"n":1}]}')),
+  );
+  renderWithProviders(<TablePage table="orders" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+
+  expect(within(dialog).queryByText(/creates another item/)).not.toBeInTheDocument();
+});
+
+it("deletesWithTheExactKey", async () => {
+  serve('{"items":[{"id":"a","version":12345678901234567890.123}]}');
+  const keys: (string | null)[] = [];
+  server.use(
+    http.delete(`${base}/orders/items`, ({ request }) => {
+      keys.push(new URL(request.url).searchParams.get("key"));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderWithProviders(<TablePage table="orders" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete item" }));
+
+  await waitFor(() => expect(keys).toEqual(['{"id":"a","version":12345678901234567890.123}']));
 });
 
 it("showsValidationErrorFromServer", async () => {

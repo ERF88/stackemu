@@ -6,7 +6,7 @@ import { PayloadEditor } from "@/components/payload/PayloadEditor";
 import { formatPayload } from "@/components/payload/payload-format";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { awsKeys, itemKey, type Table, unwrap } from "../api";
+import { awsKeys, type Item, itemKey, parseLossless, type Table, unwrap } from "../api";
 import { MutationError } from "../MutationError";
 
 const EMPTY: Record<string, string> = { S: '""', N: "0", B: '{"$binary": ""}' };
@@ -19,7 +19,7 @@ export function ItemEditorDialog({
   onOpenChange,
 }: {
   table: Table;
-  item?: string;
+  item?: Item;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -33,12 +33,11 @@ export function ItemEditorDialog({
 }
 
 // rendered only while the dialog is open, so each opening starts from the item as it is now
-function ItemForm({ table, item, close }: { table: Table; item?: string; close: () => void }) {
+function ItemForm({ table, item, close }: { table: Table; item?: Item; close: () => void }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [text, setText] = useState(() => {
-    if (item !== undefined)
-      return formatPayload(item, "json").ok ? (formatPayload(item, "json") as { value: string }).value : item;
+    if (item !== undefined) return JSON.stringify(item, null, 2);
     const keys = [table.partitionKey, table.sortKey].filter((key) => key !== undefined);
     return `{\n${keys.map((key) => `  ${JSON.stringify(key.name)}: ${EMPTY[key.type]}`).join(",\n")}\n}`;
   });
@@ -58,7 +57,8 @@ function ItemForm({ table, item, close }: { table: Table; item?: string; close: 
   });
 
   const valid = formatPayload(text, "json").ok;
-  const keyChanged = item !== undefined && valid && itemKey(table, text) !== itemKey(table, item);
+  const keyChanged =
+    item !== undefined && valid && itemKey(table, parseLossless(text)) !== itemKey(table, item);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     save.mutate();
