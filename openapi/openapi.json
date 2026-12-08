@@ -90,6 +90,19 @@
           }
         }
       },
+      "DeadLetterTarget" : {
+        "type" : "object",
+        "required" : [ "queueName", "maxReceiveCount" ],
+        "properties" : {
+          "queueName" : {
+            "type" : "string"
+          },
+          "maxReceiveCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "FailureView" : {
         "type" : "object",
         "required" : [ "cause", "detail" ],
@@ -135,12 +148,66 @@
           }
         }
       },
+      "Message" : {
+        "type" : "object",
+        "required" : [ "messageId", "receiptHandle", "body", "attributes", "messageAttributes" ],
+        "properties" : {
+          "messageId" : {
+            "type" : "string"
+          },
+          "receiptHandle" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "attributes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "messageAttributes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/MessageAttribute"
+            }
+          }
+        }
+      },
+      "MessageAttribute" : {
+        "type" : "object",
+        "required" : [ "type", "value" ],
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        }
+      },
       "NewBucket" : {
         "type" : "object",
         "required" : [ "name" ],
         "properties" : {
           "name" : {
             "type" : "string"
+          }
+        }
+      },
+      "NewQueue" : {
+        "type" : "object",
+        "required" : [ "name" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "attributes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -245,6 +312,31 @@
           "data" : { }
         }
       },
+      "OutgoingMessage" : {
+        "type" : "object",
+        "required" : [ "body", "attributes" ],
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "attributes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/MessageAttribute"
+            }
+          },
+          "groupId" : {
+            "type" : "string"
+          },
+          "deduplicationId" : {
+            "type" : "string"
+          },
+          "delaySeconds" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PlatformView" : {
         "type" : "object",
         "required" : [ "runtime", "config", "services", "activity" ],
@@ -269,6 +361,68 @@
           }
         }
       },
+      "Queue" : {
+        "type" : "object",
+        "required" : [ "name", "url", "fifo", "messages", "inFlight", "delayed", "attributes" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "fifo" : {
+            "type" : "boolean"
+          },
+          "messages" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inFlight" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "delayed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "deadLetter" : {
+            "$ref" : "#/components/schemas/DeadLetterTarget"
+          },
+          "attributes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "QueueChanges" : {
+        "type" : "object",
+        "required" : [ "attributes" ],
+        "properties" : {
+          "attributes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "ReceiveRequest" : {
+        "type" : "object",
+        "required" : [ "max", "visibilityTimeout" ],
+        "properties" : {
+          "max" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visibilityTimeout" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "RuntimeView" : {
         "type" : "object",
         "required" : [ "available" ],
@@ -277,6 +431,15 @@
             "type" : "boolean"
           },
           "detail" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SentMessage" : {
+        "type" : "object",
+        "required" : [ "messageId" ],
+        "properties" : {
+          "messageId" : {
             "type" : "string"
           }
         }
@@ -604,10 +767,263 @@
         },
         "summary" : "Details"
       }
+    },
+    "/api/v1/services/aws/sqs/queues" : {
+      "get" : {
+        "tags" : [ "AWS SQS" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Queue"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Queues"
+      },
+      "post" : {
+        "tags" : [ "AWS SQS" ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewQueue"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Queue"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Create"
+      }
+    },
+    "/api/v1/services/aws/sqs/queues/{name}" : {
+      "get" : {
+        "tags" : [ "AWS SQS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Queue"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Queue"
+      },
+      "delete" : {
+        "tags" : [ "AWS SQS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete"
+      },
+      "patch" : {
+        "tags" : [ "AWS SQS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QueueChanges"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Queue"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Configure"
+      }
+    },
+    "/api/v1/services/aws/sqs/queues/{name}/messages" : {
+      "post" : {
+        "tags" : [ "AWS SQS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OutgoingMessage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SentMessage"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Send"
+      },
+      "delete" : {
+        "tags" : [ "AWS SQS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "required" : true,
+          "name" : "receiptHandle",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete Message"
+      }
+    },
+    "/api/v1/services/aws/sqs/queues/{name}/messages/receive" : {
+      "post" : {
+        "tags" : [ "AWS SQS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReceiveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Message"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Receive"
+      }
+    },
+    "/api/v1/services/aws/sqs/queues/{name}/purge" : {
+      "post" : {
+        "tags" : [ "AWS SQS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created"
+          }
+        },
+        "summary" : "Purge"
+      }
     }
   },
   "tags" : [ {
     "name" : "AWS S3"
+  }, {
+    "name" : "AWS SQS"
   } ],
   "info" : {
     "title" : "StackEmu API",

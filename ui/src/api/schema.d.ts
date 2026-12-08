@@ -386,6 +386,313 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/services/aws/sqs/queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Queues */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Queue"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewQueue"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Queue"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/aws/sqs/queues/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Queue */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Queue"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Configure */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["QueueChanges"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Queue"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/services/aws/sqs/queues/{name}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OutgoingMessage"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SentMessage"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Delete Message */
+        delete: {
+            parameters: {
+                query: {
+                    receiptHandle: string;
+                };
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/aws/sqs/queues/{name}/messages/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReceiveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Message"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/aws/sqs/queues/{name}/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Purge */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -422,6 +729,11 @@ export interface components {
             label: string;
             value: string;
         };
+        DeadLetterTarget: {
+            queueName: string;
+            /** Format: int32 */
+            maxReceiveCount: number;
+        };
         FailureView: {
             /** @enum {string} */
             cause: "DOCKER_UNAVAILABLE" | "IMAGE_UNAVAILABLE" | "PORT_IN_USE" | "PORT_CONFLICT" | "UNHEALTHY" | "PROVISIONING_FAILED" | "RUNTIME_ERROR";
@@ -443,8 +755,29 @@ export interface components {
             wildcardType?: boolean;
             wildcardSubtype?: boolean;
         };
+        Message: {
+            messageId: string;
+            receiptHandle: string;
+            body: string;
+            attributes: {
+                [key: string]: string;
+            };
+            messageAttributes: {
+                [key: string]: components["schemas"]["MessageAttribute"];
+            };
+        };
+        MessageAttribute: {
+            type: string;
+            value: string;
+        };
         NewBucket: {
             name: string;
+        };
+        NewQueue: {
+            name: string;
+            attributes?: {
+                [key: string]: string;
+            };
         };
         ObjectDetails: {
             key: string;
@@ -481,15 +814,54 @@ export interface components {
             mediaType?: components["schemas"]["MediaType"];
             data?: unknown;
         };
+        OutgoingMessage: {
+            body: string;
+            attributes: {
+                [key: string]: components["schemas"]["MessageAttribute"];
+            };
+            groupId?: string;
+            deduplicationId?: string;
+            /** Format: int32 */
+            delaySeconds?: number;
+        };
         PlatformView: {
             runtime: components["schemas"]["RuntimeView"];
             config: components["schemas"]["ConfigView"];
             services: components["schemas"]["ServiceView"][];
             activity: components["schemas"]["Activity"][];
         };
+        Queue: {
+            name: string;
+            url: string;
+            fifo: boolean;
+            /** Format: int64 */
+            messages: number;
+            /** Format: int64 */
+            inFlight: number;
+            /** Format: int64 */
+            delayed: number;
+            deadLetter?: components["schemas"]["DeadLetterTarget"];
+            attributes: {
+                [key: string]: string;
+            };
+        };
+        QueueChanges: {
+            attributes: {
+                [key: string]: string;
+            };
+        };
+        ReceiveRequest: {
+            /** Format: int32 */
+            max: number;
+            /** Format: int32 */
+            visibilityTimeout: number;
+        };
         RuntimeView: {
             available: boolean;
             detail?: string;
+        };
+        SentMessage: {
+            messageId: string;
         };
         ServiceView: {
             id: string;
