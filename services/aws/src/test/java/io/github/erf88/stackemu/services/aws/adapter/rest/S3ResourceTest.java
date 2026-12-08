@@ -27,6 +27,14 @@ class S3ResourceTest {
   }
 
   @Test
+  void malformedStoredContentTypeFallsBackToOctetStream() {
+    var response = S3Resource.contentResponse(object("not a type"), "odd.bin", false);
+
+    assertThat(response.getMediaType()).hasToString("application/octet-stream");
+    assertThat(response.getHeaderString("Content-Security-Policy")).isEqualTo("sandbox");
+  }
+
+  @Test
   void downloadNamesTheLastPathSegmentPercentEncoded() {
     var response =
         S3Resource.contentResponse(object("text/plain"), "reports/2026 Q4 ünï+%.txt", true);

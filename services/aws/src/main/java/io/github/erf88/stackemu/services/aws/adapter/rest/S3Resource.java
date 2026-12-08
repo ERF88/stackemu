@@ -128,10 +128,7 @@ public class S3Resource {
     var info = object.response();
     var response =
         Response.ok(object)
-            .type(
-                info.contentType() == null
-                    ? MediaType.APPLICATION_OCTET_STREAM
-                    : info.contentType())
+            .type(mediaType(info.contentType()))
             .header("Content-Security-Policy", "sandbox")
             .header("X-Content-Type-Options", "nosniff");
     if (info.contentLength() != null)
@@ -142,6 +139,17 @@ public class S3Resource {
           "attachment; filename*=UTF-8''" + percentEncode(key.substring(key.lastIndexOf('/') + 1)));
     }
     return response.build();
+  }
+
+  /** The stored content type, or raw bytes when there is none or it cannot be parsed. */
+  private static MediaType mediaType(String contentType) {
+    try {
+      return contentType == null
+          ? MediaType.APPLICATION_OCTET_STREAM_TYPE
+          : MediaType.valueOf(contentType);
+    } catch (IllegalArgumentException e) {
+      return MediaType.APPLICATION_OCTET_STREAM_TYPE;
+    }
   }
 
   /** RFC 5987 value encoding: everything outside the unreserved set becomes UTF-8 percent bytes. */
