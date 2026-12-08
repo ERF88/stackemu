@@ -15,6 +15,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -113,6 +114,84 @@ class AwsApiTest {
                 .post("/api/v1/services/aws/sqs/queues/jobs/purge")
                 .then()
                 .statusCode(204));
+  }
+
+  private static final String BIG = "12345678901234567890.123";
+
+  /**
+   * Scan, describe and put against a one-table DynamoDB stub; puts are recorded in {@code puts}.
+   */
+  private static void dynamoReply(HttpExchange exchange, List<String> puts) throws IOException {
+    var request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    var target = exchange.getRequestHeaders().getFirst("X-Amz-Target");
+    var body =
+        switch (target.substring(target.indexOf('.') + 1)) {
+          case "Scan" ->
+              "{\"Items\":[{\"id\":{\"S\":\"a\"},\"big\":{\"N\":\""
+                  + BIG
+                  + "\"},\"set\":{\"NS\":[\"1\",\"2.50\"]}}],\"Count\":1}";
+          case "DescribeTable" ->
+              "{\"Table\":{\"TableName\":\"t\",\"KeySchema\":[{\"AttributeName\":\"id\","
+                  + "\"KeyType\":\"HASH\"}],\"AttributeDefinitions\":[{\"AttributeName\":\"id\","
+                  + "\"AttributeType\":\"S\"}]}}";
+          default -> {
+            puts.add(request);
+            yield "{}";
+          }
+        };
+    exchange.getResponseHeaders().add("Content-Type", "application/x-amz-json-1.0");
+    var bytes = body.getBytes(StandardCharsets.UTF_8);
+    exchange.sendResponseHeaders(200, bytes.length);
+    exchange.getResponseBody().write(bytes);
+    exchange.close();
+  }
+
+  /** Numbers beyond double precision survive the REST layer in both directions. */
+  @Test
+  void itemNumbersKeepTheirExactDigitsThroughRest() throws Exception {
+    var puts = new ArrayList<String>();
+    withS3(
+        exchange -> dynamoReply(exchange, puts),
+        () -> {
+          var page =
+              given()
+                  .get("/api/v1/services/aws/dynamodb/tables/t/items")
+                  .then()
+                  .statusCode(200)
+                  .extract()
+                  .asString();
+          assertThat(page).contains("\"big\":" + BIG).contains("\"$numberSet\":[1,2.50]");
+
+          given()
+              .contentType("application/json")
+              .body("{\"id\":\"a\",\"big\":" + BIG + "}")
+              .put("/api/v1/services/aws/dynamodb/tables/t/items")
+              .then()
+              .statusCode(204);
+        });
+    assertThat(puts).hasSize(1);
+    assertThat(puts.get(0)).contains("\"N\":\"" + BIG + "\"");
+  }
+
+  @Test
+  void invalidItemJsonIsInvalidRequest() throws Exception {
+    withS3(
+        exchange -> dynamoReply(exchange, new ArrayList<>()),
+        () -> {
+          given()
+              .contentType("application/json")
+              .body("{not json")
+              .put("/api/v1/services/aws/dynamodb/tables/t/items")
+              .then()
+              .statusCode(400)
+              .body("type", equalTo("urn:stackemu:problem:invalid-request"));
+          given()
+              .queryParam("key", "{not json")
+              .delete("/api/v1/services/aws/dynamodb/tables/t/items")
+              .then()
+              .statusCode(400)
+              .body("type", equalTo("urn:stackemu:problem:invalid-request"));
+        });
   }
 
   /** The queue url lookup and the purge both succeed; the SDK speaks JSON or query XML. */

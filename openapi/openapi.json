@@ -121,6 +121,31 @@
         "format" : "date-time",
         "examples" : [ "2022-03-10T16:15:50Z" ]
       },
+      "ItemPage" : {
+        "type" : "object",
+        "required" : [ "items" ],
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : { }
+          },
+          "cursor" : {
+            "type" : "string"
+          }
+        }
+      },
+      "KeyAttribute" : {
+        "type" : "object",
+        "required" : [ "name", "type" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        }
+      },
       "MediaType" : {
         "type" : "object",
         "properties" : {
@@ -217,6 +242,21 @@
         "properties" : {
           "queue" : {
             "type" : "string"
+          }
+        }
+      },
+      "NewTable" : {
+        "type" : "object",
+        "required" : [ "name", "partitionKey" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "partitionKey" : {
+            "$ref" : "#/components/schemas/KeyAttribute"
+          },
+          "sortKey" : {
+            "$ref" : "#/components/schemas/KeyAttribute"
           }
         }
       },
@@ -544,6 +584,28 @@
           }
         }
       },
+      "Table" : {
+        "type" : "object",
+        "required" : [ "name", "status", "itemCount", "partitionKey" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "itemCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "partitionKey" : {
+            "$ref" : "#/components/schemas/KeyAttribute"
+          },
+          "sortKey" : {
+            "$ref" : "#/components/schemas/KeyAttribute"
+          }
+        }
+      },
       "Topic" : {
         "type" : "object",
         "required" : [ "name", "arn", "fifo", "subscriptions" ],
@@ -617,6 +679,194 @@
         },
         "summary" : "Reload",
         "tags" : [ "Platform Resource" ]
+      }
+    },
+    "/api/v1/services/aws/dynamodb/tables" : {
+      "get" : {
+        "tags" : [ "AWS DynamoDB" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Table"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Tables"
+      },
+      "post" : {
+        "tags" : [ "AWS DynamoDB" ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewTable"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Table"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Create"
+      }
+    },
+    "/api/v1/services/aws/dynamodb/tables/{name}" : {
+      "get" : {
+        "tags" : [ "AWS DynamoDB" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Table"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Table"
+      },
+      "delete" : {
+        "tags" : [ "AWS DynamoDB" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete"
+      }
+    },
+    "/api/v1/services/aws/dynamodb/tables/{name}/items" : {
+      "put" : {
+        "tags" : [ "AWS DynamoDB" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Put"
+      },
+      "get" : {
+        "tags" : [ "AWS DynamoDB" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ItemPage"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Items"
+      },
+      "delete" : {
+        "tags" : [ "AWS DynamoDB" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The item's key as JSON text",
+          "required" : true,
+          "name" : "key",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete Item"
       }
     },
     "/api/v1/services/aws/s3/buckets" : {
@@ -1302,6 +1552,8 @@
     }
   },
   "tags" : [ {
+    "name" : "AWS DynamoDB"
+  }, {
     "name" : "AWS S3"
   }, {
     "name" : "AWS SNS"
