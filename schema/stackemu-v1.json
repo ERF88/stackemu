@@ -21,7 +21,219 @@
     "services" : {
       "type" : "object",
       "additionalProperties" : false,
-      "properties" : { },
+      "properties" : {
+        "aws" : {
+          "type" : "object",
+          "description" : "AWS on MiniStack: S3, SQS, SNS, and DynamoDB, with the resources to create at start.",
+          "x-description-pt-BR" : "AWS no MiniStack: S3, SQS, SNS e DynamoDB, com os recursos a criar na partida.",
+          "additionalProperties" : false,
+          "properties" : {
+            "s3" : {
+              "type" : "object",
+              "description" : "S3 resources to create.",
+              "x-description-pt-BR" : "Recursos S3 a criar.",
+              "additionalProperties" : false,
+              "properties" : {
+                "buckets" : {
+                  "type" : "array",
+                  "description" : "Bucket names: 3 to 63 lower-case letters, digits, dots, and hyphens.",
+                  "x-description-pt-BR" : "Nomes de buckets: 3 a 63 letras minúsculas, dígitos, pontos e hífens.",
+                  "uniqueItems" : true,
+                  "items" : {
+                    "type" : "string",
+                    "pattern" : "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
+                  }
+                }
+              }
+            },
+            "sqs" : {
+              "type" : "object",
+              "description" : "SQS resources to create.",
+              "x-description-pt-BR" : "Recursos SQS a criar.",
+              "additionalProperties" : false,
+              "properties" : {
+                "queues" : {
+                  "type" : "array",
+                  "description" : "Queues to create.",
+                  "x-description-pt-BR" : "Filas a criar.",
+                  "items" : {
+                    "type" : "object",
+                    "required" : [ "name" ],
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "name" : {
+                        "type" : "string",
+                        "description" : "Queue name; FIFO queues end in .fifo.",
+                        "x-description-pt-BR" : "Nome da fila; filas FIFO terminam em .fifo.",
+                        "pattern" : "^[A-Za-z0-9_-]{1,75}(\\.fifo)?$"
+                      },
+                      "fifo" : {
+                        "type" : "boolean",
+                        "description" : "FIFO queue; must match the .fifo suffix of the name.",
+                        "x-description-pt-BR" : "Fila FIFO; deve combinar com o sufixo .fifo do nome."
+                      }
+                    },
+                    "allOf" : [ {
+                      "if" : {
+                        "required" : [ "fifo" ],
+                        "properties" : {
+                          "fifo" : {
+                            "const" : true
+                          }
+                        }
+                      },
+                      "then" : {
+                        "properties" : {
+                          "name" : {
+                            "pattern" : "\\.fifo$"
+                          }
+                        }
+                      }
+                    }, {
+                      "if" : {
+                        "required" : [ "name" ],
+                        "properties" : {
+                          "name" : {
+                            "pattern" : "\\.fifo$"
+                          }
+                        }
+                      },
+                      "then" : {
+                        "properties" : {
+                          "fifo" : {
+                            "const" : true
+                          }
+                        }
+                      }
+                    } ]
+                  }
+                }
+              }
+            },
+            "sns" : {
+              "type" : "object",
+              "description" : "SNS resources to create.",
+              "x-description-pt-BR" : "Recursos SNS a criar.",
+              "additionalProperties" : false,
+              "properties" : {
+                "topics" : {
+                  "type" : "array",
+                  "description" : "Topics to create, each with its queue subscriptions.",
+                  "x-description-pt-BR" : "Tópicos a criar, cada um com suas assinaturas de filas.",
+                  "items" : {
+                    "type" : "object",
+                    "required" : [ "name" ],
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "name" : {
+                        "type" : "string",
+                        "description" : "Topic name; FIFO topics end in .fifo.",
+                        "x-description-pt-BR" : "Nome do tópico; tópicos FIFO terminam em .fifo.",
+                        "pattern" : "^[A-Za-z0-9_-]{1,251}(\\.fifo)?$"
+                      },
+                      "subscriptions" : {
+                        "type" : "array",
+                        "description" : "Queues that receive what the topic publishes.",
+                        "x-description-pt-BR" : "Filas que recebem o que o tópico publica.",
+                        "items" : {
+                          "type" : "object",
+                          "required" : [ "queue" ],
+                          "additionalProperties" : false,
+                          "properties" : {
+                            "queue" : {
+                              "type" : "string",
+                              "description" : "Name of a queue declared under sqs.queues.",
+                              "x-description-pt-BR" : "Nome de uma fila declarada em sqs.queues."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "dynamodb" : {
+              "type" : "object",
+              "description" : "DynamoDB resources to create.",
+              "x-description-pt-BR" : "Recursos DynamoDB a criar.",
+              "additionalProperties" : false,
+              "properties" : {
+                "tables" : {
+                  "type" : "array",
+                  "description" : "Tables to create, with on-demand capacity.",
+                  "x-description-pt-BR" : "Tabelas a criar, com capacidade sob demanda.",
+                  "items" : {
+                    "type" : "object",
+                    "required" : [ "name", "partitionKey" ],
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "name" : {
+                        "type" : "string",
+                        "description" : "Table name: 3 to 255 letters, digits, underscores, dots, and hyphens.",
+                        "x-description-pt-BR" : "Nome da tabela: 3 a 255 letras, dígitos, sublinhados, pontos e hífens.",
+                        "pattern" : "^[A-Za-z0-9_.-]{3,255}$"
+                      },
+                      "partitionKey" : {
+                        "type" : "object",
+                        "description" : "Partition key.",
+                        "x-description-pt-BR" : "Chave de partição.",
+                        "required" : [ "name", "type" ],
+                        "additionalProperties" : false,
+                        "properties" : {
+                          "name" : {
+                            "type" : "string",
+                            "description" : "Attribute name.",
+                            "x-description-pt-BR" : "Nome do atributo.",
+                            "minLength" : 1
+                          },
+                          "type" : {
+                            "enum" : [ "S", "N", "B" ],
+                            "description" : "Attribute type: S (string), N (number), or B (binary).",
+                            "x-description-pt-BR" : "Tipo do atributo: S (texto), N (número) ou B (binário)."
+                          }
+                        }
+                      },
+                      "sortKey" : {
+                        "type" : "object",
+                        "description" : "Sort key, if the table has one.",
+                        "x-description-pt-BR" : "Chave de ordenação, se a tabela tiver uma.",
+                        "required" : [ "name", "type" ],
+                        "additionalProperties" : false,
+                        "properties" : {
+                          "name" : {
+                            "type" : "string",
+                            "description" : "Attribute name.",
+                            "x-description-pt-BR" : "Nome do atributo.",
+                            "minLength" : 1
+                          },
+                          "type" : {
+                            "enum" : [ "S", "N", "B" ],
+                            "description" : "Attribute type: S (string), N (number), or B (binary).",
+                            "x-description-pt-BR" : "Tipo do atributo: S (texto), N (número) ou B (binário)."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "image" : {
+              "type" : "string",
+              "description" : "Container image to use instead of the tested default.",
+              "x-description-pt-BR" : "Imagem de contêiner a usar no lugar da padrão testada."
+            },
+            "port" : {
+              "type" : "integer",
+              "description" : "Host port for the service's main endpoint.",
+              "x-description-pt-BR" : "Porta no host para o endpoint principal do serviço.",
+              "minimum" : 1024,
+              "maximum" : 65535
+            }
+          }
+        }
+      },
       "description" : "Services to run. A service is on when its key is present.",
       "x-description-pt-BR" : "Serviços a executar. Um serviço fica ligado quando sua chave está presente."
     },

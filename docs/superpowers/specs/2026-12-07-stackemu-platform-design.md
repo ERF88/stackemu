@@ -437,7 +437,7 @@ Os mockups estão em `.superpowers/brainstorm/` (fora do git) e serão recriados
 | Linguagem backend | Java 25 (LTS) |
 | Framework | Quarkus 3 (REST, SSE, SmallRye OpenAPI, Health) |
 | Docker | `docker-java` + transporte httpclient5 |
-| AWS | AWS SDK v2 (via extensões quarkus-amazon-*) |
+| AWS | AWS SDK v2 com `url-connection-client`, clientes criados em runtime (ADR 0008) |
 | Kafka | `kafka-clients` (AdminClient, Consumer, Producer) |
 | RabbitMQ | `amqp-client` + API HTTP de management |
 | WireMock | API admin HTTP do WireMock |

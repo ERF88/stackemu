@@ -17,6 +17,7 @@
   <modules>
     <module>core</module>
     <module>runtime-docker</module>
+    <module>services/aws</module>
     <module>app</module>
   </modules>
   <properties>
@@ -32,6 +33,9 @@
     <skipUi>${skipTests}</skipUi>
     <assertj.version>3.27.6</assertj.version>
     <json-schema-validator.version>1.5.8</json-schema-validator.version>
+    <awssdk.version>2.60.1</awssdk.version>
+    <testcontainers.version>2.0.5</testcontainers.version>
+    <jandex-plugin.version>3.6.1</jandex-plugin.version>
   </properties>
   <dependencyManagement>
     <dependencies>
@@ -39,6 +43,20 @@
         <groupId>io.quarkus.platform</groupId>
         <artifactId>quarkus-bom</artifactId>
         <version>${quarkus.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${awssdk.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.testcontainers</groupId>
+        <artifactId>testcontainers-bom</artifactId>
+        <version>${testcontainers.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -56,6 +74,11 @@
       <dependency>
         <groupId>io.github.erf88.stackemu</groupId>
         <artifactId>stackemu-runtime-docker</artifactId>
+        <version>${revision}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.erf88.stackemu</groupId>
+        <artifactId>stackemu-service-aws</artifactId>
         <version>${revision}</version>
       </dependency>
       <dependency>
@@ -120,6 +143,11 @@
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>flatten-maven-plugin</artifactId>
           <version>1.7.0</version>
+        </plugin>
+        <plugin>
+          <groupId>io.smallrye</groupId>
+          <artifactId>jandex-maven-plugin</artifactId>
+          <version>${jandex-plugin.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>

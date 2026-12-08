@@ -61,18 +61,12 @@ class ArchitectureTest {
         .should()
         .dependOnClassesThat()
         .resideInAPackage("..stackemu.services..")
-        .allowEmptyShould(true)
         .check(CLASSES);
   }
 
   @Test
   void serviceModulesDoNotDependOnEachOther() {
-    slices()
-        .matching("..stackemu.services.(*)..")
-        .should()
-        .notDependOnEachOther()
-        .allowEmptyShould(true)
-        .check(CLASSES);
+    slices().matching("..stackemu.services.(*)..").should().notDependOnEachOther().check(CLASSES);
   }
 
   @Test
@@ -83,7 +77,6 @@ class ArchitectureTest {
         .should()
         .dependOnClassesThat()
         .resideInAnyPackage("..stackemu.app..", "..stackemu.runtime..")
-        .allowEmptyShould(true)
         .check(CLASSES);
   }
 
@@ -95,7 +88,6 @@ class ArchitectureTest {
         .should()
         .onlyDependOnClassesThat()
         .resideInAnyPackage("java..", "..services.*.domain..")
-        .allowEmptyShould(true)
         .check(CLASSES);
   }
 
@@ -107,7 +99,6 @@ class ArchitectureTest {
         .should()
         .dependOnClassesThat()
         .resideInAnyPackage("..adapter..", "jakarta.ws.rs..", "io.quarkus..")
-        .allowEmptyShould(true)
         .check(CLASSES);
   }
 }

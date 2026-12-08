@@ -18,6 +18,10 @@
       <artifactId>stackemu-runtime-docker</artifactId>
     </dependency>
     <dependency>
+      <groupId>io.github.erf88.stackemu</groupId>
+      <artifactId>stackemu-service-aws</artifactId>
+    </dependency>
+    <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-arc</artifactId>
     </dependency>

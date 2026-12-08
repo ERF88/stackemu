@@ -23,6 +23,17 @@ porta do host). Campos marcados com `*` são obrigatórios.
 | `version` * | `1` |  | Versão do formato de configuração. Sempre 1. |
 | `project` * | string |  | Nome do projeto: letras minúsculas, dígitos e hífens. Dá nome a contêineres, redes e volumes. |
 | `services` | object |  | Serviços a executar. Um serviço fica ligado quando sua chave está presente. |
+| `services.aws` | object |  | AWS no MiniStack: S3, SQS, SNS e DynamoDB, com os recursos a criar na partida. |
+| `services.aws.s3` | object |  | Recursos S3 a criar. |
+| `services.aws.s3.buckets` | array |  | Nomes de buckets: 3 a 63 letras minúsculas, dígitos, pontos e hífens. |
+| `services.aws.sqs` | object |  | Recursos SQS a criar. |
+| `services.aws.sqs.queues` | array |  | Filas a criar. |
+| `services.aws.sns` | object |  | Recursos SNS a criar. |
+| `services.aws.sns.topics` | array |  | Tópicos a criar, cada um com suas assinaturas de filas. |
+| `services.aws.dynamodb` | object |  | Recursos DynamoDB a criar. |
+| `services.aws.dynamodb.tables` | array |  | Tabelas a criar, com capacidade sob demanda. |
+| `services.aws.image` | string |  | Imagem de contêiner a usar no lugar da padrão testada. |
+| `services.aws.port` | integer |  | Porta no host para o endpoint principal do serviço. |
 | `persistence` | boolean | `true` | Mantém os dados dos serviços em volumes Docker entre execuções. |
 <!-- generated:end -->
 

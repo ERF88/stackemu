@@ -24,6 +24,17 @@
           }
         }
       },
+      "Bucket" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        }
+      },
       "ConfigErrorView" : {
         "type" : "object",
         "required" : [ "path", "message" ],
@@ -89,6 +100,11 @@
             "type" : "string"
           }
         }
+      },
+      "Instant" : {
+        "type" : "string",
+        "format" : "date-time",
+        "examples" : [ "2022-03-10T16:15:50Z" ]
       },
       "MediaType" : {
         "type" : "object",
@@ -269,6 +285,27 @@
         },
         "summary" : "Reload",
         "tags" : [ "Platform Resource" ]
+      }
+    },
+    "/api/v1/services/aws/s3/buckets" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Bucket"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Buckets",
+        "tags" : [ "S 3 Resource" ]
       }
     }
   },
