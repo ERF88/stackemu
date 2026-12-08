@@ -56,7 +56,7 @@ Then press **Reload configuration** in the console. StackEmu starts what you dec
 each service is healthy, creates the resources, and lists the connection details. Every field is
 described in the [configuration reference](configuration.md).
 
-> In M0 no service module ships yet, so `services:` must be empty; the first services arrive in M1.
+The AWS service is described in [AWS](services/aws.md).
 
 ## 3. Connect your application
 

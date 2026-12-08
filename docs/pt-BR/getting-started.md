@@ -56,8 +56,7 @@ Depois clique em **Recarregar configuração** no console. O StackEmu sobe o que
 espera cada serviço ficar saudável, cria os recursos e lista os dados de conexão. Cada campo está
 descrito na [referência de configuração](configuration.md).
 
-> No M0 ainda não há módulos de serviço, então `services:` precisa ficar vazio; os primeiros
-> serviços chegam no M1.
+O serviço AWS está descrito em [AWS](services/aws.md).
 
 ## 3. Conecte sua aplicação
 

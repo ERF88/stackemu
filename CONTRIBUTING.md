@@ -87,7 +87,8 @@ A service is one Maven module and one UI folder; the core never names it.
 3. Add the UI under `ui/src/services/<id>/` and its mark in `ui/src/brand/services.ts`.
 4. Regenerate the schema, the OpenAPI document and the configuration reference.
 
-M1 (AWS) will add a worked example here.
+`services/aws` is a complete worked example: module, provisioner, REST adapter, and UI under
+`ui/src/services/aws/`.
 
 ## Pull requests
 

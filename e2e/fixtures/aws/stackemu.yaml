@@ -1,0 +1,10 @@
+version: 1
+project: shop
+services:
+  aws:
+    s3: { buckets: [uploads] }
+    sqs: { queues: [{ name: orders.fifo, fifo: true }, { name: events }] }
+    sns: { topics: [{ name: notifications, subscriptions: [{ queue: events }] }] }
+    dynamodb:
+      tables:
+        - { name: customers, partitionKey: { name: id, type: S }, sortKey: { name: createdAt, type: N } }

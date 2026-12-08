@@ -87,7 +87,8 @@ Um serviço é um módulo Maven e uma pasta na UI; o núcleo nunca o conhece pel
 3. Adicione a UI em `ui/src/services/<id>/` e a marca em `ui/src/brand/services.ts`.
 4. Gere de novo o schema, o documento OpenAPI e a referência de configuração.
 
-O M1 (AWS) vai acrescentar aqui um exemplo completo.
+`services/aws` é um exemplo completo: módulo, provisionador, adaptador REST e a UI em
+`ui/src/services/aws/`.
 
 ## Pull requests
 
