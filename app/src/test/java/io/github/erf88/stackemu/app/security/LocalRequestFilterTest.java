@@ -63,6 +63,31 @@ class LocalRequestFilterTest {
   }
 
   @Test
+  void sameOriginPutWithoutJsonPassesTheFilter() {
+    given()
+        .header("Host", "localhost:7070")
+        .header("Origin", "http://localhost:7070")
+        .contentType("text/plain")
+        .body("x")
+        .queryParam("key", "a.txt")
+        .put("/api/v1/services/aws/s3/buckets/b/objects")
+        .then()
+        .statusCode(409)
+        .body("type", equalTo("urn:stackemu:problem:service-not-ready"));
+  }
+
+  @Test
+  void crossOriginDeleteIsForbidden() {
+    given()
+        .header("Host", "localhost:7070")
+        .header("Origin", "http://evil.example")
+        .delete("/api/v1/services/aws/s3/buckets/b")
+        .then()
+        .statusCode(403)
+        .body("type", equalTo("urn:stackemu:problem:forbidden"));
+  }
+
+  @Test
   void mutationFromForeignOriginIsForbidden() {
     given()
         .header("Host", "localhost:7070")

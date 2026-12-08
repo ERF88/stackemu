@@ -272,7 +272,7 @@ Dentro de cada módulo, camadas hexagonais: `domain` (sem dependências de frame
 
 - O console escuta em `0.0.0.0` dentro do contêiner, mas o comando documentado publica só em `127.0.0.1`.
 - **Proteção contra DNS rebinding:** a API recusa requisições cujo `Host` não seja `localhost`, `127.0.0.1` ou `[::1]` (configurável).
-- **CSRF:** mutações exigem JSON (`Content-Type: application/json`) e um `Origin` igual ao do console.
+- **CSRF:** toda mutação (POST, PUT, PATCH, DELETE) com `Origin` exige um `Origin` igual ao do console; um `Origin` de outro site ou `null` é recusado. POST e PATCH também exigem JSON (`Content-Type: application/json`); PUT e DELETE não, para que o upload de objetos envie bytes crus. O motivo: o servidor não responde CORS, um formulário HTML só envia GET e POST, e PUT e DELETE vindos de outra origem pedem um preflight que nunca é concedido.
 - `SECURITY.md` explica o que significa montar o socket do Docker e como reportar vulnerabilidades.
 
 ### 6.7 Serviços externos (conectar em vez de subir)
