@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { awsKeys } from "../api";
 import { BucketPage } from "./BucketPage";
-import { details, listing, seededClient, WithClient } from "./stories-support";
+import { details, failed, listing, pending, seededClient, WithClient } from "./stories-support";
 
 const modified = "2026-12-03T10:00:00Z";
 const object = (key: string, size: number) => ({ key, size, lastModified: modified, etag: '"e"' });
@@ -57,3 +58,14 @@ export const WithObjectOpen: Story = {
     );
   }),
 };
+
+const withState =
+  (state: (client: Parameters<ReturnType<typeof listing>>[0]) => void): Story["decorators"] =>
+  (Story) => (
+    <WithClient client={seededClient(state)}>
+      <Story />
+    </WithClient>
+  );
+
+export const Loading: Story = { decorators: withState(pending(awsKeys.objects("uploads", ""))) };
+export const Failed: Story = { decorators: withState(failed(awsKeys.objects("uploads", ""))) };

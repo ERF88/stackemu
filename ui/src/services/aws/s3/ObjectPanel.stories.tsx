@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { awsKeys } from "../api";
 import { ObjectPanel } from "./ObjectPanel";
-import { details, seededClient, WithClient } from "./stories-support";
+import { details, failed, pending, seededClient, WithClient } from "./stories-support";
 
 const meta = {
   component: ObjectPanel,
@@ -24,21 +24,17 @@ const seeded =
   );
 
 export const Json: Story = { decorators: seeded("data.json", 17, "application/json", '{"a":1,"b":[1,2]}') };
-export const Image: Story = {
-  args: { objectKey: "pic.png" },
-  decorators: seeded("pic.png", 4096, "image/png"),
-};
 export const NoPreview: Story = {
   args: { objectKey: "archive.zip" },
   decorators: seeded("archive.zip", 10240, "application/zip"),
 };
-export const Loading: Story = {
-  args: { objectKey: "slow.bin" },
-  decorators: [
-    (Story) => (
-      <WithClient client={seededClient(() => {})}>
-        <Story />
-      </WithClient>
-    ),
-  ],
-};
+const inState = (state: Parameters<typeof seededClient>[0]): Story["decorators"] => [
+  (Story) => (
+    <WithClient client={seededClient(state)}>
+      <Story />
+    </WithClient>
+  ),
+];
+
+export const Loading: Story = { decorators: inState(pending(awsKeys.object("uploads", "data.json"))) };
+export const Failed: Story = { decorators: inState(failed(awsKeys.object("uploads", "data.json"))) };
