@@ -1,10 +1,47 @@
 {
   "app": { "name": "StackEmu", "loading": "Loading…" },
+  "nav": {
+    "overview": "Overview",
+    "skipToContent": "Skip to content",
+    "settings": "Settings",
+    "services": "Services"
+  },
   "settings": {
     "theme": "Theme",
     "themeSystem": "System",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "language": "Language"
+    "language": "Language",
+    "density": "Density",
+    "densityComfortable": "Comfortable",
+    "densityCompact": "Compact"
+  },
+  "status": {
+    "starting": "Starting",
+    "ready": "Ready",
+    "degraded": "Degraded",
+    "failed": "Failed",
+    "stopped": "Stopped"
+  },
+  "service": { "image": "Image" },
+  "connection": {
+    "title": "Connection",
+    "copyValue": "Copy {{label}}",
+    "copyAs": "Copy as {{format}}",
+    "copied": "Copied",
+    "copyFailed": "Could not copy; select the text and copy it"
+  },
+  "code": { "copy": "Copy" },
+  "activity": {
+    "title": "Activity",
+    "empty": "Nothing has happened yet.",
+    "levelInfo": "Information",
+    "levelWarn": "Warning",
+    "levelError": "Error",
+    "configReloaded": "Configuration reloaded",
+    "serviceReady": "{{service}} is ready",
+    "serviceFailed": "{{service}} failed: {{detail}}",
+    "serviceRemoved": "{{service}} was removed",
+    "provisioningFailed": "{{service}} is running, but provisioning failed: {{detail}}"
   }
 }

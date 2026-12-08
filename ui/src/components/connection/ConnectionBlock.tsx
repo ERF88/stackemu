@@ -1,0 +1,56 @@
+import { Copy } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import type { ConnectionInfo } from "@/api/types";
+import { Button } from "@/components/ui/button";
+import { useCopy } from "@/lib/use-copy";
+import { type ConnectionFormat, formatConnections } from "./format-connections";
+
+const FORMATS: { format: ConnectionFormat; label: string }[] = [
+  { format: "env", label: ".env" },
+  { format: "properties", label: "application.properties" },
+  { format: "yaml", label: "application.yml" },
+];
+
+/** What an application needs to connect, one value per row, each copyable, and the whole set in three formats. */
+export function ConnectionBlock({ connections }: { connections: ConnectionInfo[] }) {
+  const { t } = useTranslation();
+  const { copy, message } = useCopy();
+
+  return (
+    <section aria-label={t("connection.title")} className="flex flex-col gap-2">
+      <dl className="divide-y divide-border rounded-md border border-border">
+        {connections.map((item) => (
+          <div key={item.key} className="flex min-h-(--row-height) items-center gap-3 px-3">
+            <dt className="w-40 shrink-0 text-text-muted">{item.label}</dt>
+            <dd className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="min-w-0 flex-1 truncate font-mono text-xs">{item.value}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("connection.copyValue", { label: item.label })}
+                onClick={() => copy(item.value)}
+              >
+                <Copy aria-hidden />
+              </Button>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex flex-wrap items-center gap-2">
+        {FORMATS.map(({ format, label }) => (
+          <Button
+            key={format}
+            variant="outline"
+            size="sm"
+            onClick={() => copy(formatConnections(connections, format))}
+          >
+            {t("connection.copyAs", { format: label })}
+          </Button>
+        ))}
+        <p role="status" aria-live="polite" className="text-text-muted text-xs">
+          {message}
+        </p>
+      </div>
+    </section>
+  );
+}

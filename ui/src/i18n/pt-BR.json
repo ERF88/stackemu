@@ -1,10 +1,47 @@
 {
   "app": { "name": "StackEmu", "loading": "Carregando…" },
+  "nav": {
+    "overview": "Visão geral",
+    "skipToContent": "Pular para o conteúdo",
+    "settings": "Configurações",
+    "services": "Serviços"
+  },
   "settings": {
     "theme": "Tema",
     "themeSystem": "Sistema",
     "themeLight": "Claro",
     "themeDark": "Escuro",
-    "language": "Idioma"
+    "language": "Idioma",
+    "density": "Densidade",
+    "densityComfortable": "Confortável",
+    "densityCompact": "Compacta"
+  },
+  "status": {
+    "starting": "Iniciando",
+    "ready": "Pronto",
+    "degraded": "Degradado",
+    "failed": "Falhou",
+    "stopped": "Parado"
+  },
+  "service": { "image": "Imagem" },
+  "connection": {
+    "title": "Conexão",
+    "copyValue": "Copiar {{label}}",
+    "copyAs": "Copiar como {{format}}",
+    "copied": "Copiado",
+    "copyFailed": "Não foi possível copiar; selecione o texto e copie"
+  },
+  "code": { "copy": "Copiar" },
+  "activity": {
+    "title": "Atividade",
+    "empty": "Nada aconteceu ainda.",
+    "levelInfo": "Informação",
+    "levelWarn": "Aviso",
+    "levelError": "Erro",
+    "configReloaded": "Configuração recarregada",
+    "serviceReady": "{{service}} está pronto",
+    "serviceFailed": "{{service}} falhou: {{detail}}",
+    "serviceRemoved": "{{service}} foi removido",
+    "provisioningFailed": "{{service}} está rodando, mas o provisionamento falhou: {{detail}}"
   }
 }
