@@ -1,0 +1,101 @@
+package io.github.erf88.stackemu.core.orchestration;
+
+import static io.github.erf88.stackemu.core.orchestration.Configs.project;
+import static io.github.erf88.stackemu.core.orchestration.Configs.service;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.github.erf88.stackemu.core.module.ModuleRegistry;
+import io.github.erf88.stackemu.core.testing.FakeModule;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class DesiredStateFactoryTest {
+  private static DesiredStateFactory factory(String version, FakeModule... modules) {
+    return new DesiredStateFactory(new ModuleRegistry(List.of(modules)), "127.0.0.1", version);
+  }
+
+  @Test
+  void namesFollowTheProject() {
+    var state =
+        factory("1.0.0", new FakeModule("fake", 80, 18080))
+            .from(project("shop", true, service("fake")));
+
+    var request = state.services().getFirst().request();
+    assertThat(state.network()).isEqualTo("stackemu-shop");
+    assertThat(request.name()).isEqualTo("stackemu-shop-fake");
+    assertThat(request.network()).isEqualTo("stackemu-shop");
+    assertThat(request.alias()).isEqualTo("fake");
+    assertThat(request.labels())
+        .containsEntry(Labels.PROJECT, "shop")
+        .containsEntry(Labels.SERVICE, "fake")
+        .containsEntry(Labels.VERSION, "1.0.0")
+        .containsKey(Labels.SPEC_HASH);
+  }
+
+  @Test
+  void portOverrideMovesThePrimaryPort() {
+    var state =
+        factory("1.0.0", new FakeModule("fake", 80, 18080))
+            .from(project("shop", true, service("fake", 19000)));
+
+    var port = state.services().getFirst().request().ports().getFirst();
+    assertThat(port.hostPort()).isEqualTo(19000);
+    assertThat(port.hostIp()).isEqualTo("127.0.0.1");
+    assertThat(port.containerPort()).isEqualTo(80);
+  }
+
+  @Test
+  void duplicateHostPortsConflict() {
+    var factory =
+        factory("1.0.0", new FakeModule("alpha", 80, 18080), new FakeModule("beta", 80, 18080));
+
+    assertThatThrownBy(() -> factory.from(project("shop", true, service("alpha"), service("beta"))))
+        .isInstanceOfSatisfying(
+            PortConflictException.class,
+            e -> {
+              assertThat(e.port()).isEqualTo(18080);
+              assertThat(e.serviceIds()).containsExactlyInAnyOrder("alpha", "beta");
+            })
+        .hasMessageContaining("18080");
+  }
+
+  @Test
+  void volumeOnlyWithPersistenceAndDataPath() {
+    var factory = factory("1.0.0", FakeModule.withData("fake", 80, 18080));
+
+    assertThat(factory.from(project("shop", true, service("fake"))).services().getFirst())
+        .satisfies(
+            s ->
+                assertThat(s.request().volume())
+                    .hasValue(new VolumeMount("stackemu-shop-fake", "/data")));
+    assertThat(
+            factory.from(project("shop", false, service("fake"))).services().getFirst().request())
+        .satisfies(r -> assertThat(r.volume()).isEmpty());
+  }
+
+  @Test
+  void hashIgnoresLabels() {
+    var config = project("shop", true, service("fake"));
+    var first = factory("1.0.0", new FakeModule("fake", 80, 18080)).from(config);
+    var second = factory("2.0.0", new FakeModule("fake", 80, 18080)).from(config);
+
+    assertThat(first.services().getFirst().specHash())
+        .hasSize(12)
+        .isEqualTo(second.services().getFirst().specHash());
+  }
+
+  @Test
+  void hashChangesWithThePort() {
+    var factory = factory("1.0.0", new FakeModule("fake", 80, 18080));
+
+    assertThat(
+            factory.from(project("shop", true, service("fake"))).services().getFirst().specHash())
+        .isNotEqualTo(
+            factory
+                .from(project("shop", true, service("fake", 19000)))
+                .services()
+                .getFirst()
+                .specHash());
+  }
+}
