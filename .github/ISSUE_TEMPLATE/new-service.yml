@@ -1,0 +1,31 @@
+name: New service
+description: Propose a service StackEmu should run
+labels: [new-service]
+body:
+  - type: input
+    id: service
+    attributes:
+      label: Service
+      placeholder: Redis
+    validations:
+      required: true
+  - type: input
+    id: image
+    attributes:
+      label: Official image
+      placeholder: redis:8
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What developers need from it
+      description: Resources to declare in stackemu.yaml, and what the console should let them see or do.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to implement it (see "Adding a service" in CONTRIBUTING.md)

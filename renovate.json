@@ -1,0 +1,9 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "docker:pinDigests", "helpers:pinGitHubActionDigests"],
+  "packageRules": [
+    { "groupName": "Quarkus", "matchPackageNames": ["io.quarkus**", "io.quarkiverse**"] },
+    { "groupName": "React and TanStack", "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom", "@tanstack/**"] },
+    { "groupName": "Storybook", "matchPackageNames": ["storybook", "@storybook/**"] }
+  ]
+}
