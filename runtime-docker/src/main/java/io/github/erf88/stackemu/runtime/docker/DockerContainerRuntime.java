@@ -152,7 +152,7 @@ public final class DockerContainerRuntime implements ContainerRuntime {
     var layers = new HashMap<String, long[]>();
     try {
       client
-          .pullImageCmd(image)
+          .pullImageCmd(DockerMessages.pullReference(image))
           .exec(
               new ResultCallback.Adapter<PullResponseItem>() {
                 @Override
@@ -218,8 +218,7 @@ public final class DockerContainerRuntime implements ContainerRuntime {
     } catch (DockerException e) {
       remove(id);
       var message = String.valueOf(e.getMessage());
-      if (message.contains("port is already allocated")
-          || message.contains("address already in use"))
+      if (DockerMessages.isPortInUse(message))
         throw new PortInUseException(busyPort(request, message));
       throw e;
     }

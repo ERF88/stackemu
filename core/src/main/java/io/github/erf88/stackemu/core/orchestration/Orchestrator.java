@@ -118,30 +118,61 @@ public final class Orchestrator {
       return;
     }
     current = desired;
-    runtime.ensureNetwork(desired.network(), Map.of(Labels.PROJECT, desired.project()));
-    runtime.attachSelf(desired.network());
+    List<Action> actions;
+    try {
+      runtime.ensureNetwork(desired.network(), Map.of(Labels.PROJECT, desired.project()));
+      runtime.attachSelf(desired.network());
+      actions = Reconciler.plan(desired, runtime.listManaged(desired.project()));
+    } catch (RuntimeException e) {
+      for (var service : desired.services())
+        fail(service.serviceId(), FailureCause.RUNTIME_ERROR, detail(e), service.request().image());
+      return;
+    }
     var checks = new ArrayList<CompletableFuture<Void>>();
     try (var health = Executors.newVirtualThreadPerTaskExecutor()) {
-      for (var action : Reconciler.plan(desired, runtime.listManaged(desired.project()))) {
-        switch (action) {
-          case Action.Remove(var container) -> remove(container);
-          case Action.Adopt(var container, var service) -> {
-            containerIds.put(service.serviceId(), container.id());
-            checks.add(CompletableFuture.runAsync(() -> becomeReady(service), health));
-          }
-          case Action.Replace(var old, var service) -> {
-            remove(old);
-            if (start(service))
+      for (var action : actions) {
+        try {
+          switch (action) {
+            case Action.Remove(var container) -> remove(container);
+            case Action.Adopt(var container, var service) -> {
+              containerIds.put(service.serviceId(), container.id());
               checks.add(CompletableFuture.runAsync(() -> becomeReady(service), health));
+            }
+            case Action.Replace(var old, var service) -> {
+              remove(old);
+              if (start(service))
+                checks.add(CompletableFuture.runAsync(() -> becomeReady(service), health));
+            }
+            case Action.Create(var service) -> {
+              if (start(service))
+                checks.add(CompletableFuture.runAsync(() -> becomeReady(service), health));
+            }
           }
-          case Action.Create(var service) -> {
-            if (start(service))
-              checks.add(CompletableFuture.runAsync(() -> becomeReady(service), health));
+        } catch (RuntimeException e) {
+          // One service's unexpected Docker error must not stop the others.
+          switch (action) {
+            case Action.Remove(var container) ->
+                activity(
+                    Activity.Level.ERROR,
+                    "activity.serviceFailed",
+                    Map.of("service", container.serviceId(), "detail", detail(e)));
+            case Action.Create(var s) -> failUnexpectedly(s, e);
+            case Action.Replace(var old, var s) -> failUnexpectedly(s, e);
+            case Action.Adopt(var container, var s) -> failUnexpectedly(s, e);
           }
         }
       }
       CompletableFuture.allOf(checks.toArray(CompletableFuture[]::new)).join();
     }
+  }
+
+  private void failUnexpectedly(DesiredService service, RuntimeException e) {
+    fail(service.serviceId(), FailureCause.RUNTIME_ERROR, detail(e), service.request().image());
+  }
+
+  private static String detail(RuntimeException e) {
+    var message = e.getMessage();
+    return message == null || message.isBlank() ? e.getClass().getSimpleName() : message;
   }
 
   private void remove(ManagedContainer container) {
@@ -194,6 +225,14 @@ public final class Orchestrator {
   }
 
   private void becomeReady(DesiredService service) {
+    try {
+      waitAndProvision(service);
+    } catch (RuntimeException e) {
+      failUnexpectedly(service, e);
+    }
+  }
+
+  private void waitAndProvision(DesiredService service) {
     var id = service.serviceId();
     var image = service.request().image();
     var connection = connection(service);

@@ -160,6 +160,39 @@ class OrchestratorTest {
   }
 
   @Test
+  void unexpectedDockerErrorFailsOnlyThatService() throws Exception {
+    runtime.failingCreate(
+        "stackemu-shop-alpha", new IllegalStateException("Conflict. The container name is in use"));
+    var orchestrator = orchestrator(false, alpha, beta);
+
+    await(orchestrator, project("shop", true, service("alpha"), service("beta")));
+
+    assertThat(state(orchestrator, "alpha").failure())
+        .hasValueSatisfying(
+            f -> {
+              assertThat(f.cause()).isEqualTo(FailureCause.RUNTIME_ERROR);
+              assertThat(f.detail()).contains("container name is in use");
+            });
+    assertThat(state(orchestrator, "beta").status()).isEqualTo(ServiceStatus.READY);
+  }
+
+  @Test
+  void networkErrorFailsEveryDeclaredService() throws Exception {
+    runtime.failingNetwork(new IllegalStateException("network create refused"));
+    var orchestrator = orchestrator(false, alpha, beta);
+
+    await(orchestrator, project("shop", true, service("alpha"), service("beta")));
+
+    for (var id : List.of("alpha", "beta"))
+      assertThat(state(orchestrator, id).failure())
+          .hasValueSatisfying(
+              f -> {
+                assertThat(f.cause()).isEqualTo(FailureCause.RUNTIME_ERROR);
+                assertThat(f.detail()).contains("network create refused");
+              });
+  }
+
+  @Test
   void portConflictFailsBeforeTouchingDocker() throws Exception {
     var twin = new FakeModule("twin", 80, 18080);
     var orchestrator = orchestrator(false, alpha, twin);

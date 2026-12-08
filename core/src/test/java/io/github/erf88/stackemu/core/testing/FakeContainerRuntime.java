@@ -27,6 +27,8 @@ public final class FakeContainerRuntime implements ContainerRuntime {
   private final Set<String> unavailableImages = new HashSet<>();
   private final Set<Integer> busyPorts = new HashSet<>();
   private final List<String> calls = new CopyOnWriteArrayList<>();
+  private final Map<String, RuntimeException> createErrors = new LinkedHashMap<>();
+  private volatile RuntimeException networkError;
   private volatile String unavailable;
   private volatile Optional<String> self = Optional.empty();
   private int sequence;
@@ -58,6 +60,17 @@ public final class FakeContainerRuntime implements ContainerRuntime {
 
   public FakeContainerRuntime withBusyPort(int port) {
     busyPorts.add(port);
+    return this;
+  }
+
+  /** Docker fails creating the container with this name, the way an unexpected API error does. */
+  public synchronized FakeContainerRuntime failingCreate(String name, RuntimeException error) {
+    createErrors.put(name, error);
+    return this;
+  }
+
+  public FakeContainerRuntime failingNetwork(RuntimeException error) {
+    networkError = error;
     return this;
   }
 
@@ -114,6 +127,7 @@ public final class FakeContainerRuntime implements ContainerRuntime {
   @Override
   public void ensureNetwork(String network, Map<String, String> labels) {
     calls.add("network " + network);
+    if (networkError != null) throw networkError;
   }
 
   @Override
@@ -138,6 +152,8 @@ public final class FakeContainerRuntime implements ContainerRuntime {
   @Override
   public synchronized String createAndStart(ContainerRequest request) {
     calls.add("create " + request.name());
+    var error = createErrors.get(request.name());
+    if (error != null) throw error;
     for (var port : request.ports())
       if (busyPorts.contains(port.hostPort())) throw new PortInUseException(port.hostPort());
     var id = "c" + ++sequence;

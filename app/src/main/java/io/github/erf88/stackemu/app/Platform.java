@@ -17,10 +17,12 @@ import jakarta.enterprise.event.Observes;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import org.jboss.logging.Logger;
 
 /** The running platform: reads stackemu.yaml, applies it, and describes the result. */
 @ApplicationScoped
 public class Platform {
+  private static final Logger LOG = Logger.getLogger(Platform.class);
   private final StackEmuConfig config;
   private final ConfigLoader loader;
   private final Orchestrator orchestrator;
@@ -69,7 +71,13 @@ public class Platform {
                 Activity.Level.INFO,
                 "activity.configReloaded",
                 Map.of("state", PlatformView.stateOf(result)))));
-    if (result instanceof ConfigResult.Loaded(var project)) orchestrator.apply(project);
+    if (result instanceof ConfigResult.Loaded(var project))
+      orchestrator
+          .apply(project)
+          .whenComplete(
+              (ignored, error) -> {
+                if (error != null) LOG.error("Applying stackemu.yaml failed", error);
+              });
     return view();
   }
 

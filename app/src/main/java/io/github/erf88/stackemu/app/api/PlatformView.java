@@ -56,7 +56,8 @@ public record PlatformView(
                 "PORT_IN_USE",
                 "PORT_CONFLICT",
                 "UNHEALTHY",
-                "PROVISIONING_FAILED"
+                "PROVISIONING_FAILED",
+                "RUNTIME_ERROR"
               })
           String cause,
       @Schema(required = true) String detail) {}

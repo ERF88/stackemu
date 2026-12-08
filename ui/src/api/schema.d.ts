@@ -146,7 +146,7 @@ export interface components {
         };
         FailureView: {
             /** @enum {string} */
-            cause: "DOCKER_UNAVAILABLE" | "IMAGE_UNAVAILABLE" | "PORT_IN_USE" | "PORT_CONFLICT" | "UNHEALTHY" | "PROVISIONING_FAILED";
+            cause: "DOCKER_UNAVAILABLE" | "IMAGE_UNAVAILABLE" | "PORT_IN_USE" | "PORT_CONFLICT" | "UNHEALTHY" | "PROVISIONING_FAILED" | "RUNTIME_ERROR";
             detail: string;
         };
         MediaType: {

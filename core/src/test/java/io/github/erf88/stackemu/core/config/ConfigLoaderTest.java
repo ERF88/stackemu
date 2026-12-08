@@ -80,6 +80,28 @@ class ConfigLoaderTest {
   }
 
   @Test
+  void unclosedQuoteReportsTheLineItOpensOn() throws IOException {
+    var errors = errors(load("version: 1\nproject: \"shop\nservices: {}\n\n"));
+
+    assertThat(errors)
+        .singleElement()
+        .satisfies(e -> assertThat(e.line()).as(e.message()).hasValue(2));
+  }
+
+  @Test
+  void fileThatIsNotUtf8IsInvalidNotACrash() throws IOException {
+    // "# configuração" saved as Windows-1252, as some Windows editors do.
+    Files.write(
+        dir.resolve("stackemu.yaml"),
+        "# configuração\nversion: 1\nproject: shop\n"
+            .getBytes(java.nio.charset.Charset.forName("windows-1252")));
+
+    assertThat(errors(loader.load(dir)))
+        .singleElement()
+        .satisfies(e -> assertThat(e.message()).contains("UTF-8"));
+  }
+
+  @Test
   void imageAndPortAreLiftedOutOfTheBody() throws IOException {
     var result =
         load(

@@ -83,7 +83,7 @@
         "properties" : {
           "cause" : {
             "type" : "string",
-            "enum" : [ "DOCKER_UNAVAILABLE", "IMAGE_UNAVAILABLE", "PORT_IN_USE", "PORT_CONFLICT", "UNHEALTHY", "PROVISIONING_FAILED" ]
+            "enum" : [ "DOCKER_UNAVAILABLE", "IMAGE_UNAVAILABLE", "PORT_IN_USE", "PORT_CONFLICT", "UNHEALTHY", "PROVISIONING_FAILED", "RUNTIME_ERROR" ]
           },
           "detail" : {
             "type" : "string"

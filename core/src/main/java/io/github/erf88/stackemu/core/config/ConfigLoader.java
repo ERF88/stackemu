@@ -9,7 +9,7 @@ import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.SpecVersion;
 import com.networknt.schema.ValidationMessage;
 import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -43,8 +43,11 @@ public final class ConfigLoader {
       var line = line(e);
       return invalid(
           "", e.getOriginalMessage(), line > 0 ? OptionalInt.of(line) : OptionalInt.empty());
+    } catch (CharacterCodingException e) {
+      return invalid(
+          "", "stackemu.yaml is not UTF-8: save it with UTF-8 encoding", OptionalInt.empty());
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      return invalid("", "stackemu.yaml cannot be read: " + e, OptionalInt.empty());
     }
     if (document == null || document.isMissingNode() || !document.isObject())
       return invalid("", "stackemu.yaml must be a mapping", OptionalInt.empty());
@@ -58,10 +61,17 @@ public final class ConfigLoader {
     return new ConfigResult.Loaded(config((ObjectNode) document));
   }
 
-  /** SnakeYAML's problem mark is the line the developer has to fix; Jackson reports another. */
+  /**
+   * The line the developer has to fix. SnakeYAML's context mark is where the broken construct
+   * starts (an unclosed quote's opening line), its problem mark where scanning gave up, which for
+   * an unclosed quote is the end of the file; Jackson reports yet another.
+   */
   private static int line(JsonProcessingException e) {
-    if (e.getCause() instanceof MarkedYAMLException marked && marked.getProblemMark() != null)
-      return marked.getProblemMark().getLine() + 1;
+    if (e.getCause() instanceof MarkedYAMLException marked) {
+      var mark =
+          marked.getContextMark() != null ? marked.getContextMark() : marked.getProblemMark();
+      if (mark != null) return mark.getLine() + 1;
+    }
     return e.getLocation() == null ? -1 : e.getLocation().getLineNr();
   }
 
