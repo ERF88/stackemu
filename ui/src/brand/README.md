@@ -20,6 +20,15 @@ a StackEmu-drawn mark in the same grid, with the service's name in plain text.
 | Amazon SNS      | AWS Architecture Icons       | as above                           | as above                                                                                                                     | as above                                                                              | own mark |
 | Amazon DynamoDB | AWS Architecture Icons       | as above                           | as above                                                                                                                     | as above                                                                              | own mark |
 
+## Marks in use
+
+| Service | Mark                                           | Source              | Color     |
+| ------- | ---------------------------------------------- | ------------------- | --------- |
+| AWS     | three stacked rounded bars (`AwsMark.tsx`, M1) | StackEmu (own mark) | `#ea580c` |
+
+The AWS mark is a plain geometric drawing and imitates no AWS logo or product icon. Its label is the
+plain text "AWS".
+
 ## Rules for own marks
 
 - Original shapes, not redrawn or simplified versions of the owners' logos, and no imitation of

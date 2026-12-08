@@ -75,5 +75,18 @@
     "errorLine": "linha {{line}}",
     "noServicesTitle": "Nenhum serviço habilitado",
     "noServicesDescription": "Adicione um serviço em services: no stackemu.yaml e recarregue. Por exemplo:"
+  },
+  "aws": {
+    "filter": "Filtrar recursos",
+    "groups": {
+      "s3": "Buckets S3",
+      "sqs": "Filas SQS",
+      "sns": "Tópicos SNS",
+      "dynamodb": "Tabelas DynamoDB"
+    },
+    "unavailable": "A AWS não está disponível",
+    "backToOverview": "Voltar para a visão geral",
+    "chooseTitle": "Escolha um recurso",
+    "chooseDescription": "Selecione um bucket, fila, tópico ou tabela na lista para vê-lo aqui."
   }
 }

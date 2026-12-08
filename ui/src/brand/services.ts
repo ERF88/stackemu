@@ -1,4 +1,5 @@
 import type { ComponentType, SVGProps } from "react";
+import { AwsMark } from "@/services/aws/AwsMark";
 
 /** How a service is recognized in the UI: its mark, colors, and where the mark comes from. */
 export type ServiceBrand = {
@@ -15,7 +16,16 @@ export type ServiceBrand = {
  * The single registry of service marks. Each service module adds its entry when it ships (M1+);
  * README.md beside this file records the license review behind each one.
  */
-export const serviceBrands: Record<string, ServiceBrand> = {};
+export const serviceBrands: Record<string, ServiceBrand> = {
+  aws: {
+    id: "aws",
+    label: "AWS",
+    color: { light: "#ea580c", dark: "#ea580c" },
+    icon: AwsMark,
+    source: "StackEmu (own mark)",
+    license: "Apache-2.0",
+  },
+};
 
 export function brandFor(id: string): ServiceBrand | undefined {
   return serviceBrands[id];

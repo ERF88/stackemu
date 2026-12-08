@@ -10,33 +10,51 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ServicesAwsRouteImport } from './routes/services.aws'
+import { Route as ServicesAwsIndexRouteImport } from './routes/services.aws.index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServicesAwsRoute = ServicesAwsRouteImport.update({
+  id: '/services/aws',
+  path: '/services/aws',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServicesAwsIndexRoute = ServicesAwsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ServicesAwsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/services/aws': typeof ServicesAwsRouteWithChildren
+  '/services/aws/': typeof ServicesAwsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/services/aws': typeof ServicesAwsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/services/aws': typeof ServicesAwsRouteWithChildren
+  '/services/aws/': typeof ServicesAwsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/services/aws' | '/services/aws/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/services/aws'
+  id: '__root__' | '/' | '/services/aws' | '/services/aws/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ServicesAwsRoute: typeof ServicesAwsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +66,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/services/aws': {
+      id: '/services/aws'
+      path: '/services/aws'
+      fullPath: '/services/aws'
+      preLoaderRoute: typeof ServicesAwsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/services/aws/': {
+      id: '/services/aws/'
+      path: '/'
+      fullPath: '/services/aws/'
+      preLoaderRoute: typeof ServicesAwsIndexRouteImport
+      parentRoute: typeof ServicesAwsRoute
+    }
   }
 }
 
+interface ServicesAwsRouteChildren {
+  ServicesAwsIndexRoute: typeof ServicesAwsIndexRoute
+}
+
+const ServicesAwsRouteChildren: ServicesAwsRouteChildren = {
+  ServicesAwsIndexRoute: ServicesAwsIndexRoute,
+}
+
+const ServicesAwsRouteWithChildren = ServicesAwsRoute._addFileChildren(
+  ServicesAwsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ServicesAwsRoute: ServicesAwsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

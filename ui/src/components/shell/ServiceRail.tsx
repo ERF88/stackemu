@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Settings } from "lucide-react";
-import type { ComponentType } from "react";
+import { House, Settings } from "lucide-react";
+import type { ComponentType, SVGProps } from "react";
 import { useTranslation } from "react-i18next";
 import type { ServiceStatus } from "@/api/types";
+import { brandFor } from "@/brand/services";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,8 +15,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
+import { usePlatform } from "@/features/overview/usePlatform";
 import { type Language, setLanguage } from "@/i18n";
 import { cn, serviceColor } from "@/lib/utils";
+import { serviceManifest } from "@/services/manifest";
 import { type Density, useDensity } from "@/theme/density";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { ThemeChoice } from "@/theme/theme";
@@ -26,7 +29,7 @@ export type RailItem = {
   href: string;
   color?: string;
   status?: ServiceStatus;
-  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
 };
 
 const DOT: Record<ServiceStatus, string> = {
@@ -80,6 +83,28 @@ export function ServiceRail({ items, current }: { items: RailItem[]; current: st
       </div>
     </nav>
   );
+}
+
+/** The rail for the running platform: Overview, then each service that has a console in this build. */
+export function PlatformServiceRail({ path = "/" }: { path?: string }) {
+  const { t } = useTranslation();
+  const platform = usePlatform();
+  const items: RailItem[] = [{ id: "overview", label: t("nav.overview"), href: "/", icon: House }];
+  for (const service of platform.data?.services ?? []) {
+    const manifest = serviceManifest[service.id];
+    const brand = brandFor(service.id);
+    if (manifest && brand)
+      items.push({
+        id: service.id,
+        label: service.displayName,
+        href: manifest.path,
+        color: service.color,
+        status: service.status,
+        icon: brand.icon,
+      });
+  }
+  const current = items.find((item) => item.href !== "/" && path.startsWith(item.href))?.id ?? "overview";
+  return <ServiceRail items={items} current={current} />;
 }
 
 function SettingsMenu() {
