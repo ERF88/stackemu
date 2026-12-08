@@ -45,7 +45,7 @@ it("serviceRemovedDropsTheServiceFromTheCachedPlatformView", () => {
   const before = client.getQueryData<PlatformView>(PLATFORM_KEY)?.services ?? [];
   const removed = before[0]?.id ?? "";
 
-  act(() => FakeEventSource.latest().emit("serviceRemoved", { serviceId: removed }));
+  act(() => FakeEventSource.latest().emit("service-removed", { serviceId: removed }));
 
   const after = client.getQueryData<PlatformView>(PLATFORM_KEY)?.services ?? [];
   expect(after.map((s) => s.id)).not.toContain(removed);

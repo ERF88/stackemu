@@ -35,7 +35,7 @@ export function useEventStream() {
       update(client, (view) => ({ ...view, services: view.services.filter((s) => s.id !== serviceId) }));
     };
     source.addEventListener("activity", onActivity);
-    source.addEventListener("serviceRemoved", onRemoved);
+    source.addEventListener("service-removed", onRemoved);
     return () => source.close();
   }, [client]);
 }

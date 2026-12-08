@@ -13,7 +13,7 @@ import jakarta.ws.rs.sse.Sse;
 import java.util.Map;
 
 /**
- * Live platform events as Server-Sent Events: service-state, serviceRemoved, image-pull, activity.
+ * Live platform events as Server-Sent Events: service-state, service-removed, image-pull, activity.
  */
 @Path("/v1/events")
 public class EventsResource {
@@ -42,7 +42,7 @@ public class EventsResource {
               .data(Map.of("serviceId", service, "image", image, "percent", percent))
               .build();
       case PlatformEvent.ServiceRemoved(var service) ->
-          builder.name("serviceRemoved").data(Map.of("serviceId", service)).build();
+          builder.name("service-removed").data(Map.of("serviceId", service)).build();
       case PlatformEvent.ActivityRecorded(var activity) ->
           builder.name("activity").data(activity).build();
     };
