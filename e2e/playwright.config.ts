@@ -4,7 +4,9 @@ export default defineConfig({
   testDir: "./tests",
   globalSetup: "./global-setup.ts",
   globalTeardown: "./global-teardown.ts",
-  fullyParallel: true,
+  // One worker: every page holds an SSE connection to the container, and parallel browsers
+  // through Docker's port relay (notably WSL) intermittently drop connections. The suite takes ~16 s.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { locale: "en-US", trace: "retain-on-failure" },
