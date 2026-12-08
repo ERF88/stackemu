@@ -36,6 +36,16 @@
     "copied": "Copiado",
     "copyFailed": "Não foi possível copiar; selecione o texto e copie"
   },
+  "common": {
+    "cancel": "Cancelar",
+    "create": "Criar {{name}}",
+    "breadcrumb": "Trilha de navegação",
+    "typeToConfirm": "Digite {{text}} para confirmar"
+  },
+  "payload": {
+    "format": "Formatar",
+    "valid": "JSON válido"
+  },
   "code": {
     "copy": "Copiar"
   },

@@ -11,6 +11,7 @@ export const buttonVariants = cva(
         default: "bg-accent-solid text-accent-foreground hover:bg-accent-solid/90",
         outline: "border border-border bg-surface hover:bg-surface-muted",
         ghost: "hover:bg-surface-muted",
+        danger: "bg-danger text-background hover:bg-danger/90",
       },
       size: { default: "h-8 px-3", sm: "h-7 px-2 text-xs", icon: "size-8" },
     },

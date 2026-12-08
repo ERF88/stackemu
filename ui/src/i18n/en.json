@@ -36,6 +36,16 @@
     "copied": "Copied",
     "copyFailed": "Could not copy; select the text and copy it"
   },
+  "common": {
+    "cancel": "Cancel",
+    "create": "Create {{name}}",
+    "breadcrumb": "Breadcrumb",
+    "typeToConfirm": "Type {{text}} to confirm"
+  },
+  "payload": {
+    "format": "Format",
+    "valid": "Valid JSON"
+  },
   "code": {
     "copy": "Copy"
   },

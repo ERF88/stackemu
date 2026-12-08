@@ -1,0 +1,67 @@
+import { json } from "@codemirror/lang-json";
+import { xml } from "@codemirror/lang-xml";
+import { EditorView } from "@codemirror/view";
+import CodeMirror from "@uiw/react-codemirror";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { formatPayload, type PayloadLanguage } from "./payload-format";
+
+const LANGUAGE = { json: [json()], xml: [xml()], text: [] };
+
+// No syntax colors: the stock palette fails contrast in dark mode. Colors come from the design tokens so both themes follow the page.
+const tokens = EditorView.theme({
+  "&": { backgroundColor: "var(--surface)", color: "var(--text)", fontSize: "var(--text-xs)" },
+  ".cm-content": { fontFamily: "var(--font-mono)", caretColor: "var(--text)" },
+  ".cm-gutters": { backgroundColor: "var(--surface-muted)", color: "var(--text-muted)", border: "none" },
+  "&.cm-focused": { outline: "2px solid var(--accent)" },
+});
+
+/** An editable payload with a Format button and, for JSON, an inline validity message. */
+export function PayloadEditor({
+  value,
+  onChange,
+  language,
+  label,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  language: PayloadLanguage;
+  label: string;
+}) {
+  const { t } = useTranslation();
+  const result = formatPayload(value, language);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="overflow-hidden rounded-md border border-border">
+        <CodeMirror
+          value={value}
+          onChange={onChange}
+          theme="none"
+          minHeight="8rem"
+          maxHeight="24rem"
+          basicSetup={{ foldGutter: false, highlightActiveLine: false, syntaxHighlighting: false }}
+          extensions={[
+            tokens,
+            EditorView.contentAttributes.of({ "aria-label": label }),
+            ...LANGUAGE[language],
+          ]}
+        />
+      </div>
+      <div className="flex items-center gap-3">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!result.ok || result.value === value}
+          onClick={() => result.ok && onChange(result.value)}
+        >
+          {t("payload.format")}
+        </Button>
+        {language === "json" && value.trim() !== "" && (
+          <p role="status" className={result.ok ? "text-success text-xs" : "text-danger text-xs"}>
+            {result.ok ? t("payload.valid") : result.error}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
