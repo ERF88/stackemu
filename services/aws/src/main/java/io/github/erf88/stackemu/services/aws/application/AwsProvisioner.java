@@ -130,13 +130,7 @@ public class AwsProvisioner implements Provisioner {
       var topicArn = topicArn(topic);
       String queueArn;
       try {
-        var url = aws.sqs().getQueueUrl(b -> b.queueName(queue)).queueUrl();
-        queueArn =
-            aws.sqs()
-                .getQueueAttributes(
-                    b -> b.queueUrl(url).attributeNames(QueueAttributeName.QUEUE_ARN))
-                .attributes()
-                .get(QueueAttributeName.QUEUE_ARN);
+        queueArn = SnsOperations.queueArn(aws.sqs(), queue);
       } catch (QueueDoesNotExistException e) {
         throw new IllegalStateException("queue " + queue + " does not exist", e);
       }

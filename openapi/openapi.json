@@ -211,6 +211,24 @@
           }
         }
       },
+      "NewSubscription" : {
+        "type" : "object",
+        "required" : [ "queue" ],
+        "properties" : {
+          "queue" : {
+            "type" : "string"
+          }
+        }
+      },
+      "NewTopic" : {
+        "type" : "object",
+        "required" : [ "name" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
       "ObjectDetails" : {
         "type" : "object",
         "required" : [ "key", "size", "lastModified", "etag", "metadata" ],
@@ -361,6 +379,42 @@
           }
         }
       },
+      "Publication" : {
+        "type" : "object",
+        "required" : [ "message", "structured", "attributes" ],
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "structured" : {
+            "type" : "boolean"
+          },
+          "attributes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/MessageAttribute"
+            }
+          },
+          "groupId" : {
+            "type" : "string"
+          },
+          "deduplicationId" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PublishedMessage" : {
+        "type" : "object",
+        "required" : [ "messageId" ],
+        "properties" : {
+          "messageId" : {
+            "type" : "string"
+          }
+        }
+      },
       "Queue" : {
         "type" : "object",
         "required" : [ "name", "url", "fifo", "messages", "inFlight", "delayed", "attributes" ],
@@ -472,6 +526,40 @@
             "items" : {
               "$ref" : "#/components/schemas/ConnectionInfo"
             }
+          }
+        }
+      },
+      "Subscription" : {
+        "type" : "object",
+        "required" : [ "arn", "protocol", "endpoint" ],
+        "properties" : {
+          "arn" : {
+            "type" : "string"
+          },
+          "protocol" : {
+            "type" : "string"
+          },
+          "endpoint" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Topic" : {
+        "type" : "object",
+        "required" : [ "name", "arn", "fifo", "subscriptions" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "arn" : {
+            "type" : "string"
+          },
+          "fifo" : {
+            "type" : "boolean"
+          },
+          "subscriptions" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       }
@@ -768,6 +856,199 @@
         "summary" : "Details"
       }
     },
+    "/api/v1/services/aws/sns/subscriptions" : {
+      "delete" : {
+        "tags" : [ "AWS SNS" ],
+        "parameters" : [ {
+          "required" : true,
+          "name" : "arn",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Unsubscribe"
+      }
+    },
+    "/api/v1/services/aws/sns/topics" : {
+      "get" : {
+        "tags" : [ "AWS SNS" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Topic"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Topics"
+      },
+      "post" : {
+        "tags" : [ "AWS SNS" ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewTopic"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Topic"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Create"
+      }
+    },
+    "/api/v1/services/aws/sns/topics/{name}" : {
+      "delete" : {
+        "tags" : [ "AWS SNS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete"
+      }
+    },
+    "/api/v1/services/aws/sns/topics/{name}/messages" : {
+      "post" : {
+        "tags" : [ "AWS SNS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Publication"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublishedMessage"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Publish"
+      }
+    },
+    "/api/v1/services/aws/sns/topics/{name}/subscriptions" : {
+      "get" : {
+        "tags" : [ "AWS SNS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Subscription"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Subscriptions"
+      },
+      "post" : {
+        "tags" : [ "AWS SNS" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewSubscription"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Subscription"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Subscribe"
+      }
+    },
     "/api/v1/services/aws/sqs/queues" : {
       "get" : {
         "tags" : [ "AWS SQS" ],
@@ -1022,6 +1303,8 @@
   },
   "tags" : [ {
     "name" : "AWS S3"
+  }, {
+    "name" : "AWS SNS"
   }, {
     "name" : "AWS SQS"
   } ],
