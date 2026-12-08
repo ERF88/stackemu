@@ -1,9 +1,14 @@
 package io.github.erf88.stackemu.app.api;
 
+import io.github.erf88.stackemu.core.problem.ProblemTranslator;
+import io.github.erf88.stackemu.core.problem.StackEmuProblem;
+import io.quarkus.arc.All;
 import io.vertx.core.json.JsonObject;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
@@ -12,6 +17,8 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 public class ProblemMapper {
   public static final String PROBLEM_JSON = "application/problem+json";
   private static final Logger LOG = Logger.getLogger(ProblemMapper.class);
+
+  @Inject @All List<ProblemTranslator> translators;
 
   @ServerExceptionMapper
   public Response problem(StackEmuProblem problem) {
@@ -26,6 +33,12 @@ public class ProblemMapper {
 
   @ServerExceptionMapper
   public Response unexpected(RuntimeException e) {
+    for (var translator : translators) {
+      var problem = translator.translate(e);
+      if (problem.isPresent()) {
+        return response(problem.get().status(), problem.get().kind(), problem.get().getMessage());
+      }
+    }
     LOG.error("unexpected API failure", e);
     return response(500, "failed", "unexpected failure; see the StackEmu log");
   }

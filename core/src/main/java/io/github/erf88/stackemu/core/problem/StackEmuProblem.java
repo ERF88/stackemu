@@ -1,4 +1,4 @@
-package io.github.erf88.stackemu.app.api;
+package io.github.erf88.stackemu.core.problem;
 
 /** A failure the API reports as problem+json with {@code type urn:stackemu:problem:<kind>}. */
 public final class StackEmuProblem extends RuntimeException {

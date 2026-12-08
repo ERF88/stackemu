@@ -1,6 +1,8 @@
 package io.github.erf88.stackemu;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -48,6 +50,64 @@ class ArchitectureTest {
         .should()
         .dependOnClassesThat()
         .resideInAnyPackage("com.github.dockerjava..", "..stackemu.runtime..")
+        .check(CLASSES);
+  }
+
+  @Test
+  void coreNeverNamesAService() {
+    noClasses()
+        .that()
+        .resideInAPackage("..stackemu.core..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("..stackemu.services..")
+        .allowEmptyShould(true)
+        .check(CLASSES);
+  }
+
+  @Test
+  void serviceModulesDoNotDependOnEachOther() {
+    slices()
+        .matching("..stackemu.services.(*)..")
+        .should()
+        .notDependOnEachOther()
+        .allowEmptyShould(true)
+        .check(CLASSES);
+  }
+
+  @Test
+  void servicesDoNotReachAppOrRuntime() {
+    noClasses()
+        .that()
+        .resideInAPackage("..stackemu.services..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage("..stackemu.app..", "..stackemu.runtime..")
+        .allowEmptyShould(true)
+        .check(CLASSES);
+  }
+
+  @Test
+  void serviceDomainDependsOnlyOnItself() {
+    classes()
+        .that()
+        .resideInAPackage("..services.*.domain..")
+        .should()
+        .onlyDependOnClassesThat()
+        .resideInAnyPackage("java..", "..services.*.domain..")
+        .allowEmptyShould(true)
+        .check(CLASSES);
+  }
+
+  @Test
+  void serviceApplicationIsFrameworkAndAdapterFree() {
+    noClasses()
+        .that()
+        .resideInAPackage("..services.*.application..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage("..adapter..", "jakarta.ws.rs..", "io.quarkus..")
+        .allowEmptyShould(true)
         .check(CLASSES);
   }
 }
