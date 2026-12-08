@@ -161,3 +161,22 @@ it("createsTableWithSortKey", async () => {
     ]),
   );
 });
+
+it("showsChangedNumbersAfterARefetch", async () => {
+  let n = 1;
+  server.use(
+    http.get(base, () => HttpResponse.json([table])),
+    http.get(`${base}/orders/items`, () => json(`{"items":[{"id":"a","version":1,"n":${n}}]}`)),
+    http.put(`${base}/orders/items`, () => {
+      n = 2;
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderWithProviders(<TablePage table="orders" />);
+  expect(await screen.findByText('{"n":1}')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save" }));
+
+  expect(await screen.findByText('{"n":2}')).toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent("rawJSON");
+});

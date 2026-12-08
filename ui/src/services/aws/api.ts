@@ -202,6 +202,8 @@ export const useItems = (table: string) =>
           }),
         ),
       ) as ItemPage,
+    // structural sharing would rebuild changed rawJSON numbers as plain {rawJSON} objects
+    structuralSharing: false,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.cursor ?? undefined,
     retry,
