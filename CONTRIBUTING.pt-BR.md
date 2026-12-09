@@ -37,6 +37,15 @@ STACKEMU_DOCKER_TESTS=true DOCKER_HOST=tcp://127.0.0.1:2375 ./mvnw verify   # da
 E2E_DOCKER="wsl.exe -e docker" E2E_FIXTURES_HOST_DIR=/mnt/c/caminho/para/stackemu/e2e/fixtures ./mvnw verify -Pe2e
 ```
 
+Duas coisas a saber ao rodar isso no Windows:
+
+- O WSL desliga quando nenhum processo do Windows o usa, e leva junto o daemon e os contêineres
+  de teste. Mantenha-o acordado durante toda a execução, por exemplo com
+  `wsl.exe -e sleep 1800 &` em outro shell antes.
+- O Git Bash converte `/mnt/c/...` em um caminho do Windows. Exclua só essa variável da
+  conversão com `MSYS2_ENV_CONV_EXCL='E2E_FIXTURES_HOST_DIR'` antes do comando acima. Não use
+  `MSYS_NO_PATHCONV=1`: ele desliga toda a conversão e quebra o `./mvnw`.
+
 ### Arquivos gerados
 
 `schema/stackemu-v1.json`, `openapi/openapi.json`, `ui/src/api/schema.d.ts` e as tabelas de
