@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { brandColor } from "@/brand/services";
 import { AwsMark } from "./AwsMark";
 
 const meta = {
   component: AwsMark,
-  args: { className: "size-8 text-[#ea580c]" },
+  args: { className: "size-8", style: { color: brandColor("aws") } },
 } satisfies Meta<typeof AwsMark>;
 export default meta;
 

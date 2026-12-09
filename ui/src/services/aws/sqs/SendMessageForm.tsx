@@ -24,7 +24,7 @@ export function SendMessageForm({ queue }: { queue: Queue }) {
           body: {
             body,
             attributes: toAttributes(rows),
-            groupId: groupId || undefined,
+            groupId: groupId.trim() || undefined,
             deduplicationId: deduplicationId || undefined,
           },
         }),
@@ -41,7 +41,12 @@ export function SendMessageForm({ queue }: { queue: Queue }) {
         send.mutate();
       }}
     >
-      <PayloadEditor value={body} onChange={setBody} language="text" label={t("aws.sqs.body")} />
+      <PayloadEditor
+        value={body}
+        onChange={setBody}
+        language={/^\s*[[{]/.test(body) ? "json" : "text"}
+        label={t("aws.sqs.body")}
+      />
       <MessageAttributeRows rows={rows} onChange={setRows} />
       {queue.fifo && (
         <FifoIdFields

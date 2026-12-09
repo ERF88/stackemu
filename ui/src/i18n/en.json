@@ -42,7 +42,10 @@
     "breadcrumb": "Breadcrumb",
     "typeToConfirm": "Type {{text}} to confirm",
     "name": "Name",
-    "createSubmit": "Create"
+    "createSubmit": "Create",
+    "resources": "Resources",
+    "loading": "Loading",
+    "empty": "None yet"
   },
   "payload": {
     "format": "Format",
@@ -134,7 +137,15 @@
       "maxMessages": "Maximum messages",
       "noMessages": "No messages to show.",
       "messageId": "Message ID",
-      "attributes": "Attributes",
+      "attributes": {
+        "VisibilityTimeout": "Visibility timeout (seconds)",
+        "MessageRetentionPeriod": "Message retention (seconds)",
+        "DelaySeconds": "Delivery delay (seconds)",
+        "ReceiveMessageWaitTimeSeconds": "Receive wait time (seconds)",
+        "MaximumMessageSize": "Maximum message size (bytes)",
+        "RedrivePolicy": "Redrive policy (JSON)",
+        "ContentBasedDeduplication": "Content-based deduplication (true or false)"
+      },
       "delete": "Delete",
       "body": "Message body",
       "send": "Send message",
@@ -147,7 +158,8 @@
       "deleteQueue": "Delete queue",
       "deleteQueueDescription": "The queue {{name}} and its messages will be removed. This cannot be undone.",
       "createQueue": "Create queue",
-      "queueNameHint": "End the name with .fifo for a FIFO queue."
+      "queueNameHint": "End the name with .fifo for a FIFO queue.",
+      "peekHint": "Peeking counts as a receive: after {{count}} receives a message moves to {{queue}}."
     },
     "sns": {
       "loadFailed": "Could not load this topic",

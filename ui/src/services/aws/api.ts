@@ -16,9 +16,10 @@ export type ObjectDetails = components["schemas"]["ObjectDetails"];
 /** Query keys for the AWS pages; a list key is the prefix of its children's, so invalidating it refreshes both. */
 export const awsKeys = {
   buckets: ["aws", "s3", "buckets"] as const,
-  bucketObjects: (bucket: string) => ["aws", "s3", "buckets", bucket, "objects"] as const,
+  bucket: (bucket: string) => ["aws", "s3", "buckets", bucket] as const,
+  bucketObjects: (bucket: string) => [...awsKeys.bucket(bucket), "objects"] as const,
   objects: (bucket: string, prefix: string) => [...awsKeys.bucketObjects(bucket), prefix] as const,
-  object: (bucket: string, key: string) => ["aws", "s3", "buckets", bucket, "object", key] as const,
+  object: (bucket: string, key: string) => [...awsKeys.bucket(bucket), "object", key] as const,
   queues: ["aws", "sqs", "queues"] as const,
   queue: (name: string) => ["aws", "sqs", "queues", name] as const,
   topics: ["aws", "sns", "topics"] as const,
@@ -176,8 +177,8 @@ export const parseLossless = (text: string) =>
     typeof value === "number" && source ? JSON.rawJSON(source) : value,
   );
 
-/** The key of an item as JSON text, so two spellings of the same key compare equal; undefined if the text is not an item. */
-export function itemKey(table: Table, item: unknown): string | undefined {
+/** The key of an item as JSON text, numbers written as they were parsed; undefined if the value is not an item. */
+export function itemKey(table: Table, item: unknown, replacer?: (key: string, value: unknown) => unknown) {
   if (typeof item !== "object" || item === null || Array.isArray(item)) return undefined;
   const fields = item as Record<string, unknown>;
   return JSON.stringify(
@@ -186,7 +187,28 @@ export function itemKey(table: Table, item: unknown): string | undefined {
         .filter((name) => name !== undefined)
         .map((name) => [name, fields[name] ?? null]),
     ),
+    replacer,
   );
+}
+
+/** A decimal's digits and exponent with zeros trimmed, so 1, 1.0 and 10E-1 read the same. */
+export function canonicalNumber(text: string): string {
+  const [, sign = "", int, fraction = "", exponent = "0"] =
+    /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(text) ?? [];
+  if (int === undefined) return text;
+  const digits = (int + fraction).replace(/^0+/, "");
+  const significant = digits.replace(/0+$/, "");
+  if (significant === "") return "0";
+  return `${sign}${significant}e${Number(exponent) - fraction.length + digits.length - significant.length}`;
+}
+
+/** Whether two items have the same key as DynamoDB sees it, where numbers are equal by value. */
+export function sameKey(table: Table, a: unknown, b: unknown): boolean {
+  const byValue = (_key: string, value: unknown) =>
+    typeof value === "number" || (typeof value === "object" && value !== null && "rawJSON" in value)
+      ? `#${canonicalNumber(JSON.stringify(value))}`
+      : value;
+  return itemKey(table, a, byValue) === itemKey(table, b, byValue);
 }
 
 /** One page of a table's items; "Load more" follows the cursor, and the last page may come back empty. */

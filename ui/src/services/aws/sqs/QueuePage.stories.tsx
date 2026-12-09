@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { failed, pending, seededClient, WithClient } from "@/testing/aws-stories";
 import { awsKeys, type Queue } from "../api";
-import { failed, pending, seededClient, WithClient } from "../s3/stories-support";
 import { QueuePage } from "./QueuePage";
 
 const queue: Queue = {

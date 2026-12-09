@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { seededClient, WithClient } from "../s3/stories-support";
+import { seededClient, WithClient } from "@/testing/aws-stories";
 import { SendMessageForm } from "./SendMessageForm";
 
 const queue = {

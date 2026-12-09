@@ -44,7 +44,8 @@ export function BucketPage({
       );
       if (failed.length > 0) throw new Error(t("aws.s3.uploadFailed", { cause: failed.join("; ") }));
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: awsKeys.bucketObjects(bucket) }),
+    // the listing and an open object both change when a file lands on its key
+    onSettled: () => queryClient.invalidateQueries({ queryKey: awsKeys.bucket(bucket) }),
   });
   const removeBucket = useMutation({
     mutationFn: () =>

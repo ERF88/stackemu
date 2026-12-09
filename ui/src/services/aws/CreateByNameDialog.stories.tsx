@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { seededClient, WithClient } from "@/testing/aws-stories";
 import { CreateByNameDialog } from "./CreateByNameDialog";
-import { seededClient, WithClient } from "./s3/stories-support";
 
 const meta = {
   component: CreateByNameDialog,

@@ -31,11 +31,21 @@ export function SubscribeQueueDialog({
         }),
       ),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: awsKeys.subscriptions(topic) });
-      setQueue("");
-      onOpenChange(false);
+      // the topic list shows a subscription count too
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: awsKeys.subscriptions(topic) }),
+        queryClient.invalidateQueries({ queryKey: awsKeys.topics, exact: true }),
+      ]);
+      change(false);
     },
   });
+  const change = (next: boolean) => {
+    if (!next) {
+      setQueue("");
+      subscribe.reset();
+    }
+    onOpenChange(next);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -43,7 +53,7 @@ export function SubscribeQueueDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent aria-describedby={undefined}>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>

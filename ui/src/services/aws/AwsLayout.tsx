@@ -28,13 +28,6 @@ export function AwsLayout() {
   const platform = usePlatform();
   const aws = platform.data?.services.find((service) => service.id === "aws");
   const up = aws?.status === "ready" || aws?.status === "degraded";
-  useEffect(() => {
-    if (up)
-      void queryClient.invalidateQueries({
-        queryKey: ["aws"],
-        predicate: (query) => query.state.status === "error",
-      });
-  }, [up, queryClient]);
 
   const lists = [
     { id: "s3", label: t("aws.groups.s3"), query: buckets, names: buckets.data?.map((b) => b.name) },
@@ -49,6 +42,17 @@ export function AwsLayout() {
   ] as const;
 
   const notReady = lists.find(({ query }) => problemKind(query.error) === "service-not-ready");
+  // a not-ready answer can also land after AWS turned ready, from a request sent before
+  const stale = up && notReady !== undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: stale re-runs the refetch for such a late answer
+  useEffect(() => {
+    if (up)
+      void queryClient.invalidateQueries({
+        queryKey: ["aws"],
+        predicate: (query) => query.state.status === "error",
+      });
+  }, [up, stale, queryClient]);
+
   if (notReady) {
     const next = !platform.data
       ? null

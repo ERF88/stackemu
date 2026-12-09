@@ -133,7 +133,7 @@ it("settingsSavesOnlyChangedAttributes", async () => {
 
   const save = await screen.findByRole("button", { name: "Save changes" });
   expect(save).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("VisibilityTimeout"), { target: { value: "60" } });
+  fireEvent.change(screen.getByLabelText(/Visibility timeout/), { target: { value: "60" } });
   fireEvent.click(save);
 
   await waitFor(() => expect(patches).toEqual([{ attributes: { VisibilityTimeout: "60" } }]));

@@ -20,7 +20,8 @@ export function ResourceHeader({
       <nav aria-label={t("common.breadcrumb")}>
         <ol className="flex flex-wrap items-center gap-1.5 text-text-muted text-xs">
           {breadcrumb.map((crumb, index) => (
-            <li key={crumb.label} className="flex items-center gap-1.5">
+            // biome-ignore lint/suspicious/noArrayIndexKey: a path can repeat a segment (a/a/), so the position is part of the key
+            <li key={`${index}:${crumb.label}`} className="flex items-center gap-1.5">
               {index > 0 && <span aria-hidden>/</span>}
               {crumb.to ? (
                 <Link to={crumb.to} search={crumb.search} className="hover:text-text hover:underline">

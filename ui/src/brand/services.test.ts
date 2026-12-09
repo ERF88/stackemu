@@ -1,6 +1,6 @@
 import { wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
-import { brandFor, serviceBrands } from "./services";
+import { brandColor, brandFor, serviceBrands } from "./services";
 
 const SURFACE = { light: "#ffffff", dark: "#18191b" };
 
@@ -18,4 +18,9 @@ describe("service brands", () => {
   it("has no brand for an unknown service", () => {
     expect(brandFor("nope")).toBeUndefined();
   });
+});
+
+it("gives a branded service one theme-aware color and an unknown one none", () => {
+  expect(brandColor("aws")).toBe("light-dark(#ea580c, #ea580c)");
+  expect(brandColor("nope")).toBeUndefined();
 });

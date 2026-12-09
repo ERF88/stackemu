@@ -166,6 +166,14 @@ function QueueView({ name }: { name: string }) {
               {t("aws.sqs.receive")}
             </Button>
           </div>
+          {data.deadLetter && (
+            <p className="text-text-muted text-xs">
+              {t("aws.sqs.peekHint", {
+                count: data.deadLetter.maxReceiveCount,
+                queue: data.deadLetter.queueName,
+              })}
+            </p>
+          )}
           <MutationError mutation={receive} />
           <MutationError mutation={remove} />
           <MessageList messages={messages} onDelete={(message) => remove.mutate(message)} />

@@ -47,21 +47,22 @@ export function PayloadEditor({
           ]}
         />
       </div>
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!result.ok || result.value === value}
-          onClick={() => result.ok && onChange(result.value)}
-        >
-          {t("payload.format")}
-        </Button>
-        {language === "json" && value.trim() !== "" && (
+      {language === "json" && (
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!result.ok || result.value === value}
+            onClick={() => result.ok && onChange(result.value)}
+          >
+            {t("payload.format")}
+          </Button>
+          {/* Always mounted so screen readers announce each change of the message. */}
           <p role="status" className={result.ok ? "text-success text-xs" : "text-danger text-xs"}>
-            {result.ok ? t("payload.valid") : result.error}
+            {value.trim() === "" ? "" : result.ok ? t("payload.valid") : result.error}
           </p>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

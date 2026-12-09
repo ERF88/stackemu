@@ -255,3 +255,36 @@ it("lists every file that failed in a multi-file upload, even when the last one 
   expect(alert).toHaveTextContent("Upload failed: big.bin: too large");
   expect(alert).not.toHaveTextContent("ok.txt");
 });
+
+it("tries a failed listing once more before showing the error", async () => {
+  let calls = 0;
+  server.use(
+    http.get(`${base}/uploads/objects`, () =>
+      ++calls === 1
+        ? problemResponse(502, "service-error", "AWS request failed")
+        : HttpResponse.json({ prefixes: [], objects: [summary("late.txt")] }),
+    ),
+  );
+  renderWithProviders(<BucketPage bucket="uploads" prefix="" />);
+
+  expect(await screen.findByRole("link", { name: "late.txt" })).toBeInTheDocument();
+  expect(calls).toBe(2);
+});
+
+it("uploads files dropped on the bucket into the current prefix", async () => {
+  const keys: (string | null)[] = [];
+  server.use(
+    listing(),
+    http.put(`${base}/uploads/objects`, ({ request }) => {
+      keys.push(new URL(request.url).searchParams.get("key"));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderWithProviders(<BucketPage bucket="uploads" prefix="docs/" />);
+  await screen.findByRole("link", { name: "a.txt" });
+
+  const files = [new File(["1"], "one.txt"), new File(["2"], "two.txt")];
+  fireEvent.drop(screen.getByRole("region", { name: "uploads" }), { dataTransfer: { files } });
+
+  await waitFor(() => expect(keys.sort()).toEqual(["docs/one.txt", "docs/two.txt"]));
+});

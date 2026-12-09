@@ -6,7 +6,7 @@ import { PayloadEditor } from "@/components/payload/PayloadEditor";
 import { formatPayload } from "@/components/payload/payload-format";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { awsKeys, type Item, itemKey, parseLossless, type Table, unwrap } from "../api";
+import { awsKeys, type Item, itemKey, parseLossless, sameKey, type Table, unwrap } from "../api";
 import { MutationError } from "../MutationError";
 
 const EMPTY: Record<string, string> = { S: '""', N: "0", B: '{"$binary": ""}' };
@@ -46,8 +46,9 @@ function ItemForm({ table, item, close }: { table: Table; item?: Item; close: ()
       unwrap(
         api.PUT("/api/v1/services/aws/dynamodb/tables/{name}/items", {
           params: { path: { name: table.name } },
-          body: text as unknown as Record<string, never>,
-          bodySerializer: (body) => String(body),
+          // the text goes out as typed, so numbers keep every digit
+          body: {},
+          bodySerializer: () => text,
         }),
       ),
     onSuccess: async () => {
@@ -57,8 +58,10 @@ function ItemForm({ table, item, close }: { table: Table; item?: Item; close: ()
   });
 
   const valid = formatPayload(text, "json").ok;
+  const edited = valid ? parseLossless(text) : undefined;
+  // only an object has a key; anything else is refused by the server with its own message
   const keyChanged =
-    item !== undefined && valid && itemKey(table, parseLossless(text)) !== itemKey(table, item);
+    item !== undefined && itemKey(table, edited) !== undefined && !sameKey(table, edited, item);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     save.mutate();

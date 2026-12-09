@@ -42,7 +42,10 @@
     "breadcrumb": "Trilha de navegação",
     "typeToConfirm": "Digite {{text}} para confirmar",
     "name": "Nome",
-    "createSubmit": "Criar"
+    "createSubmit": "Criar",
+    "resources": "Recursos",
+    "loading": "Carregando",
+    "empty": "Nenhum ainda"
   },
   "payload": {
     "format": "Formatar",
@@ -134,7 +137,15 @@
       "maxMessages": "Máximo de mensagens",
       "noMessages": "Nenhuma mensagem para mostrar.",
       "messageId": "ID da mensagem",
-      "attributes": "Atributos",
+      "attributes": {
+        "VisibilityTimeout": "Tempo de invisibilidade (segundos)",
+        "MessageRetentionPeriod": "Retenção de mensagens (segundos)",
+        "DelaySeconds": "Atraso de entrega (segundos)",
+        "ReceiveMessageWaitTimeSeconds": "Espera no recebimento (segundos)",
+        "MaximumMessageSize": "Tamanho máximo da mensagem (bytes)",
+        "RedrivePolicy": "Política de redrive (JSON)",
+        "ContentBasedDeduplication": "Deduplicação por conteúdo (true ou false)"
+      },
       "delete": "Excluir",
       "body": "Corpo da mensagem",
       "send": "Enviar mensagem",
@@ -147,7 +158,8 @@
       "deleteQueue": "Excluir fila",
       "deleteQueueDescription": "A fila {{name}} e suas mensagens serão removidas. Isso não pode ser desfeito.",
       "createQueue": "Criar fila",
-      "queueNameHint": "Termine o nome com .fifo para uma fila FIFO."
+      "queueNameHint": "Termine o nome com .fifo para uma fila FIFO.",
+      "peekHint": "Espiar conta como um recebimento: depois de {{count}} recebimentos a mensagem vai para {{queue}}."
     },
     "sns": {
       "loadFailed": "Não foi possível carregar este tópico",

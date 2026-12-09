@@ -7,9 +7,11 @@ import { Label } from "@/components/ui/label";
 const TYPES = ["String", "Number", "Binary"];
 export type AttributeRow = { name: string; type: string; value: string };
 
-/** The rows as the API's attribute map; rows without a name are left out. */
+/** The rows as the API's attribute map; blank rows are left out, a value without a name goes to the server to refuse. */
 export const toAttributes = (rows: AttributeRow[]) =>
-  Object.fromEntries(rows.filter((row) => row.name).map(({ name, ...attribute }) => [name, attribute]));
+  Object.fromEntries(
+    rows.filter((row) => row.name || row.value).map(({ name, ...attribute }) => [name, attribute]),
+  );
 
 /** Typed message attributes of an SQS send or an SNS publish, edited as rows. */
 export function MessageAttributeRows({

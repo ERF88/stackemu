@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { awsKeys, type ObjectDetails, type ObjectListing } from "../api";
+import { awsKeys, type ObjectDetails, type ObjectListing } from "@/services/aws/api";
 
 /** A query client already holding what a story shows, so no request is made. */
 export function seededClient(seed: (client: QueryClient) => void) {

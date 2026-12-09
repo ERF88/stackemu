@@ -30,3 +30,9 @@ export const serviceBrands: Record<string, ServiceBrand> = {
 export function brandFor(id: string): ServiceBrand | undefined {
   return serviceBrands[id];
 }
+
+/** The service's color as one CSS value that follows the theme, or undefined for a service with no brand. */
+export function brandColor(id: string): string | undefined {
+  const color = brandFor(id)?.color;
+  return color && `light-dark(${color.light}, ${color.dark})`;
+}

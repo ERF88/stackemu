@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { details, failed, pending, seededClient, WithClient } from "@/testing/aws-stories";
 import { awsKeys } from "../api";
 import { ObjectPanel } from "./ObjectPanel";
-import { details, failed, pending, seededClient, WithClient } from "./stories-support";
 
 const meta = {
   component: ObjectPanel,

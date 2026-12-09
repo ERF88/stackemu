@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ServiceView } from "@/api/types";
+import { brandColor } from "@/brand/services";
 import { StatusBadge } from "@/components/status/StatusBadge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { serviceColor } from "@/lib/utils";
@@ -13,7 +14,7 @@ export function ServiceCard({ service }: { service: ServiceView }) {
       aria-labelledby={titleId}
       role="article"
       className="border-l-4 border-l-service"
-      style={serviceColor(service.color)}
+      style={serviceColor(brandColor(service.id) ?? service.color)}
     >
       <CardHeader>
         <h3 id={titleId} className="font-semibold text-base">

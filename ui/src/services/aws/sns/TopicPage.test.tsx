@@ -117,3 +117,77 @@ it("aFailedUnsubscribeErrorStaysInItsOwnDialog", async () => {
   await screen.findByRole("dialog");
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
+
+it("needs a trimmed group id before publishing to a FIFO topic", async () => {
+  const fifo = { ...(awsFixtures.topics[0] as Topic), name: "alerts.fifo", fifo: true };
+  const bodies: unknown[] = [];
+  serve([], fifo);
+  server.use(
+    http.post(`${base}/alerts.fifo/messages`, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json({ messageId: "id-2" });
+    }),
+  );
+  renderWithProviders(<TopicPage topic="alerts.fifo" />);
+
+  const publish = await screen.findByRole("button", { name: "Publish" });
+  expect(screen.getByText("FIFO topics need a message group ID.")).toBeInTheDocument();
+  expect(publish).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Message group ID"), { target: { value: " g1 " } });
+  fireEvent.click(publish);
+
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  expect(bodies[0]).toMatchObject({ groupId: "g1" });
+});
+
+it("publishes typed attributes and skips blank rows", async () => {
+  const bodies: unknown[] = [];
+  serve();
+  server.use(
+    http.post(`${base}/alerts/messages`, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json({ messageId: "id-3" });
+    }),
+  );
+  renderWithProviders(<TopicPage topic="alerts" />);
+  const add = await screen.findByRole("button", { name: "Add attribute" });
+  fireEvent.click(add);
+  fireEvent.click(add);
+
+  fireEvent.change(screen.getAllByLabelText("Attribute name")[0] as HTMLElement, { target: { value: "n" } });
+  fireEvent.change(screen.getAllByLabelText("Attribute type")[0] as HTMLElement, {
+    target: { value: "Number" },
+  });
+  fireEvent.change(screen.getAllByLabelText("Attribute value")[0] as HTMLElement, { target: { value: "5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  expect(bodies[0]).toMatchObject({ attributes: { n: { type: "Number", value: "5" } } });
+});
+
+it("unsubscribes and deletes the topic", async () => {
+  const deleted: string[] = [];
+  serve();
+  server.use(
+    http.delete("/api/v1/services/aws/sns/subscriptions", ({ request }) => {
+      deleted.push(new URL(request.url).searchParams.get("arn") ?? "");
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.delete(`${base}/alerts`, () => {
+      deleted.push("topic");
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderWithProviders(<TopicPage topic="alerts" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Unsubscribe" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Unsubscribe" }));
+  await waitFor(() => expect(deleted).toEqual([subscription.arn]));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete topic" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByRole("textbox"), { target: { value: "alerts" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Delete topic" }));
+  await waitFor(() => expect(deleted).toEqual([subscription.arn, "topic"]));
+});

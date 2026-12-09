@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { seededClient, WithClient } from "@/testing/aws-stories";
 import { awsKeys } from "../api";
 import { awsFixtures } from "../mocks";
-import { seededClient, WithClient } from "../s3/stories-support";
 import { SubscribeQueueDialog } from "./SubscribeQueueDialog";
 
 const meta = {

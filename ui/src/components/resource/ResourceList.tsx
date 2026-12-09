@@ -44,13 +44,13 @@ export function ResourceList({
           {error}
         </div>
       ) : loading ? (
-        <div className="flex flex-col gap-2">
+        <div role="status" className="flex flex-col gap-2" aria-busy="true" aria-label={t("common.loading")}>
           <Skeleton className="h-5 w-24" />
           <Skeleton className="h-8" />
           <Skeleton className="h-8" />
         </div>
       ) : (
-        <nav className="flex flex-col gap-4">
+        <nav aria-label={t("common.resources")} className="flex flex-col gap-4">
           {groups.map((group) => {
             const items = group.items.filter((item) => item.label.toLowerCase().includes(needle));
             return (
@@ -71,6 +71,9 @@ export function ResourceList({
                     </Button>
                   )}
                 </div>
+                {group.items.length === 0 && (
+                  <p className="px-2 text-text-muted text-xs">{t("common.empty")}</p>
+                )}
                 <ul className="flex flex-col">
                   {items.map((item) => {
                     const active = Boolean(matchRoute({ to: item.to }));

@@ -12,8 +12,12 @@ import { awsKeys, type Item, itemKey, type Table, toProblem, unwrap, useItems, u
 import { MutationError } from "../MutationError";
 import { ItemEditorDialog } from "./ItemEditorDialog";
 
-/** A key value for display: strings unquoted, everything else as JSON. */
-const show = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
+/** A key value for display: strings unquoted, binary as its base64 text, everything else as JSON. */
+const show = (value: unknown) => {
+  if (typeof value === "string") return value;
+  const binary = (value as { $binary?: unknown } | null)?.$binary;
+  return typeof binary === "string" ? binary : JSON.stringify(value);
+};
 
 function ItemRow({ table, item }: { table: Table; item: Item }) {
   const { t } = useTranslation();

@@ -11,7 +11,7 @@ export function MutationError({
   useEffect(() => reset, [reset]);
   return (
     mutation.isError && (
-      <p role="alert" className="mt-2 text-danger">
+      <p role="alert" className="mt-2 text-danger text-sm">
         {toProblem(mutation.error)}
       </p>
     )

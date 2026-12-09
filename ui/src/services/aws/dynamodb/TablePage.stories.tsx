@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { QueryClient } from "@tanstack/react-query";
+import { failed, pending, seededClient, WithClient } from "@/testing/aws-stories";
 import { awsKeys, type Item, parseLossless, type Table } from "../api";
-import { failed, pending, seededClient, WithClient } from "../s3/stories-support";
 import { TablePage } from "./TablePage";
 
 const table: Table = {

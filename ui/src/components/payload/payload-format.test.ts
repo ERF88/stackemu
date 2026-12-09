@@ -11,7 +11,7 @@ it("re-indents valid JSON with two spaces", () => {
 it("reports the parser message for invalid JSON", () => {
   const result = formatPayload("{nope", "json");
   expect(result.ok).toBe(false);
-  if (!result.ok) expect(result.error).not.toBe("");
+  if (!result.ok) expect(result.error).toMatch(/JSON|token|property/i);
 });
 
 it("returns text and xml unchanged", () => {
@@ -27,7 +27,8 @@ it("keeps numbers beyond double precision and duplicate keys exactly", () => {
 });
 
 it("leaves string contents untouched", () => {
-  const str = ['"a { , ] ', '\\"', " ", "\\\\", " ", '\u00e9 é"'].join("");
+  // A string holding JSON punctuation, an escaped quote, an escaped backslash and non-ASCII letters.
+  const str = String.raw`"a { , ] \" \\ é é"`;
   const text = `{"s":${str}}`;
   expect(formatPayload(text, "json")).toEqual({
     ok: true,
@@ -40,4 +41,24 @@ it("keeps empty containers compact", () => {
     ok: true,
     value: '{\n  "a": {},\n  "b": []\n}',
   });
+});
+
+it("indents nested containers and leaves a top-level scalar as it is", () => {
+  expect(formatPayload('[{"a":[1,{"b":null}]}]', "json")).toEqual({
+    ok: true,
+    value: [
+      "[",
+      "  {",
+      '    "a": [',
+      "      1,",
+      "      {",
+      '        "b": null',
+      "      }",
+      "    ]",
+      "  }",
+      "]",
+    ].join("\n"),
+  });
+  expect(formatPayload(" 42 ", "json")).toEqual({ ok: true, value: "42" });
+  expect(formatPayload('"x y"', "json")).toEqual({ ok: true, value: '"x y"' });
 });

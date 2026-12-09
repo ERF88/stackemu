@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { FakeEventSource } from "./test/event-source";
 import { server } from "./test/server";
@@ -17,6 +17,9 @@ Object.defineProperty(window, "matchMedia", {
 // jsdom does not scroll; the router restores scroll positions.
 window.scrollTo = () => {};
 Object.defineProperty(globalThis, "EventSource", { writable: true, value: FakeEventSource });
+
+// CodeMirror renders slowly under a full parallel run; the 1 s default made findBy flaky.
+configure({ asyncUtilTimeout: 3000 });
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {

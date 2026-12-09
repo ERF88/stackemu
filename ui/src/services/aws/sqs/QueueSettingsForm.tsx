@@ -51,7 +51,10 @@ export function QueueSettingsForm({ queue }: { queue: Queue }) {
     >
       {[...EDITABLE, ...(queue.fifo ? FIFO_ONLY : [])].map((name) => (
         <div key={name} className="flex flex-col gap-1.5">
-          <Label htmlFor={`attr-${name}`}>{name}</Label>
+          <Label htmlFor={`attr-${name}`}>
+            {t(`aws.sqs.attributes.${name}`)}{" "}
+            <code className="font-normal text-text-muted text-xs">{name}</code>
+          </Label>
           <Input
             id={`attr-${name}`}
             autoComplete="off"

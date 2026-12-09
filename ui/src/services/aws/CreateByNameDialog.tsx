@@ -31,10 +31,17 @@ export function CreateByNameDialog({
     mutationFn: () => create(name),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: invalidate });
-      setName("");
-      onOpenChange(false);
+      change(false);
     },
   });
+  // closing, by cancel or success, drops the draft and any error so the next open starts clean
+  const change = (next: boolean) => {
+    if (!next) {
+      setName("");
+      mutation.reset();
+    }
+    onOpenChange(next);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -42,7 +49,7 @@ export function CreateByNameDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent aria-describedby={undefined}>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>

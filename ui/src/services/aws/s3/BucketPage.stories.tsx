@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { details, failed, listing, pending, seededClient, WithClient } from "@/testing/aws-stories";
 import { awsKeys } from "../api";
 import { BucketPage } from "./BucketPage";
-import { details, failed, listing, pending, seededClient, WithClient } from "./stories-support";
 
 const modified = "2026-12-03T10:00:00Z";
 const object = (key: string, size: number) => ({ key, size, lastModified: modified, etag: '"e"' });

@@ -31,7 +31,7 @@ export function PublishForm({ topic }: { topic: Topic }) {
             subject: subject || undefined,
             structured,
             attributes: toAttributes(rows),
-            groupId: groupId || undefined,
+            groupId: groupId.trim() || undefined,
             deduplicationId: deduplicationId || undefined,
           },
         }),
@@ -41,6 +41,7 @@ export function PublishForm({ topic }: { topic: Topic }) {
   const toggleStructured = (on: boolean) => {
     setStructured(on);
     if (on && !message.trim()) setMessage(TEMPLATE);
+    if (!on && message === TEMPLATE) setMessage("");
   };
   const missingGroup = topic.fifo && !groupId.trim();
 

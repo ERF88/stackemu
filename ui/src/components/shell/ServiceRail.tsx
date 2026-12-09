@@ -3,7 +3,7 @@ import { House, Settings } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import { useTranslation } from "react-i18next";
 import type { ServiceStatus } from "@/api/types";
-import { brandFor } from "@/brand/services";
+import { brandColor, brandFor } from "@/brand/services";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -98,7 +98,7 @@ export function PlatformServiceRail({ path = "/" }: { path?: string }) {
         id: service.id,
         label: service.displayName,
         href: manifest.path,
-        color: service.color,
+        color: brandColor(service.id) ?? service.color,
         status: service.status,
         icon: brand.icon,
       });
