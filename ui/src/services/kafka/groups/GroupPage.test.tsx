@@ -151,3 +151,33 @@ it("resettingRefreshesTheGroupAndTheTopic", async () => {
   expect(queryClient.getQueryState(["kafka", "topics", "orders"])?.isInvalidated).toBe(true);
   expect(topicReads).toBe(1);
 });
+
+it("reopeningTheResetDialogDropsTheLastError", async () => {
+  server.use(
+    http.get(`${base}/billing`, () => HttpResponse.json(empty("billing"))),
+    http.post(`${base}/billing/offsets/reset`, () =>
+      HttpResponse.json(
+        {
+          type: "urn:stackemu:problem:conflict",
+          title: "conflict",
+          status: 409,
+          detail: "The group is busy",
+        },
+        { status: 409, headers: { "Content-Type": "application/problem+json" } },
+      ),
+    ),
+  );
+  renderWithProviders(<GroupPage group="billing" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Reset offsets" }));
+  let dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Type billing to confirm"), { target: { value: "billing" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Reset offsets" }));
+  expect(await dialog.findByRole("alert")).toHaveTextContent("The group is busy");
+
+  fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  fireEvent.click(screen.getByRole("button", { name: "Reset offsets" }));
+  dialog = within(await screen.findByRole("dialog"));
+
+  expect(dialog.queryByRole("alert")).not.toBeInTheDocument();
+});

@@ -95,7 +95,10 @@ export function ResetOffsetsDialog({
       typeToConfirm={group}
       disabled={draft.to === "timestamp" && Number.isNaN(timestamp)}
       onConfirm={() => reset.mutateAsync()}
-      onClose={() => setDraft(FRESH)}
+      onClose={() => {
+        setDraft(FRESH);
+        reset.reset();
+      }}
       trigger={<Button variant="outline">{label}</Button>}
     />
   );
