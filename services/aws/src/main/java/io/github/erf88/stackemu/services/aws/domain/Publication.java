@@ -11,7 +11,7 @@ public record Publication(
     @Schema(required = true) String message,
     String subject,
     @Schema(required = true) boolean structured,
-    @Schema(required = true) Map<String, MessageAttribute> attributes,
+    Map<String, MessageAttribute> attributes,
     String groupId,
     String deduplicationId) {
   public Publication {

@@ -8,11 +8,9 @@ import io.github.erf88.stackemu.services.aws.domain.Publication;
 import io.github.erf88.stackemu.services.aws.domain.Queue;
 import io.github.erf88.stackemu.services.aws.domain.Subscription;
 import io.github.erf88.stackemu.services.aws.domain.Topic;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.services.sns.SnsClient;
 import software.amazon.awssdk.services.sns.model.MessageAttributeValue;
 import software.amazon.awssdk.services.sqs.SqsClient;
@@ -68,11 +66,7 @@ public class SnsOperations {
                 new Subscription(
                     sns.subscribe(
                             request ->
-                                request
-                                    .topicArn(topicArn)
-                                    .protocol("sqs")
-                                    .endpoint(queueArn)
-                                    .attributes(Map.of("RawMessageDelivery", "false")))
+                                request.topicArn(topicArn).protocol("sqs").endpoint(queueArn))
                         .subscriptionArn(),
                     "sqs",
                     queueArn));
@@ -88,6 +82,11 @@ public class SnsOperations {
       throw new StackEmuProblem("invalid-request", 400, "FIFO topics need a message group id");
     }
     if (publication.structured()) requireDefault(publication.message());
+    MessageAttributes.check(publication.attributes());
+    var subject =
+        publication.subject() == null || publication.subject().isBlank()
+            ? null
+            : publication.subject();
     var attributes = new HashMap<String, MessageAttributeValue>();
     publication.attributes().forEach((key, attribute) -> attributes.put(key, outgoing(attribute)));
     var arn = arn(topic);
@@ -96,7 +95,7 @@ public class SnsOperations {
                 request
                     .topicArn(arn)
                     .message(publication.message())
-                    .subject(publication.subject())
+                    .subject(subject)
                     .messageStructure(publication.structured() ? "json" : null)
                     .messageAttributes(attributes)
                     .messageGroupId(publication.groupId())
@@ -145,16 +144,8 @@ public class SnsOperations {
 
   private static MessageAttributeValue outgoing(MessageAttribute attribute) {
     var value = MessageAttributeValue.builder().dataType(attribute.type());
-    if ("Binary".equals(attribute.type())) {
-      try {
-        value.binaryValue(SdkBytes.fromByteArray(Base64.getDecoder().decode(attribute.value())));
-      } catch (IllegalArgumentException e) {
-        throw new StackEmuProblem(
-            "invalid-request", 400, "A Binary message attribute must be base64");
-      }
-    } else {
-      value.stringValue(attribute.value());
-    }
-    return value.build();
+    return MessageAttributes.isBinary(attribute)
+        ? value.binaryValue(MessageAttributes.binary(attribute)).build()
+        : value.stringValue(attribute.value()).build();
   }
 }

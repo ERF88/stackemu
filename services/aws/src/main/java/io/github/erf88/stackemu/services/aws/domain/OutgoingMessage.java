@@ -6,7 +6,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 /** A message to send to an SQS queue; group and deduplication ids apply to FIFO queues. */
 public record OutgoingMessage(
     @Schema(required = true) String body,
-    @Schema(required = true) Map<String, MessageAttribute> attributes,
+    Map<String, MessageAttribute> attributes,
     String groupId,
     String deduplicationId,
     Integer delaySeconds) {

@@ -87,7 +87,13 @@ public class SnsResource {
       throw new StackEmuProblem("invalid-request", 400, "The queue name is required");
     }
     var subscription = sns().subscribeQueue(name, request.queue());
-    return Response.created(uri.getAbsolutePath()).entity(subscription).build();
+    var location =
+        uri.getBaseUriBuilder()
+            .path(SnsResource.class)
+            .path("subscriptions")
+            .queryParam("arn", "{arn}")
+            .build(subscription.arn());
+    return Response.created(location).entity(subscription).build();
   }
 
   @DELETE

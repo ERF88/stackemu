@@ -69,12 +69,11 @@ public class AwsProvisioner implements Provisioner {
       settings.s3().buckets().forEach(name -> attempt(name, () -> bucket(name)));
       settings.sqs().queues().forEach(queue -> attempt(queue.name(), () -> queue(queue.name())));
       for (var topic : settings.sns().topics()) {
-        if (!attempt(topic.name(), () -> topic(topic.name()))) {
-          continue;
-        }
+        var topicOk = attempt(topic.name(), () -> topic(topic.name()));
         for (var subscription : topic.subscriptions()) {
           var name = topic.name() + "→" + subscription.queue();
-          attempt(name, () -> subscribe(topic.name(), subscription.queue()));
+          if (topicOk) attempt(name, () -> subscribe(topic.name(), subscription.queue()));
+          else failed.add(name + ": topic " + topic.name() + " was not created");
         }
       }
       settings.dynamodb().tables().forEach(table -> attempt(table.name(), () -> table(table)));
@@ -116,8 +115,9 @@ public class AwsProvisioner implements Provisioner {
       var exists =
           aws.sns().listTopicsPaginator().topics().stream()
               .anyMatch(t -> t.topicArn().endsWith(":" + name));
+      if (exists) return false;
       sns.create(name);
-      return !exists;
+      return true;
     }
 
     private boolean subscribe(String topic, String queue) {

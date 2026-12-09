@@ -30,6 +30,7 @@ public class AwsProblems implements ProblemTranslator {
   private static final Set<String> INVALID =
       Set.of(
           "ValidationException",
+          "InvalidParameter",
           "InvalidParameterValue",
           "InvalidAttributeValue",
           "MissingParameter",

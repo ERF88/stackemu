@@ -15,6 +15,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +39,7 @@ class AwsApiTest {
   /** An SDK error crosses the REST layer and the module's translator, found through its index. */
   @Test
   void sdkNotFoundComesBackAsNotFoundProblem() throws Exception {
-    withS3(
+    withAws(
         exchange -> reply(exchange, 404, NO_SUCH_KEY),
         () ->
             given()
@@ -53,7 +54,7 @@ class AwsApiTest {
   @Test
   void uploadStreamsTheBodyToTheObjectKey() throws Exception {
     var received = new ArrayList<String>();
-    withS3(
+    withAws(
         exchange -> {
           received.add(
               exchange.getRequestMethod()
@@ -77,7 +78,7 @@ class AwsApiTest {
 
   @Test
   void uploadWithoutKeyIsInvalidRequest() throws Exception {
-    withS3(
+    withAws(
         exchange -> reply(exchange, 200, ""),
         () ->
             given()
@@ -90,7 +91,7 @@ class AwsApiTest {
 
   @Test
   void bucketWithoutNameIsInvalidRequest() throws Exception {
-    withS3(
+    withAws(
         exchange -> reply(exchange, 200, ""),
         () -> {
           for (var body : new String[] {"", "{}", "{\"name\":\" \"}"}) {
@@ -107,7 +108,7 @@ class AwsApiTest {
 
   @Test
   void purgeAnswersNoContent() throws Exception {
-    withS3(
+    withAws(
         AwsApiTest::sqsReply,
         () ->
             given()
@@ -120,7 +121,8 @@ class AwsApiTest {
   private static final String BIG = "12345678901234567890.123";
 
   /**
-   * Scan, describe and put against a one-table DynamoDB stub; puts are recorded in {@code puts}.
+   * Scan, describe and write against a DynamoDB stub whose tables are keyed by {@code id}, a number
+   * in table {@code numbers} and a string elsewhere; writes are recorded in {@code puts}.
    */
   private static void dynamoReply(HttpExchange exchange, List<String> puts) throws IOException {
     var request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -135,7 +137,9 @@ class AwsApiTest {
           case "DescribeTable" ->
               "{\"Table\":{\"TableName\":\"t\",\"KeySchema\":[{\"AttributeName\":\"id\","
                   + "\"KeyType\":\"HASH\"}],\"AttributeDefinitions\":[{\"AttributeName\":\"id\","
-                  + "\"AttributeType\":\"S\"}]}}";
+                  + "\"AttributeType\":\""
+                  + (request.contains("\"numbers\"") ? "N" : "S")
+                  + "\"}]}}";
           default -> {
             puts.add(request);
             yield "{}";
@@ -152,7 +156,7 @@ class AwsApiTest {
   @Test
   void itemNumbersKeepTheirExactDigitsThroughRest() throws Exception {
     var puts = new ArrayList<String>();
-    withS3(
+    withAws(
         exchange -> dynamoReply(exchange, puts),
         () -> {
           var page =
@@ -180,7 +184,7 @@ class AwsApiTest {
 
   @Test
   void invalidItemJsonIsInvalidRequest() throws Exception {
-    withS3(
+    withAws(
         exchange -> dynamoReply(exchange, new ArrayList<>()),
         () -> {
           given()
@@ -197,6 +201,87 @@ class AwsApiTest {
               .statusCode(400)
               .body("type", equalTo("urn:stackemu:problem:invalid-request"));
         });
+  }
+
+  @Test
+  void scanLimitOutsideOneToHundredIsInvalidRequest() throws Exception {
+    withAws(
+        exchange -> dynamoReply(exchange, new ArrayList<>()),
+        () -> {
+          for (var limit : new String[] {"abc", "0", "101"}) {
+            given()
+                .queryParam("limit", limit)
+                .get("/api/v1/services/aws/dynamodb/tables/t/items")
+                .then()
+                .statusCode(400)
+                .contentType("application/problem+json")
+                .body("type", equalTo("urn:stackemu:problem:invalid-request"));
+          }
+        });
+  }
+
+  @Test
+  void tableKeysAndCursorsAreChecked() throws Exception {
+    var writes = new ArrayList<String>();
+    withAws(
+        exchange -> dynamoReply(exchange, writes),
+        () -> {
+          invalid(
+              "/api/v1/services/aws/dynamodb/tables",
+              "{\"name\":\"t\",\"partitionKey\":{\"name\":\"id\",\"type\":\"X\"}}");
+          var wrongKey =
+              Base64.getUrlEncoder()
+                  .encodeToString("{\"other\":\"a\"}".getBytes(StandardCharsets.UTF_8));
+          given()
+              .queryParam("cursor", wrongKey)
+              .get("/api/v1/services/aws/dynamodb/tables/t/items")
+              .then()
+              .statusCode(400)
+              .body("detail", equalTo("invalid cursor"));
+          given()
+              .queryParam("key", "{\"id\":" + BIG + "}")
+              .delete("/api/v1/services/aws/dynamodb/tables/numbers/items")
+              .then()
+              .statusCode(204);
+        });
+    assertThat(writes).hasSize(1);
+    assertThat(writes.get(0)).contains("\"N\":\"" + BIG + "\"");
+  }
+
+  /** Each request is refused before any call reaches AWS. */
+  @Test
+  void badMessagesAreInvalidRequests() throws Exception {
+    var calls = new ArrayList<String>();
+    withAws(
+        exchange -> {
+          calls.add(exchange.getRequestURI().toString());
+          reply(exchange, 500, "");
+        },
+        () -> {
+          var badAttribute = "\"attributes\":{\"n\":{\"type\":\"Number\",\"value\":\"x\"}}";
+          invalid("/api/v1/services/aws/sqs/queues/jobs/messages", "{}");
+          invalid(
+              "/api/v1/services/aws/sqs/queues/jobs/messages",
+              "{\"body\":\"hi\"," + badAttribute + "}");
+          invalid(
+              "/api/v1/services/aws/sqs/queues/jobs/messages/receive",
+              "{\"max\":0,\"visibilityTimeout\":0}");
+          invalid(
+              "/api/v1/services/aws/sns/topics/news/messages",
+              "{\"message\":\"hi\",\"structured\":false," + badAttribute + "}");
+        });
+    assertThat(calls).isEmpty();
+  }
+
+  private static void invalid(String path, String body) {
+    given()
+        .contentType("application/json")
+        .body(body)
+        .post(path)
+        .then()
+        .statusCode(400)
+        .contentType("application/problem+json")
+        .body("type", equalTo("urn:stackemu:problem:invalid-request"));
   }
 
   /** The queue url lookup and the purge both succeed; the SDK speaks JSON or query XML. */
@@ -229,8 +314,8 @@ class AwsApiTest {
     exchange.close();
   }
 
-  /** Runs the check against REST with AWS replaced by an in-process S3 stub. */
-  private static void withS3(ThrowingHandler handler, Runnable check) throws Exception {
+  /** Runs the check against REST with AWS replaced by an in-process AWS stub. */
+  private static void withAws(ThrowingHandler handler, Runnable check) throws Exception {
     var s3 = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     s3.createContext("/", handler::handle);
     s3.start();

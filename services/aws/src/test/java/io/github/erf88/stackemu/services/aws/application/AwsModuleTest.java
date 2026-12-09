@@ -69,8 +69,7 @@ class AwsModuleTest {
 
   @Test
   void schemaAcceptsTheExampleAndRefusesMismatchedFifo() throws Exception {
-    var example =
-        YAML.readTree(Files.readString(Path.of("..", "..", "examples", "aws", "stackemu.yaml")));
+    var example = YAML.readTree(Files.readString(repoRoot().resolve("examples/aws/stackemu.yaml")));
 
     assertThat(errors(example.at("/services/aws"))).isEmpty();
     assertThat(errors(yaml("sqs: { queues: [{ name: orders, fifo: true }] }"))).isNotEmpty();
@@ -80,6 +79,20 @@ class AwsModuleTest {
                 yaml(
                     "dynamodb: { tables: [{ name: customers, partitionKey: { name: id, type: X } }] }")))
         .isNotEmpty();
+  }
+
+  @Test
+  void schemaAcceptsFifoByNameAndRefusesBadBucketNames() throws Exception {
+    assertThat(errors(yaml("sqs: { queues: [{ name: orders.fifo }] }"))).isEmpty();
+    assertThat(errors(yaml("sqs: { queues: [{ name: orders, fifo: false }] }"))).isEmpty();
+    assertThat(errors(yaml("s3: { buckets: [Uploads_1] }"))).isNotEmpty();
+  }
+
+  /** Maven runs tests from the module, an IDE often from the repository root. */
+  private static Path repoRoot() {
+    var dir = Path.of("").toAbsolutePath();
+    while (!Files.isDirectory(dir.resolve("examples"))) dir = dir.getParent();
+    return dir;
   }
 
   private List<String> errors(JsonNode settings) {

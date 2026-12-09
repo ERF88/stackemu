@@ -43,4 +43,16 @@ class S3ResourceTest {
         .isEqualTo("attachment; filename*=UTF-8''2026%20Q4%20%C3%BCn%C3%AF%2B%25.txt");
     assertThat(response.getHeaderString("Content-Security-Policy")).isEqualTo("sandbox");
   }
+
+  @Test
+  void downloadOfAKeyEndingInSlashUsesItsLastNamedSegment() {
+    assertThat(
+            S3Resource.contentResponse(object("text/plain"), "reports/q4/", true)
+                .getHeaderString(HttpHeaders.CONTENT_DISPOSITION))
+        .isEqualTo("attachment; filename*=UTF-8''q4");
+    assertThat(
+            S3Resource.contentResponse(object("text/plain"), "/", true)
+                .getHeaderString(HttpHeaders.CONTENT_DISPOSITION))
+        .isEqualTo("attachment; filename*=UTF-8''download");
+  }
 }

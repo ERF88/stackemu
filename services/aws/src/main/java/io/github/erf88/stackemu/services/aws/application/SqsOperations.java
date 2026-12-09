@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.MessageAttributeValue;
 import software.amazon.awssdk.services.sqs.model.MessageSystemAttributeName;
@@ -81,6 +80,7 @@ public class SqsOperations {
     if (Queue.isFifo(name) && (message.groupId() == null || message.groupId().isBlank())) {
       throw new StackEmuProblem("invalid-request", 400, "FIFO queues need a message group id");
     }
+    MessageAttributes.check(message.attributes());
     var attributes = new HashMap<String, MessageAttributeValue>();
     message.attributes().forEach((key, attribute) -> attributes.put(key, outgoing(attribute)));
     var url = url(name);
@@ -166,6 +166,7 @@ public class SqsOperations {
     try {
       var policy = JSON.readTree(redrivePolicy);
       var arn = policy.path("deadLetterTargetArn").asText("");
+      if (arn.isBlank()) return null;
       return new DeadLetterTarget(
           arn.substring(arn.lastIndexOf(':') + 1), policy.path("maxReceiveCount").asInt(0));
     } catch (JsonProcessingException e) {
@@ -175,17 +176,9 @@ public class SqsOperations {
 
   private static MessageAttributeValue outgoing(MessageAttribute attribute) {
     var value = MessageAttributeValue.builder().dataType(attribute.type());
-    if ("Binary".equals(attribute.type())) {
-      try {
-        value.binaryValue(SdkBytes.fromByteArray(Base64.getDecoder().decode(attribute.value())));
-      } catch (IllegalArgumentException e) {
-        throw new StackEmuProblem(
-            "invalid-request", 400, "A Binary message attribute must be base64");
-      }
-    } else {
-      value.stringValue(attribute.value());
-    }
-    return value.build();
+    return MessageAttributes.isBinary(attribute)
+        ? value.binaryValue(MessageAttributes.binary(attribute)).build()
+        : value.stringValue(attribute.value()).build();
   }
 
   private static MessageAttribute incoming(MessageAttributeValue value) {

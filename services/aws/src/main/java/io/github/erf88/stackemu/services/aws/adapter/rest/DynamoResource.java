@@ -94,13 +94,24 @@ public class DynamoResource {
   @Path("tables/{name}/items")
   public ItemPage items(
       @PathParam("name") String name,
-      @QueryParam("limit") @DefaultValue("50") int limit,
+      @QueryParam("limit")
+          @DefaultValue("50")
+          @Parameter(schema = @Schema(type = SchemaType.INTEGER, minimum = "1", maximum = "100"))
+          String limit,
       @QueryParam("cursor") String cursor) {
-    if (limit < 1 || limit > MAX_LIMIT) {
-      throw new StackEmuProblem(
-          "invalid-request", 400, "The limit must be between 1 and " + MAX_LIMIT);
+    return dynamo().scan(name, limit(limit), cursor);
+  }
+
+  /** Parsed here rather than by JAX-RS, whose failed conversion would be a 404. */
+  private static int limit(String text) {
+    try {
+      var limit = Integer.parseInt(text.strip());
+      if (limit >= 1 && limit <= MAX_LIMIT) return limit;
+    } catch (NumberFormatException e) {
+      // falls through to the same refusal as an out-of-range limit
     }
-    return dynamo().scan(name, limit, cursor);
+    throw new StackEmuProblem(
+        "invalid-request", 400, "The limit must be a number between 1 and " + MAX_LIMIT);
   }
 
   /** Stores the tagged-JSON item, replacing any item with the same key. */

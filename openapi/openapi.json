@@ -372,7 +372,7 @@
       },
       "OutgoingMessage" : {
         "type" : "object",
-        "required" : [ "body", "attributes" ],
+        "required" : [ "body" ],
         "properties" : {
           "body" : {
             "type" : "string"
@@ -421,7 +421,7 @@
       },
       "Publication" : {
         "type" : "object",
-        "required" : [ "message", "structured", "attributes" ],
+        "required" : [ "message", "structured" ],
         "properties" : {
           "message" : {
             "type" : "string"
@@ -821,13 +821,14 @@
             "type" : "string"
           }
         }, {
-          "name" : "limit",
-          "in" : "query",
           "schema" : {
+            "maximum" : 100,
+            "minimum" : 1,
             "type" : "integer",
-            "format" : "int32",
-            "default" : 50
-          }
+            "default" : "50"
+          },
+          "name" : "limit",
+          "in" : "query"
         } ],
         "responses" : {
           "200" : {
@@ -884,6 +885,7 @@
         },
         "responses" : {
           "201" : {
+            "description" : "Created",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -948,6 +950,7 @@
             "type" : "string"
           }
         }, {
+          "required" : true,
           "name" : "key",
           "in" : "query",
           "schema" : {
@@ -1026,6 +1029,7 @@
             "type" : "string"
           }
         }, {
+          "required" : true,
           "name" : "key",
           "in" : "query",
           "schema" : {
@@ -1057,6 +1061,7 @@
             "type" : "boolean"
           }
         }, {
+          "required" : true,
           "name" : "key",
           "in" : "query",
           "schema" : {
@@ -1085,6 +1090,7 @@
             "type" : "string"
           }
         }, {
+          "required" : true,
           "name" : "key",
           "in" : "query",
           "schema" : {

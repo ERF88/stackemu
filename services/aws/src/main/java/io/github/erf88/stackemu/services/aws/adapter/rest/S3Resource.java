@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import software.amazon.awssdk.core.ResponseInputStream;
@@ -55,6 +56,7 @@ public class S3Resource {
   @Consumes(MediaType.APPLICATION_JSON)
   @APIResponse(
       responseCode = "201",
+      description = "Created",
       content = @Content(schema = @Schema(implementation = Bucket.class)))
   public Response createBucket(NewBucket request, UriInfo uri) {
     if (request == null || request.name() == null || request.name().isBlank()) {
@@ -86,7 +88,7 @@ public class S3Resource {
   @Path("buckets/{bucket}/objects")
   public void put(
       @PathParam("bucket") String bucket,
-      @QueryParam("key") String key,
+      @Parameter(required = true) @QueryParam("key") String key,
       @HeaderParam(HttpHeaders.CONTENT_TYPE) String contentType,
       @HeaderParam(HttpHeaders.CONTENT_LENGTH) Long length,
       InputStream body) {
@@ -99,7 +101,9 @@ public class S3Resource {
 
   @GET
   @Path("buckets/{bucket}/objects/metadata")
-  public ObjectDetails details(@PathParam("bucket") String bucket, @QueryParam("key") String key) {
+  public ObjectDetails details(
+      @PathParam("bucket") String bucket,
+      @Parameter(required = true) @QueryParam("key") String key) {
     return s3().details(bucket, requireKey(key));
   }
 
@@ -108,14 +112,16 @@ public class S3Resource {
   @Produces(MediaType.WILDCARD)
   public Response content(
       @PathParam("bucket") String bucket,
-      @QueryParam("key") String key,
+      @Parameter(required = true) @QueryParam("key") String key,
       @QueryParam("download") boolean download) {
     return contentResponse(s3().open(bucket, requireKey(key)), key, download);
   }
 
   @DELETE
   @Path("buckets/{bucket}/objects")
-  public void delete(@PathParam("bucket") String bucket, @QueryParam("key") String key) {
+  public void delete(
+      @PathParam("bucket") String bucket,
+      @Parameter(required = true) @QueryParam("key") String key) {
     s3().delete(bucket, requireKey(key));
   }
 
@@ -136,7 +142,7 @@ public class S3Resource {
     if (download) {
       response.header(
           HttpHeaders.CONTENT_DISPOSITION,
-          "attachment; filename*=UTF-8''" + percentEncode(key.substring(key.lastIndexOf('/') + 1)));
+          "attachment; filename*=UTF-8''" + percentEncode(fileName(key)));
     }
     return response.build();
   }
@@ -150,6 +156,13 @@ public class S3Resource {
     } catch (IllegalArgumentException e) {
       return MediaType.APPLICATION_OCTET_STREAM_TYPE;
     }
+  }
+
+  /** The key's last named segment, so "reports/q4/" downloads as "q4". */
+  private static String fileName(String key) {
+    var segments = key.split("/");
+    for (var i = segments.length - 1; i >= 0; i--) if (!segments[i].isEmpty()) return segments[i];
+    return "download";
   }
 
   /** RFC 5987 value encoding: everything outside the unreserved set becomes UTF-8 percent bytes. */

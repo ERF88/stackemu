@@ -7,16 +7,19 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.erf88.stackemu.core.module.Endpoint;
 import io.github.erf88.stackemu.core.module.ServiceConnection;
 import io.github.erf88.stackemu.services.aws.MiniStack;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.testcontainers.containers.GenericContainer;
+import software.amazon.awssdk.services.dynamodb.model.BillingMode;
 import software.amazon.awssdk.services.dynamodb.model.DescribeTableRequest;
 import software.amazon.awssdk.services.dynamodb.model.KeyType;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.sns.model.ListSubscriptionsByTopicRequest;
+import software.amazon.awssdk.services.sns.model.Subscription;
 import software.amazon.awssdk.services.sqs.model.GetQueueAttributesRequest;
 import software.amazon.awssdk.services.sqs.model.QueueAttributeName;
 
@@ -81,14 +84,24 @@ class AwsProvisionerIT {
             .attributesAsStrings();
     assertThat(attributes).containsEntry("FifoQueue", "true");
     assertThat(subscriptions("notifications")).hasSize(1);
-    var keys =
+    var subscription = subscriptions("notifications").get(0).subscriptionArn();
+    assertThat(
+            aws.sns()
+                .getSubscriptionAttributes(b -> b.subscriptionArn(subscription))
+                .attributes()
+                .getOrDefault("RawMessageDelivery", "false"))
+        .isEqualTo("false");
+    var table =
         aws.dynamo()
             .describeTable(DescribeTableRequest.builder().tableName("customers").build())
-            .table()
-            .keySchema();
-    assertThat(keys)
+            .table();
+    assertThat(table.keySchema())
         .extracting(k -> k.attributeName() + ":" + k.keyType())
         .containsExactlyInAnyOrder("id:" + KeyType.HASH, "createdAt:" + KeyType.RANGE);
+    assertThat(table.attributeDefinitions())
+        .extracting(a -> a.attributeName() + ":" + a.attributeTypeAsString())
+        .containsExactlyInAnyOrder("id:S", "createdAt:N");
+    assertThat(table.billingModeSummary().billingMode()).isEqualTo(BillingMode.PAY_PER_REQUEST);
   }
 
   @Test
@@ -129,8 +142,7 @@ class AwsProvisionerIT {
     assertThat(report.created()).containsExactlyInAnyOrder("isolated", "alerts");
   }
 
-  private java.util.List<software.amazon.awssdk.services.sns.model.Subscription> subscriptions(
-      String topic) {
+  private List<Subscription> subscriptions(String topic) {
     var arn = aws.sns().createTopic(b -> b.name(topic)).topicArn();
     return aws.sns()
         .listSubscriptionsByTopic(ListSubscriptionsByTopicRequest.builder().topicArn(arn).build())

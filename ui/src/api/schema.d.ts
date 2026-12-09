@@ -375,6 +375,7 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description Created */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -470,8 +471,8 @@ export interface paths {
         /** Put */
         put: {
             parameters: {
-                query?: {
-                    key?: string;
+                query: {
+                    key: string;
                 };
                 header?: {
                     "Content-Length"?: number;
@@ -500,8 +501,8 @@ export interface paths {
         /** Delete */
         delete: {
             parameters: {
-                query?: {
-                    key?: string;
+                query: {
+                    key: string;
                 };
                 header?: never;
                 path: {
@@ -535,9 +536,9 @@ export interface paths {
         /** Content */
         get: {
             parameters: {
-                query?: {
+                query: {
                     download?: boolean;
-                    key?: string;
+                    key: string;
                 };
                 header?: never;
                 path: {
@@ -576,8 +577,8 @@ export interface paths {
         /** Details */
         get: {
             parameters: {
-                query?: {
-                    key?: string;
+                query: {
+                    key: string;
                 };
                 header?: never;
                 path: {
@@ -1314,7 +1315,7 @@ export interface components {
         };
         OutgoingMessage: {
             body: string;
-            attributes: {
+            attributes?: {
                 [key: string]: components["schemas"]["MessageAttribute"];
             };
             groupId?: string;
@@ -1332,7 +1333,7 @@ export interface components {
             message: string;
             subject?: string;
             structured: boolean;
-            attributes: {
+            attributes?: {
                 [key: string]: components["schemas"]["MessageAttribute"];
             };
             groupId?: string;
