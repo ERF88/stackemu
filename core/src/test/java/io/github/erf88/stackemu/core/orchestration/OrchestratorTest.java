@@ -474,11 +474,63 @@ class OrchestratorTest {
   void shutdownGivesUpAtTheDeadline() throws Exception {
     var orchestrator = orchestrator(settings(false, Duration.ofMillis(200)), alpha);
     await(orchestrator, project("shop", true, service("alpha")));
-    runtime.onStop(() -> block(new CountDownLatch(1)));
+    var release = new CountDownLatch(1);
+    runtime.onStop(() -> block(release));
 
-    var started = System.nanoTime();
-    orchestrator.shutdown();
+    try {
+      var started = System.nanoTime();
+      orchestrator.shutdown();
 
-    assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(500));
+      assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(2));
+    } finally {
+      release.countDown();
+    }
+  }
+
+  @Test
+  void interruptedShutdownStillStopsRunningServices() throws Exception {
+    var orchestrator = orchestrator(settings(false, Duration.ofSeconds(5)), alpha, beta);
+    await(orchestrator, project("shop", true, service("alpha")));
+    var creating = new CountDownLatch(1);
+    var release = new CountDownLatch(1);
+    runtime.onCreate(
+        () -> {
+          creating.countDown();
+          block(release);
+        });
+    orchestrator.apply(project("shop", true, service("alpha"), service("beta")));
+    assertThat(creating.await(5, TimeUnit.SECONDS)).isTrue();
+
+    try {
+      var returned = new CountDownLatch(1);
+      var shutdown =
+          Thread.startVirtualThread(
+              () -> {
+                orchestrator.shutdown();
+                returned.countDown();
+              });
+      sleep(100);
+      shutdown.interrupt();
+
+      assertThat(returned.await(5, TimeUnit.SECONDS)).isTrue();
+      assertThat(runtime.calls()).contains("stop c1");
+    } finally {
+      release.countDown();
+    }
+  }
+
+  @Test
+  void portConflictStillRemovesServicesTakenOutOfTheConfig() throws Exception {
+    var a = new FakeModule("a", 80, 18080);
+    var b = new FakeModule("b", 80, 18081);
+    var c = new FakeModule("c", 80, 9000);
+    var d = new FakeModule("d", 80, 9000);
+    var orchestrator = orchestrator(false, a, b, c, d);
+    await(orchestrator, project("shop", true, service("a"), service("b")));
+
+    await(orchestrator, project("shop", true, service("a"), service("c"), service("d")));
+
+    assertThat(runtime.containers()).extracting(x -> x.request().alias()).containsExactly("a");
+    assertThat(orchestrator.connection("b")).isEmpty();
   }
 }

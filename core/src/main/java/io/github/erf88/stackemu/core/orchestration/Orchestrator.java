@@ -13,6 +13,7 @@ import io.github.erf88.stackemu.core.runtime.HealthProbe;
 import io.github.erf88.stackemu.core.runtime.ImageUnavailableException;
 import io.github.erf88.stackemu.core.runtime.PortInUseException;
 import io.github.erf88.stackemu.core.runtime.RuntimeUnavailableException;
+import java.lang.System.Logger.Level;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
@@ -36,6 +38,7 @@ import java.util.concurrent.TimeoutException;
  */
 public final class Orchestrator {
   private static final long PULL_EVENT_INTERVAL_MS = 500;
+  private static final System.Logger LOG = System.getLogger(Orchestrator.class.getName());
 
   private final ContainerRuntime runtime;
   private final HealthProbe probe;
@@ -70,7 +73,11 @@ public final class Orchestrator {
   /** Completes when every declared service is ready, degraded, or failed. */
   public CompletableFuture<Void> apply(ProjectConfig config) {
     if (closed) return CompletableFuture.completedFuture(null);
-    return CompletableFuture.runAsync(() -> reconcile(config), worker);
+    try {
+      return CompletableFuture.runAsync(() -> reconcile(config), worker);
+    } catch (RejectedExecutionException e) {
+      return CompletableFuture.completedFuture(null); // shutdown started after the check above
+    }
   }
 
   public List<ServiceState> states() {
@@ -103,13 +110,25 @@ public final class Orchestrator {
     var deadline = System.nanoTime() + settings.shutdownTimeout().toNanos();
     closed = true;
     worker.shutdown();
+    var interrupted = false;
     try {
-      if (!worker.awaitTermination(remaining(deadline), TimeUnit.NANOSECONDS)) worker.shutdownNow();
+      if (!worker.awaitTermination(remaining(deadline), TimeUnit.NANOSECONDS)) {
+        worker.shutdownNow();
+        LOG.log(Level.WARNING, "an apply was still running at shutdown; it was cancelled");
+      }
     } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      return;
+      // Asked to hurry: skip the wait, but still stop what is running.
+      worker.shutdownNow();
+      interrupted = true;
     }
-    if (settings.keepServices()) return;
+    try {
+      if (!settings.keepServices()) stopAll(deadline);
+    } finally {
+      if (interrupted) Thread.currentThread().interrupt();
+    }
+  }
+
+  private void stopAll(long deadline) {
     var stopTimeout = min(settings.stopTimeout(), Duration.ofNanos(remaining(deadline)));
     var stops = new ArrayList<CompletableFuture<Void>>();
     var stopper = Executors.newVirtualThreadPerTaskExecutor();
@@ -123,8 +142,10 @@ public final class Orchestrator {
           .get(remaining(deadline), TimeUnit.NANOSECONDS);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
+      LOG.log(Level.WARNING, "interrupted while stopping services; some may still be running");
     } catch (ExecutionException | TimeoutException e) {
-      // Shutting down: what could not be stopped in time is left to Docker.
+      // What could not be stopped in time is left to Docker; the next start adopts or removes it.
+      LOG.log(Level.WARNING, "some services did not stop in time and were left to Docker");
     }
   }
 
@@ -132,7 +153,7 @@ public final class Orchestrator {
     try {
       runtime.stop(containerId, timeout);
     } catch (RuntimeException e) {
-      // Shutting down: a container that cannot be stopped is left to Docker.
+      LOG.log(Level.WARNING, "could not stop " + serviceId + "; it was left to Docker", e);
     }
     update(serviceId, ServiceStatus.STOPPED, null, imageOf(serviceId), List.of());
   }
@@ -166,6 +187,7 @@ public final class Orchestrator {
           e.getMessage() + "; give one of them another port: under services.<id> in stackemu.yaml";
       for (var id : declared)
         if (e.serviceIds().contains(id)) fail(id, FailureCause.PORT_CONFLICT, detail, imageOf(id));
+      removeUndeclared(config.project(), declared);
       return;
     }
     current = desired;
@@ -215,6 +237,19 @@ public final class Orchestrator {
         }
       }
       CompletableFuture.allOf(checks.toArray(CompletableFuture[]::new)).join();
+    }
+  }
+
+  /** Without a desired state nothing can be planned, but services taken out still go away. */
+  private void removeUndeclared(String project, Set<String> declared) {
+    try {
+      for (var container : runtime.listManaged(project))
+        if (!declared.contains(container.serviceId())) remove(container);
+    } catch (RuntimeException e) {
+      activity(
+          Activity.Level.ERROR,
+          "activity.serviceFailed",
+          Map.of("service", project, "detail", detail(e)));
     }
   }
 

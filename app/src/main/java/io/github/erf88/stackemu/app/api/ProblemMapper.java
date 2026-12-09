@@ -34,9 +34,10 @@ public class ProblemMapper {
   @ServerExceptionMapper
   public Response unexpected(RuntimeException e) {
     for (var translator : translators) {
-      var problem = translator.translate(e);
-      if (problem.isPresent()) {
-        return response(problem.get().status(), problem.get().kind(), problem.get().getMessage());
+      var translated = translator.translate(e);
+      if (translated.isPresent()) {
+        LOG.debugf(e, "API failure translated to %s", translated.get().kind());
+        return problem(translated.get());
       }
     }
     LOG.error("unexpected API failure", e);

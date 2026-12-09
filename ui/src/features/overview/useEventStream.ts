@@ -27,13 +27,13 @@ export function useEventStream() {
       const item: Activity = JSON.parse(event.data);
       update(client, (view) => ({ ...view, activity: [item, ...view.activity].slice(0, ACTIVITY_LIMIT) }));
     };
-    // After a reconnect, events may have been missed: read the whole state again.
-    source.onopen = () => void client.invalidateQueries({ queryKey: PLATFORM_KEY });
-    source.addEventListener("service-state", onState);
     const onRemoved = (event: MessageEvent<string>) => {
       const { serviceId }: { serviceId: string } = JSON.parse(event.data);
       update(client, (view) => ({ ...view, services: view.services.filter((s) => s.id !== serviceId) }));
     };
+    // After a reconnect, events may have been missed: read the whole state again.
+    source.onopen = () => void client.invalidateQueries({ queryKey: PLATFORM_KEY });
+    source.addEventListener("service-state", onState);
     source.addEventListener("activity", onActivity);
     source.addEventListener("service-removed", onRemoved);
     return () => source.close();
