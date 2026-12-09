@@ -167,6 +167,30 @@
       "connectionLost": "A conexão com o fluxo foi perdida.",
       "skipped_one": "{{count}} mensagem ignorada para acompanhar o ritmo. Restrinja o fluxo com um filtro ou um início mais recente.",
       "skipped_other": "{{count}} mensagens ignoradas para acompanhar o ritmo. Restrinja o fluxo com um filtro ou um início mais recente."
+    },
+    "group": {
+      "loadFailed": "Não foi possível carregar o grupo de consumidores",
+      "members": "Membros",
+      "noMembers": "Nenhum consumidor está conectado a este grupo.",
+      "clientId": "ID do cliente",
+      "host": "Host",
+      "assignments": "Atribuições",
+      "offsets": "Offsets",
+      "noOffsets": "Este grupo não tem offsets confirmados.",
+      "committed": "Confirmado",
+      "lag": "Lag",
+      "resetOffsets": "Redefinir offsets",
+      "resetTitle": "Redefinir offsets de {{topic}}",
+      "resetDescription": "O grupo {{group}} voltará a ler {{topic}} a partir da posição escolhida abaixo. Registros já lidos podem ser processados de novo.",
+      "resetBlocked": "Pare os consumidores do grupo para redefinir seus offsets",
+      "resetTo": "Redefinir para",
+      "earliest": "Mais antigo",
+      "latest": "Mais recente",
+      "atTime": "Um horário",
+      "time": "Horário",
+      "totalLag": "Lag total",
+      "partition": "Partição",
+      "end": "Offset final"
     }
   },
   "aws": {

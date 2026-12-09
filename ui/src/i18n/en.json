@@ -167,6 +167,30 @@
       "connectionLost": "The connection to the stream was lost.",
       "skipped_one": "{{count}} message skipped to keep up. Narrow the stream with a filter or a later start.",
       "skipped_other": "{{count}} messages skipped to keep up. Narrow the stream with a filter or a later start."
+    },
+    "group": {
+      "loadFailed": "Could not load the consumer group",
+      "members": "Members",
+      "noMembers": "No consumer is connected to this group.",
+      "clientId": "Client ID",
+      "host": "Host",
+      "assignments": "Assignments",
+      "offsets": "Offsets",
+      "noOffsets": "This group has no committed offsets.",
+      "committed": "Committed",
+      "lag": "Lag",
+      "resetOffsets": "Reset offsets",
+      "resetTitle": "Reset offsets of {{topic}}",
+      "resetDescription": "The group {{group}} will read {{topic}} again from the position chosen below. Records already read may be processed twice.",
+      "resetBlocked": "Stop the group's consumers to reset its offsets",
+      "resetTo": "Reset to",
+      "earliest": "Earliest",
+      "latest": "Latest",
+      "atTime": "A time",
+      "time": "Time",
+      "totalLag": "Total lag",
+      "partition": "Partition",
+      "end": "End offset"
     }
   },
   "aws": {

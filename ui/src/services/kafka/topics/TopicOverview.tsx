@@ -4,8 +4,6 @@ import { MetricCard } from "@/components/resource/MetricCard";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { TopicDetails } from "../api";
 
-// the group page is not a typed route yet
-const groupPage = (group: string): string => `/services/kafka/groups/${group}`;
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 /** Message count, rate and total lag as cards, then the partitions with their offsets and leader. */
@@ -71,7 +69,11 @@ export function TopicGroups({ topic }: { topic: TopicDetails }) {
         {topic.groups.map(({ group, lag }) => (
           <TableRow key={group}>
             <TableCell>
-              <Link to={groupPage(group)} className="text-accent-text underline">
+              <Link
+                to="/services/kafka/groups/$group"
+                params={{ group }}
+                className="text-accent-text underline"
+              >
                 {group}
               </Link>
             </TableCell>

@@ -206,3 +206,20 @@ it("producingRefreshesTheTopic", async () => {
   await dialog.findByText("Produced to partition 0 at offset 40");
   await waitFor(() => expect(reads).toBe(2)); // well before the 5 s poll
 });
+
+it("groupLinksEncodeTheGroupName", async () => {
+  server.use(
+    http.get(`${base}/orders`, () =>
+      HttpResponse.json(kafkaFixtures.topicDetails("orders", { groups: [{ group: "a/b%c", lag: 1 }] })),
+    ),
+  );
+  renderWithProviders(<Harness />);
+  await screen.findByText("3 partitions");
+
+  openTab("Groups");
+
+  expect(await screen.findByRole("link", { name: "a/b%c" })).toHaveAttribute(
+    "href",
+    "/services/kafka/groups/a%2Fb%25c",
+  );
+});

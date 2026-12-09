@@ -25,6 +25,8 @@ export function ConfirmDialog({
   typeToConfirm,
   onConfirm,
   trigger,
+  disabled = false,
+  onClose,
 }: {
   title: string;
   description: ReactNode;
@@ -33,6 +35,10 @@ export function ConfirmDialog({
   // biome-ignore lint/suspicious/noConfusingVoidType: callers pass plain handlers as well as async ones
   onConfirm: () => Promise<unknown> | void;
   trigger: ReactNode;
+  /** Holds the confirm button back while what the dialog asks for is incomplete. */
+  disabled?: boolean;
+  /** Called each time the dialog closes, however it closes, so the caller can drop what it was showing. */
+  onClose?: () => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -45,6 +51,7 @@ export function ConfirmDialog({
       await onConfirm();
       setOpen(false);
       setTyped("");
+      onClose?.();
     } catch {
       // the caller reports the failure; the dialog stays open so the action can be retried
     } finally {
@@ -57,7 +64,10 @@ export function ConfirmDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setTyped("");
+        if (!next) {
+          setTyped("");
+          onClose?.();
+        }
       }}
     >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
@@ -85,7 +95,7 @@ export function ConfirmDialog({
           </DialogClose>
           <Button
             variant="danger"
-            disabled={pending || (typeToConfirm !== undefined && typed !== typeToConfirm)}
+            disabled={disabled || pending || (typeToConfirm !== undefined && typed !== typeToConfirm)}
             onClick={confirm}
           >
             {confirmLabel}
