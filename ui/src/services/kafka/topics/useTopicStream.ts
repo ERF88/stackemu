@@ -31,9 +31,25 @@ const opening = (generation: string): Stream => ({
   state: "connecting",
 });
 
+/** Why the stream URL refused to open, from the problem it answers; undefined when it does not say. */
+async function refusal(url: string, signal: AbortSignal) {
+  try {
+    const response = await fetch(new URL(url, globalThis.location.href), { signal });
+    if (response.ok) {
+      await response.body?.cancel(); // it opens now: drop this second stream
+      return undefined;
+    }
+    const problem: { detail?: string; title?: string } = await response.json();
+    return problem.detail ?? problem.title;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * A topic's messages over server-sent events: the newest 1,000 rows, how many arrived and how many the server skipped.
  * A `failed` event or a transport error ends it for good (a reconnect would replay from the start); `restart` reopens.
+ * EventSource hides why a stream did not open (409 not ready, 404 no topic), so that cause is fetched once.
  */
 export function useTopicStream(topic: string, options: StreamOptions) {
   const { t } = useTranslation();
@@ -46,12 +62,18 @@ export function useTopicStream(topic: string, options: StreamOptions) {
   useEffect(() => {
     setStream(opening(generation));
     const source = new EventSource(url);
+    const ended = new AbortController();
+    let opened = false;
     const stop = (error: string) => {
       source.close();
       setStream((now) => ({ ...now, state: "stopped", error }));
     };
-    source.onopen = () => setStream((now) => (now.state === "connecting" ? { ...now, state: "live" } : now));
+    source.onopen = () => {
+      opened = true;
+      setStream((now) => (now.state === "connecting" ? { ...now, state: "live" } : now));
+    };
     source.addEventListener("messages", (event) => {
+      opened = true;
       const batch: MessageBatch = JSON.parse((event as MessageEvent<string>).data);
       setStream((now) => ({
         ...now,
@@ -65,8 +87,17 @@ export function useTopicStream(topic: string, options: StreamOptions) {
       const problem: { detail?: string; title?: string } = JSON.parse((event as MessageEvent<string>).data);
       stop(problem.detail ?? problem.title ?? t("kafka.messages.connectionLost"));
     });
-    source.onerror = () => stop(t("kafka.messages.connectionLost"));
-    return () => source.close();
+    source.onerror = () => {
+      if (opened) return stop(t("kafka.messages.connectionLost"));
+      source.close();
+      refusal(url, ended.signal).then((cause) => {
+        if (!ended.signal.aborted) stop(cause ?? t("kafka.messages.connectionLost"));
+      });
+    };
+    return () => {
+      ended.abort();
+      source.close();
+    };
   }, [generation]);
 
   // until the effect has reopened the stream, the previous connection's rows must not show

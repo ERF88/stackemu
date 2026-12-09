@@ -1,7 +1,9 @@
 import "@/i18n";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
 import { FakeEventSource } from "@/test/event-source";
+import { server } from "@/test/server";
 import type { StreamOptions } from "../api";
 import { type KafkaMessage, useTopicStream } from "./useTopicStream";
 
@@ -51,12 +53,13 @@ it("closesOnFailedAndReportsTheCause", () => {
 
 it("stopsOnATransportErrorWithoutReconnecting", () => {
   const { result } = renderHook(() => useTopicStream("orders", { start: "latest" }));
+  act(() => FakeEventSource.latest().onopen?.());
 
   act(() => FakeEventSource.latest().fail());
 
   expect(FakeEventSource.latest().closed).toBe(true);
   expect(result.current.state).toBe("stopped");
-  expect(result.current.error).toBeTruthy();
+  expect(result.current.error).toBe("The connection to the stream was lost.");
   expect(FakeEventSource.instances).toHaveLength(1);
 });
 
@@ -91,4 +94,40 @@ it("reopensWhenTheOptionsChange", () => {
 
   unmount();
   expect(FakeEventSource.latest().closed).toBe(true);
+});
+
+const streamUrl = "/api/v1/services/kafka/topics/orders/messages/stream";
+
+it("anOpenFailureShowsTheProblemTheServerAnswers", async () => {
+  server.use(
+    http.get(streamUrl, () =>
+      HttpResponse.json(
+        {
+          type: "urn:stackemu:problem:service-not-ready",
+          title: "Conflict",
+          status: 409,
+          detail: "Kafka is starting",
+        },
+        { status: 409, headers: { "Content-Type": "application/problem+json" } },
+      ),
+    ),
+  );
+  const { result } = renderHook(() => useTopicStream("orders", { start: "latest" }));
+
+  act(() => FakeEventSource.latest().fail());
+
+  await waitFor(() => expect(result.current.error).toBe("Kafka is starting"));
+  expect(result.current.state).toBe("stopped");
+  expect(FakeEventSource.latest().closed).toBe(true);
+  expect(FakeEventSource.instances).toHaveLength(1);
+});
+
+it("anOpenFailureWithoutAProblemIsAConnectionLoss", async () => {
+  server.use(http.get(streamUrl, () => HttpResponse.error()));
+  const { result } = renderHook(() => useTopicStream("orders", { start: "latest" }));
+
+  act(() => FakeEventSource.latest().fail());
+
+  await waitFor(() => expect(result.current.error).toBe("The connection to the stream was lost."));
+  expect(result.current.state).toBe("stopped");
 });
