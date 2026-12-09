@@ -37,6 +37,8 @@ public record KafkaClients(Admin admin, Producer<byte[], byte[]> producer, Strin
                 "all",
                 ProducerConfig.LINGER_MS_CONFIG,
                 0,
+                ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG,
+                10_000,
                 ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG,
                 15_000));
     return new KafkaClients(admin, producer, bootstrap);
