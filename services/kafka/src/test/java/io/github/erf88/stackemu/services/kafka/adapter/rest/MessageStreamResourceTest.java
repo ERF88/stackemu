@@ -2,6 +2,7 @@ package io.github.erf88.stackemu.services.kafka.adapter.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.erf88.stackemu.services.kafka.application.BlockingConsumer;
 import io.github.erf88.stackemu.services.kafka.application.MessageTail;
 import io.github.erf88.stackemu.services.kafka.application.TailStart;
 import io.smallrye.mutiny.helpers.test.AssertSubscriber;
@@ -9,46 +10,116 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.apache.kafka.clients.consumer.CloseOptions;
+import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.MockConsumer;
 import org.apache.kafka.common.PartitionInfo;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.UnknownTopicOrPartitionException;
 import org.jboss.resteasy.reactive.server.jaxrs.SseImpl;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MessageStreamResourceTest {
   private static final String TOPIC = "orders";
 
-  private final MockConsumer<byte[], byte[]> consumer = new MockConsumer<>("earliest");
   private final MessageStreamResource resource =
       new MessageStreamResource(null, new KafkaProblems());
 
-  @BeforeEach
-  void topic() {
+  /** Polls return at once, so the pump spends its ticks asleep; it remembers who closed it. */
+  private static final class QuickConsumer extends MockConsumer<byte[], byte[]> {
+    final AtomicInteger polls = new AtomicInteger();
+    volatile Thread closedBy;
+
+    QuickConsumer() {
+      super("earliest");
+    }
+
+    @Override
+    public synchronized ConsumerRecords<byte[], byte[]> poll(Duration timeout) {
+      polls.incrementAndGet();
+      return super.poll(timeout);
+    }
+
+    @Override
+    public synchronized void close(CloseOptions options) {
+      closedBy = Thread.currentThread();
+      super.close(options);
+    }
+  }
+
+  private static <T extends MockConsumer<byte[], byte[]>> T withTopic(T consumer) {
     var partition = new TopicPartition(TOPIC, 0);
     consumer.updatePartitions(TOPIC, List.of(new PartitionInfo(TOPIC, 0, null, null, null)));
     consumer.updateBeginningOffsets(Map.of(partition, 0L));
     consumer.updateEndOffsets(Map.of(partition, 0L));
+    return consumer;
   }
 
   @Test
-  void cancellingTheStreamClosesTheTail() {
+  void aQuietStreamSendsKeepAliveComments() {
+    var consumer = withTopic(new QuickConsumer());
+    var tail = new MessageTail(consumer, TOPIC, new TailStart.Latest(), null, null);
+    var started = System.nanoTime();
+    var subscriber =
+        resource.stream(tail, SseImpl.INSTANCE, Duration.ofMillis(400))
+            .subscribe()
+            .withSubscriber(AssertSubscriber.create(10));
+
+    subscriber.awaitItems(2, Duration.ofSeconds(3));
+    var elapsed = Duration.ofNanos(System.nanoTime() - started);
+    subscriber.cancel();
+
+    assertThat(subscriber.getItems())
+        .allSatisfy(
+            event -> {
+              assertThat(event.getComment()).isEqualTo("keep-alive");
+              assertThat(event.getName()).isNull();
+              assertThat(event.getData()).isNull();
+            });
+    assertThat(elapsed)
+        .as("one comment per quiet interval, not per tick")
+        .isGreaterThan(Duration.ofMillis(700));
+  }
+
+  @Test
+  void cancellingClosesTheTailOnThePumpThread() {
+    var consumer = withTopic(new QuickConsumer());
     var tail = new MessageTail(consumer, TOPIC, new TailStart.Latest(), null, null);
     var subscriber =
         resource.stream(tail, SseImpl.INSTANCE)
             .subscribe()
             .withSubscriber(AssertSubscriber.create(10));
+    while (consumer.polls.get() == 0) Thread.onSpinWait();
+    sleep(50); // the pump is now asleep between ticks, holding nothing
 
     subscriber.cancel();
 
-    var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
-    while (!consumer.closed() && System.nanoTime() < deadline) Thread.onSpinWait();
-    assertThat(consumer.closed()).isTrue();
+    awaitClosed(consumer);
+    assertThat(consumer.closedBy).isNotSameAs(Thread.currentThread());
+    assertThat(consumer.closedBy.getName()).isEqualTo("kafka-tail");
+  }
+
+  @Test
+  void cancellingEndsABlockedPollAtOnce() {
+    var consumer = withTopic(new BlockingConsumer());
+    var tail = new MessageTail(consumer, TOPIC, new TailStart.Latest(), null, null);
+    var subscriber =
+        resource.stream(tail, SseImpl.INSTANCE)
+            .subscribe()
+            .withSubscriber(AssertSubscriber.create(10));
+    while (!consumer.polling) Thread.onSpinWait();
+
+    subscriber.cancel(); // without a wakeup the poll would block for 5 s
+
+    awaitClosed(consumer);
+    assertThat(consumer.closedBy.getName()).isEqualTo("kafka-tail");
+    assertThat(consumer.misuse).isEmpty();
   }
 
   @Test
   void aFailingTailEndsWithOneFailedEvent() {
+    var consumer = withTopic(new MockConsumer<byte[], byte[]>("earliest"));
     var tail = new MessageTail(consumer, TOPIC, new TailStart.Latest(), null, null);
     consumer.scheduleNopPollTask();
     consumer.schedulePollTask(
@@ -69,8 +140,22 @@ class MessageStreamResourceTest {
         .containsEntry("type", "urn:stackemu:problem:not-found")
         .containsEntry("status", 404)
         .containsEntry("detail", "orders is gone");
+    awaitClosed(consumer);
+  }
+
+  /** Closed within 1 s of the cancellation or the failure. */
+  private static void awaitClosed(MockConsumer<byte[], byte[]> consumer) {
     var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
     while (!consumer.closed() && System.nanoTime() < deadline) Thread.onSpinWait();
     assertThat(consumer.closed()).isTrue();
+  }
+
+  private static void sleep(long millis) {
+    try {
+      Thread.sleep(millis);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new AssertionError(e);
+    }
   }
 }

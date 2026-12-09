@@ -28,9 +28,11 @@ import org.apache.kafka.common.errors.WakeupException;
  * Reads one topic from a start position, as batches of decoded and filtered messages.
  *
  * <p>The consumer is used by one thread at a time: {@link #next()} and the closing of the consumer
- * both run under {@code using}. {@link #close()} may come from any thread; it only raises {@code
- * closing} and wakes the consumer up (the one call Kafka allows from another thread), and whichever
- * side next holds the lock closes the consumer.
+ * both run under {@code using}. {@link #stop()} may come from any thread and never closes anything:
+ * it raises {@code closing} and wakes the consumer up (the one call Kafka allows from another
+ * thread), so a poll in progress ends and its thread closes the consumer on the way out. {@link
+ * #close()} stops and then closes the consumer, unless another thread is inside {@link #next()},
+ * which then closes it itself.
  */
 public final class MessageTail implements AutoCloseable {
   static final int BATCH = 50;
@@ -110,11 +112,20 @@ public final class MessageTail implements AutoCloseable {
     }
   }
 
-  /** Closes the consumer; safe from any thread, and more than once. */
-  @Override
-  public void close() {
+  /**
+   * Asks the tail to stop, from any thread, without closing the consumer: a poll in progress ends
+   * at once and closes it, and any later {@link #next()} answers empty; the user's {@link #close()}
+   * closes it otherwise.
+   */
+  public void stop() {
     closing = true;
     if (!closed) consumer.wakeup();
+  }
+
+  /** Stops and closes the consumer; safe from any thread, and more than once. */
+  @Override
+  public void close() {
+    stop();
     closeIfAsked();
   }
 

@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.sse.OutboundSseEvent;
 import jakarta.ws.rs.sse.Sse;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -28,13 +29,15 @@ import org.jboss.logging.Logger;
 
 /**
  * A topic's messages, live, as Server-Sent Events: {@code messages} batches, then maybe one {@code
- * failed}.
+ * failed}. A quiet stream sends a {@code keep-alive} comment every 15 s, so a connection that is
+ * gone fails a write and ends the stream.
  */
 @Path("/v1/services/kafka/topics/{name}/messages/stream")
 @Tag(name = "Kafka topics")
 public class MessageStreamResource {
   private static final Logger LOG = Logger.getLogger(MessageStreamResource.class);
   private static final long TICK_NANOS = TimeUnit.MILLISECONDS.toNanos(250);
+  private static final Duration KEEP_ALIVE = Duration.ofSeconds(15);
 
   private final CurrentKafka kafka;
   private final KafkaProblems problems;
@@ -68,24 +71,42 @@ public class MessageStreamResource {
     return stream(new MessageTail(reader, name, from, key, contains), sse);
   }
 
-  /** Pumps an open tail on its own virtual thread; the tail closes when the stream ends. */
   Multi<OutboundSseEvent> stream(MessageTail tail, Sse sse) {
+    return stream(tail, sse, KEEP_ALIVE);
+  }
+
+  /**
+   * Pumps an open tail on its own virtual thread, which alone uses and closes the tail's consumer:
+   * the end of the stream only stops the tail, waking a poll up, since it may run on an event loop.
+   */
+  Multi<OutboundSseEvent> stream(MessageTail tail, Sse sse, Duration keepAlive) {
     return Multi.createFrom()
         .emitter(
             emitter -> {
-              emitter.onTermination(tail::close);
-              Thread.ofVirtual().name("kafka-tail").start(() -> pump(tail, sse, emitter));
+              emitter.onTermination(tail::stop);
+              Thread.ofVirtual()
+                  .name("kafka-tail")
+                  .start(() -> pump(tail, sse, emitter, keepAlive.toNanos()));
             });
   }
 
-  private void pump(MessageTail tail, Sse sse, MultiEmitter<? super OutboundSseEvent> emitter) {
+  private void pump(
+      MessageTail tail,
+      Sse sse,
+      MultiEmitter<? super OutboundSseEvent> emitter,
+      long keepAliveNanos) {
     try {
+      var sent = System.nanoTime();
       while (!emitter.isCancelled()) {
         var tick = System.nanoTime();
         var batch = tail.next();
         if (emitter.isCancelled()) return;
         if (!batch.messages().isEmpty() || batch.omitted() > 0) {
           emitter.emit(event(sse, "messages", batch));
+          sent = tick;
+        } else if (tick - sent >= keepAliveNanos) {
+          emitter.emit(sse.newEventBuilder().comment("keep-alive").build());
+          sent = tick;
         }
         var rest = TICK_NANOS - (System.nanoTime() - tick);
         if (rest > 0) TimeUnit.NANOSECONDS.sleep(rest);
@@ -98,7 +119,7 @@ public class MessageStreamResource {
         emitter.complete();
       }
     } finally {
-      tail.close(); // closes on this thread when no one else did
+      tail.close(); // the only close: this thread is the consumer's only user
     }
   }
 
