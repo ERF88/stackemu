@@ -16,11 +16,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /** Turns a project configuration into the containers it needs. */
 public final class DesiredStateFactory {
+  private static final Pattern HOST_PORT = Pattern.compile("\\{hostPort:([a-z0-9-]+)}");
   private static final JsonMapper CANONICAL =
       JsonMapper.builder()
           .addModule(new Jdk8Module())
@@ -100,7 +103,7 @@ public final class DesiredStateFactory {
         settings.image().orElse(spec.image()),
         network,
         descriptor.id(),
-        spec.env(),
+        env(descriptor.id(), spec.env(), ports),
         spec.command(),
         ports,
         volume,
@@ -108,6 +111,32 @@ public final class DesiredStateFactory {
             Labels.PROJECT, config.project(),
             Labels.SERVICE, descriptor.id(),
             Labels.VERSION, stackemuVersion));
+  }
+
+  /** Replaces each {@code {hostPort:<name>}} with the bound host port of that port. */
+  private static Map<String, String> env(
+      String serviceId, Map<String, String> env, List<PortBinding> ports) {
+    var resolved = new HashMap<String, String>();
+    env.forEach(
+        (key, value) ->
+            resolved.put(
+                key,
+                HOST_PORT
+                    .matcher(value)
+                    .replaceAll(
+                        match ->
+                            ports.stream()
+                                .filter(port -> port.name().equals(match.group(1)))
+                                .findFirst()
+                                .map(port -> String.valueOf(port.hostPort()))
+                                .orElseThrow(
+                                    () ->
+                                        new IllegalStateException(
+                                            "env placeholder {hostPort:"
+                                                + match.group(1)
+                                                + "} names no port of "
+                                                + serviceId)))));
+    return resolved;
   }
 
   /** First 12 hex characters of SHA-256 over the request without its labels. */

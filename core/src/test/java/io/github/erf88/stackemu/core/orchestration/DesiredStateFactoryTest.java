@@ -6,8 +6,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.erf88.stackemu.core.module.ModuleRegistry;
+import io.github.erf88.stackemu.core.module.PortSpec;
 import io.github.erf88.stackemu.core.testing.FakeModule;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class DesiredStateFactoryTest {
@@ -97,5 +99,34 @@ class DesiredStateFactoryTest {
                 .services()
                 .getFirst()
                 .specHash());
+  }
+
+  @Test
+  void envPlaceholderTakesTheBoundHostPort() {
+    var module =
+        FakeModule.withPorts(
+            "fake",
+            Map.of("ADV", "EXTERNAL://localhost:{hostPort:p}"),
+            new PortSpec("p", 9092, 9092));
+    var factory = factory("1.0.0", module);
+
+    var moved = factory.from(project("shop", true, service("fake", 29092))).services().getFirst();
+    var defaulted = factory.from(project("shop", true, service("fake"))).services().getFirst();
+
+    assertThat(moved.request().env()).containsEntry("ADV", "EXTERNAL://localhost:29092");
+    assertThat(defaulted.request().env()).containsEntry("ADV", "EXTERNAL://localhost:9092");
+    assertThat(moved.specHash()).isNotEqualTo(defaulted.specHash());
+  }
+
+  @Test
+  void unknownPlaceholderPortFails() {
+    var module =
+        FakeModule.withPorts(
+            "fake", Map.of("ADV", "localhost:{hostPort:nope}"), new PortSpec("p", 9092, 9092));
+    var factory = factory("1.0.0", module);
+
+    assertThatThrownBy(() -> factory.from(project("shop", true, service("fake"))))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("env placeholder {hostPort:nope} names no port of fake");
   }
 }

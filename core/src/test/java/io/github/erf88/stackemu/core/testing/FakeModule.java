@@ -22,6 +22,7 @@ public final class FakeModule implements ServiceModule {
   public static final String IMAGE = "traefik/whoami:v1.10";
   private static final ObjectMapper JSON = new ObjectMapper();
 
+  private final String primaryPort;
   private final ServiceDescriptor descriptor;
   private final List<ServiceConnection> provisioned = new CopyOnWriteArrayList<>();
   private volatile ProvisionReport report = new ProvisionReport(List.of(), List.of(), List.of());
@@ -40,13 +41,28 @@ public final class FakeModule implements ServiceModule {
 
   private FakeModule(
       String id, List<PortSpec> ports, Optional<String> dataPath, Duration startTimeout) {
+    this(id, ports, Map.of(), dataPath, startTimeout);
+  }
+
+  private FakeModule(
+      String id,
+      List<PortSpec> ports,
+      Map<String, String> env,
+      Optional<String> dataPath,
+      Duration startTimeout) {
+    primaryPort = ports.isEmpty() ? "http" : ports.getFirst().name();
     descriptor =
         new ServiceDescriptor(
             id,
             "Fake " + id,
             "#4f46e5",
-            new ContainerSpec(IMAGE, ports, Map.of(), List.of(), dataPath),
-            new HealthCheck.HttpCheck("http", "/", startTimeout));
+            new ContainerSpec(IMAGE, ports, env, List.of(), dataPath),
+            new HealthCheck.HttpCheck(primaryPort, "/", startTimeout));
+  }
+
+  /** A module with the given ports and env; the first port is the one probed and advertised. */
+  public static FakeModule withPorts(String id, Map<String, String> env, PortSpec... ports) {
+    return new FakeModule(id, List.of(ports), env, Optional.empty(), Duration.ofSeconds(30));
   }
 
   public static FakeModule withStartTimeout(String id, int hostPort, Duration startTimeout) {
@@ -98,7 +114,7 @@ public final class FakeModule implements ServiceModule {
 
   @Override
   public List<ConnectionInfo> connections(ServiceConnection connection) {
-    var http = connection.external().get("http");
+    var http = connection.external().get(primaryPort);
     return List.of(
         new ConnectionInfo(
             descriptor.id() + ".endpoint",

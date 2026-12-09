@@ -380,11 +380,14 @@ public final class Orchestrator {
     var inside = runtime.selfContainerId().isPresent();
     var internal = new HashMap<String, Endpoint>();
     var external = new HashMap<String, Endpoint>();
+    var networkPorts = new HashMap<String, Integer>();
+    for (var spec : service.module().descriptor().container().ports())
+      networkPorts.put(spec.name(), spec.networkPort());
     for (var port : service.request().ports()) {
       internal.put(
           port.name(),
           inside
-              ? new Endpoint(service.request().alias(), port.containerPort())
+              ? new Endpoint(service.request().alias(), networkPorts.get(port.name()))
               : new Endpoint("127.0.0.1", port.hostPort()));
       external.put(port.name(), new Endpoint("localhost", port.hostPort()));
     }

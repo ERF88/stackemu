@@ -8,6 +8,7 @@ import io.github.erf88.stackemu.core.config.ProjectConfig;
 import io.github.erf88.stackemu.core.event.PlatformEvent;
 import io.github.erf88.stackemu.core.module.Endpoint;
 import io.github.erf88.stackemu.core.module.ModuleRegistry;
+import io.github.erf88.stackemu.core.module.PortSpec;
 import io.github.erf88.stackemu.core.module.ServiceModule;
 import io.github.erf88.stackemu.core.testing.FakeContainerRuntime;
 import io.github.erf88.stackemu.core.testing.FakeHealthProbe;
@@ -16,6 +17,7 @@ import io.github.erf88.stackemu.core.testing.RecordingEventSink;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -300,6 +302,28 @@ class OrchestratorTest {
 
     assertThat(probe.probed()).contains(new Endpoint("alpha", 80));
     assertThat(runtime.calls()).contains("attach stackemu-shop");
+  }
+
+  @Test
+  void internalEndpointUsesTheNetworkPortInsideAContainer() throws Exception {
+    var module = FakeModule.withPorts("a", Map.of(), new PortSpec("p", 9092, 9092, 19092));
+    runtime.insideContainer("self");
+    var inside = orchestrator(false, module);
+    await(inside, project("shop", true, service("a")));
+
+    var connection = inside.connection("a").orElseThrow();
+    assertThat(connection.internal()).containsEntry("p", new Endpoint("a", 19092));
+    assertThat(connection.external()).containsEntry("p", new Endpoint("localhost", 9092));
+  }
+
+  @Test
+  void internalEndpointStaysOnTheHostPortOutsideAContainer() throws Exception {
+    var module = FakeModule.withPorts("a", Map.of(), new PortSpec("p", 9092, 9092, 19092));
+    var outside = orchestrator(false, module);
+    await(outside, project("shop", true, service("a")));
+
+    assertThat(outside.connection("a").orElseThrow().internal())
+        .containsEntry("p", new Endpoint("127.0.0.1", 9092));
   }
 
   @Test
