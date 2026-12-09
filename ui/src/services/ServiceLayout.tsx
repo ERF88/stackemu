@@ -98,7 +98,7 @@ export function ServiceLayout({
             items: (names ?? []).map((name) => ({
               id: name,
               label: name,
-              to: `${base}/${name}`,
+              to: `${base}/${encodeURIComponent(name)}`, // a group id may hold "/", "?", "#" or "%"
               badge: badges?.[name],
             })),
             onCreate,

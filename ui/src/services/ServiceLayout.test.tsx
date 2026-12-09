@@ -115,3 +115,17 @@ it("keeps the other groups when one list fails", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Things: Things broke");
   expect(screen.getByRole("link", { name: "beta" })).toBeInTheDocument();
 });
+
+it("encodes each name as one path segment", async () => {
+  server.use(listOf("things", ["a/b%c", "orders.v1"]), listOf("stuff", []));
+  renderWithProviders(<Demo />, "/services/demo");
+
+  expect(await screen.findByRole("link", { name: "a/b%c" })).toHaveAttribute(
+    "href",
+    "/services/demo/things/a%2Fb%25c",
+  );
+  expect(screen.getByRole("link", { name: "orders.v1" })).toHaveAttribute(
+    "href",
+    "/services/demo/things/orders.v1",
+  );
+});
