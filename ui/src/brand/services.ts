@@ -31,8 +31,8 @@ export const serviceBrands: Record<string, ServiceBrand> = {
     label: "Kafka",
     color: { light: "#7c3aed", dark: "#a78bfa" },
     icon: KafkaMark,
-    source: "Simple Icons 15.x (apachekafka)",
-    license: "CC0-1.0",
+    source: "StackEmu (own mark)",
+    license: "Apache-2.0",
   },
 };
 
