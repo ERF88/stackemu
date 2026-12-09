@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { unwrap } from "../../api";
 import { MutationError } from "../../aws/MutationError";
-import type { TopicDetails } from "../api";
+import { kafkaKeys, type TopicDetails } from "../api";
 
 type HeaderRow = { key: string; value: string };
 
@@ -25,6 +25,7 @@ export function ProduceDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const id = useId();
   const [key, setKey] = useState("");
   const [value, setValue] = useState("");
@@ -43,6 +44,7 @@ export function ProduceDialog({
           },
         }),
       ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: kafkaKeys.topic(topic.name) }),
   });
 
   const last = topic.partitions.length - 1;

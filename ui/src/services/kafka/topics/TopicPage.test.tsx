@@ -184,3 +184,25 @@ it("deleteTopicNeedsItsName", async () => {
 
   await waitFor(() => expect(deleted).toBe(true));
 });
+
+it("producingRefreshesTheTopic", async () => {
+  let reads = 0;
+  server.use(
+    http.get(`${base}/orders`, () => {
+      reads++;
+      return HttpResponse.json(kafkaFixtures.topicDetails("orders"));
+    }),
+    http.post(`${base}/orders/messages`, () =>
+      HttpResponse.json({ partition: 0, offset: 40, timestamp: "2026-12-09T10:00:00Z" }),
+    ),
+  );
+  renderWithProviders(<Harness />);
+  fireEvent.click(await screen.findByRole("button", { name: "Produce" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(reads).toBe(1);
+
+  fireEvent.click(dialog.getByRole("button", { name: "Send record" }));
+
+  await dialog.findByText("Produced to partition 0 at offset 40");
+  await waitFor(() => expect(reads).toBe(2)); // well before the 5 s poll
+});
