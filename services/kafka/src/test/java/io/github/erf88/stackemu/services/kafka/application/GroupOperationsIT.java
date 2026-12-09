@@ -2,21 +2,25 @@ package io.github.erf88.stackemu.services.kafka.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.erf88.stackemu.core.problem.StackEmuProblem;
 import io.github.erf88.stackemu.services.kafka.TestKafka;
+import io.github.erf88.stackemu.services.kafka.adapter.rest.KafkaProblems;
 import io.github.erf88.stackemu.services.kafka.domain.GroupSummary;
 import io.github.erf88.stackemu.services.kafka.domain.NewTopic;
 import io.github.erf88.stackemu.services.kafka.domain.OffsetReset;
 import io.github.erf88.stackemu.services.kafka.domain.OutgoingRecord;
 import io.github.erf88.stackemu.services.kafka.domain.PartitionOffset;
 import io.github.erf88.stackemu.services.kafka.domain.TopicGroupLag;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.consumer.OffsetAndMetadata;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.ByteArrayDeserializer;
 import org.junit.jupiter.api.AfterAll;
@@ -27,6 +31,8 @@ import org.testcontainers.kafka.KafkaContainer;
 
 @EnabledIfEnvironmentVariable(named = "STACKEMU_DOCKER_TESTS", matches = "true")
 class GroupOperationsIT {
+  private static final long SEEDED_AT = System.currentTimeMillis() - 60_000;
+
   private static KafkaContainer container;
   private static KafkaClients kafka;
   private static TopicOperations topics;
@@ -88,13 +94,44 @@ class GroupOperationsIT {
   }
 
   @Test
+  void resetToATimestampInTheMiddleOfTheTopic() {
+    seed("invoices-f", "billing-f");
+
+    var details =
+        groups.reset("billing-f", new OffsetReset("invoices-f", "timestamp", SEEDED_AT + 2_500));
+
+    assertThat(details.offsets()).containsExactly(new PartitionOffset("invoices-f", 0, 3, 5, 2));
+  }
+
+  @Test
   void resetRejectsBadRequestsBeforeCallingKafka() {
-    assertThatThrownBy(() -> groups.reset("any", new OffsetReset("t", "middle", null)))
-        .isInstanceOf(StackEmuProblem.class)
-        .satisfies(e -> assertThat(((StackEmuProblem) e).status()).isEqualTo(400));
-    assertThatThrownBy(() -> groups.reset("any", new OffsetReset("t", "timestamp", null)))
-        .isInstanceOf(StackEmuProblem.class)
-        .satisfies(e -> assertThat(((StackEmuProblem) e).status()).isEqualTo(400));
+    assertInvalid(new OffsetReset(" ", "earliest", null), "The topic is required");
+    assertInvalid(new OffsetReset("t", "middle", null), "to must be earliest, latest or timestamp");
+    assertInvalid(new OffsetReset("t", "timestamp", null), "A timestamp reset needs a timestamp");
+  }
+
+  private static void assertInvalid(OffsetReset reset, String detail) {
+    assertThat(catchThrowable(() -> groups.reset("any", reset)))
+        .isInstanceOfSatisfying(
+            StackEmuProblem.class,
+            problem -> {
+              assertThat(problem.kind()).isEqualTo("invalid-request");
+              assertThat(problem.status()).isEqualTo(400);
+              assertThat(problem).hasMessage(detail);
+            });
+  }
+
+  @Test
+  void anUnknownGroupIsNotFound() {
+    var problems = new KafkaProblems();
+
+    assertThat(problems.translate(catchThrowable(() -> groups.group("nobody"))))
+        .hasValueSatisfying(problem -> assertThat(problem.status()).isEqualTo(404));
+    assertThat(
+            problems.translate(
+                catchThrowable(
+                    () -> groups.reset("nobody", new OffsetReset("t", "earliest", null)))))
+        .hasValueSatisfying(problem -> assertThat(problem.status()).isEqualTo(404));
   }
 
   @Test
@@ -113,11 +150,17 @@ class GroupOperationsIT {
     }
   }
 
-  /** Produces 5 records to a new topic, and commits 2 of them for a group that then leaves. */
+  /**
+   * Produces 5 records to a new topic, one a second from {@code SEEDED_AT}, and commits 2 of them
+   * for a group that then leaves.
+   */
   private static void seed(String topic, String group) {
     topics.create(new NewTopic(topic, 1, null));
     for (var i = 0; i < 5; i++) {
-      topics.produce(topic, new OutgoingRecord("k", "v" + i, null, null));
+      Futures.get(
+          kafka
+              .producer()
+              .send(new ProducerRecord<>(topic, 0, SEEDED_AT + i * 1_000L, null, bytes("v" + i))));
     }
     try (var consumer = consumer(group)) {
       consumer.subscribe(List.of(topic));
@@ -159,5 +202,9 @@ class GroupOperationsIT {
         throw new AssertionError(e);
       }
     }
+  }
+
+  private static byte[] bytes(String text) {
+    return text.getBytes(StandardCharsets.UTF_8);
   }
 }

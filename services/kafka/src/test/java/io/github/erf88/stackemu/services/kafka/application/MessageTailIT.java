@@ -69,6 +69,30 @@ class MessageTailIT {
   }
 
   @Test
+  void nullKeyValueAndHeaderValueReadBackAsNull() {
+    topics.create(new NewTopic("tombstones", 1, null));
+    topics.produce(
+        "tombstones",
+        new OutgoingRecord(null, null, List.of(new RecordHeader("gone", null)), null));
+
+    try (var tail =
+        new MessageTail(kafka.newReader(), "tombstones", new TailStart.Earliest(), null, null)) {
+      var seen = new ArrayList<KafkaMessage>();
+      var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+      while (seen.isEmpty() && System.nanoTime() < deadline) seen.addAll(tail.next().messages());
+
+      assertThat(seen)
+          .singleElement()
+          .satisfies(
+              message -> {
+                assertThat(message.key()).isNull();
+                assertThat(message.value()).isNull();
+                assertThat(message.headers()).containsExactly(new Header("gone", null));
+              });
+    }
+  }
+
+  @Test
   void anUnknownTopicIsNotFoundAndNotCreated() {
     assertThatThrownBy(
             () ->

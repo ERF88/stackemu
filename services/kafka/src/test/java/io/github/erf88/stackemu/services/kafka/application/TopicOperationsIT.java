@@ -10,8 +10,11 @@ import io.github.erf88.stackemu.services.kafka.domain.OutgoingRecord;
 import io.github.erf88.stackemu.services.kafka.domain.PartitionInfo;
 import io.github.erf88.stackemu.services.kafka.domain.RecordHeader;
 import io.github.erf88.stackemu.services.kafka.domain.TopicSummary;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
+import org.apache.kafka.clients.admin.ListTopicsOptions;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -53,7 +56,8 @@ class TopicOperationsIT {
 
     topics.delete("t1");
 
-    assertThat(topics.topics()).noneMatch(topic -> topic.name().equals("t1"));
+    // Brokers learn of the deletion shortly after the controller confirms it.
+    await(() -> topics.topics().stream().noneMatch(topic -> topic.name().equals("t1")));
   }
 
   @Test
@@ -90,5 +94,31 @@ class TopicOperationsIT {
     assertThatThrownBy(() -> topics.configure("configured", Map.of("segment.bytes", "1")))
         .isInstanceOf(StackEmuProblem.class)
         .satisfies(e -> assertThat(((StackEmuProblem) e).status()).isEqualTo(400));
+  }
+
+  @Test
+  void internalTopicsAreLeftOut() {
+    // Finding a group coordinator makes Kafka create __consumer_offsets.
+    Futures.get(kafka.admin().listConsumerGroupOffsets("anyone").all());
+    await(
+        () ->
+            Futures.get(
+                    kafka.admin().listTopics(new ListTopicsOptions().listInternal(true)).names())
+                .contains("__consumer_offsets"));
+
+    assertThat(topics.topics()).extracting(TopicSummary::name).doesNotContain("__consumer_offsets");
+  }
+
+  private static void await(BooleanSupplier condition) {
+    var deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+    while (!condition.getAsBoolean()) {
+      if (System.nanoTime() > deadline) throw new AssertionError("condition not met in time");
+      try {
+        Thread.sleep(100);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new AssertionError(e);
+      }
+    }
   }
 }
