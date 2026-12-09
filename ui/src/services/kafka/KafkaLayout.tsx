@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ServiceLayout } from "../ServiceLayout";
 import { useGroups, useTopics } from "./api";
+import { CreateTopicDialog } from "./topics/CreateTopicDialog";
 
 /** The Kafka console: every topic and consumer group in a list beside the page for the chosen one. */
 export function KafkaLayout() {
   const { t } = useTranslation();
+  const [creating, setCreating] = useState(false);
   const topics = useTopics();
   const groups = useGroups();
 
@@ -27,6 +30,7 @@ export function KafkaLayout() {
               </span>,
             ]),
           ),
+          onCreate: () => setCreating(true),
           base: "/services/kafka/topics",
         },
         {
@@ -37,6 +41,8 @@ export function KafkaLayout() {
           base: "/services/kafka/groups",
         },
       ]}
-    />
+    >
+      <CreateTopicDialog open={creating} onOpenChange={setCreating} />
+    </ServiceLayout>
   );
 }

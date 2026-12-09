@@ -18,6 +18,7 @@ import { Route as ServicesAwsDynamodbTableRouteImport } from './routes/services.
 import { Route as ServicesAwsS3BucketRouteImport } from './routes/services.aws.s3.$bucket'
 import { Route as ServicesAwsSnsTopicRouteImport } from './routes/services.aws.sns.$topic'
 import { Route as ServicesAwsSqsQueueRouteImport } from './routes/services.aws.sqs.$queue'
+import { Route as ServicesKafkaTopicsTopicRouteImport } from './routes/services.kafka.topics.$topic'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -65,6 +66,12 @@ const ServicesAwsSqsQueueRoute = ServicesAwsSqsQueueRouteImport.update({
   path: '/sqs/$queue',
   getParentRoute: () => ServicesAwsRoute,
 } as any)
+const ServicesKafkaTopicsTopicRoute =
+  ServicesKafkaTopicsTopicRouteImport.update({
+    id: '/topics/$topic',
+    path: '/topics/$topic',
+    getParentRoute: () => ServicesKafkaRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -76,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
   '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
   '/services/aws/sqs/$queue': typeof ServicesAwsSqsQueueRoute
+  '/services/kafka/topics/$topic': typeof ServicesKafkaTopicsTopicRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -85,6 +93,7 @@ export interface FileRoutesByTo {
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
   '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
   '/services/aws/sqs/$queue': typeof ServicesAwsSqsQueueRoute
+  '/services/kafka/topics/$topic': typeof ServicesKafkaTopicsTopicRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -97,6 +106,7 @@ export interface FileRoutesById {
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
   '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
   '/services/aws/sqs/$queue': typeof ServicesAwsSqsQueueRoute
+  '/services/kafka/topics/$topic': typeof ServicesKafkaTopicsTopicRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
     | '/services/aws/s3/$bucket'
     | '/services/aws/sns/$topic'
     | '/services/aws/sqs/$queue'
+    | '/services/kafka/topics/$topic'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/services/aws/s3/$bucket'
     | '/services/aws/sns/$topic'
     | '/services/aws/sqs/$queue'
+    | '/services/kafka/topics/$topic'
   id:
     | '__root__'
     | '/'
@@ -130,6 +142,7 @@ export interface FileRouteTypes {
     | '/services/aws/s3/$bucket'
     | '/services/aws/sns/$topic'
     | '/services/aws/sqs/$queue'
+    | '/services/kafka/topics/$topic'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -203,6 +216,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesAwsSqsQueueRouteImport
       parentRoute: typeof ServicesAwsRoute
     }
+    '/services/kafka/topics/$topic': {
+      id: '/services/kafka/topics/$topic'
+      path: '/topics/$topic'
+      fullPath: '/services/kafka/topics/$topic'
+      preLoaderRoute: typeof ServicesKafkaTopicsTopicRouteImport
+      parentRoute: typeof ServicesKafkaRoute
+    }
   }
 }
 
@@ -228,10 +248,12 @@ const ServicesAwsRouteWithChildren = ServicesAwsRoute._addFileChildren(
 
 interface ServicesKafkaRouteChildren {
   ServicesKafkaIndexRoute: typeof ServicesKafkaIndexRoute
+  ServicesKafkaTopicsTopicRoute: typeof ServicesKafkaTopicsTopicRoute
 }
 
 const ServicesKafkaRouteChildren: ServicesKafkaRouteChildren = {
   ServicesKafkaIndexRoute: ServicesKafkaIndexRoute,
+  ServicesKafkaTopicsTopicRoute: ServicesKafkaTopicsTopicRoute,
 }
 
 const ServicesKafkaRouteWithChildren = ServicesKafkaRoute._addFileChildren(
