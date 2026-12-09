@@ -15,13 +15,21 @@ type MessageBatch = { messages: KafkaMessage[]; omitted: number };
 export const MAX_ROWS = 1000;
 
 type Stream = {
+  /** The connection these rows came from, so rows of a closed one never show for the next. */
+  generation: string;
   rows: KafkaMessage[];
   received: number;
   omitted: number;
   state: "connecting" | "live" | "stopped";
   error?: string;
 };
-const OPENING: Stream = { rows: [], received: 0, omitted: 0, state: "connecting" };
+const opening = (generation: string): Stream => ({
+  generation,
+  rows: [],
+  received: 0,
+  omitted: 0,
+  state: "connecting",
+});
 
 /**
  * A topic's messages over server-sent events: the newest 1,000 rows, how many arrived and how many the server skipped.
@@ -29,13 +37,14 @@ const OPENING: Stream = { rows: [], received: 0, omitted: 0, state: "connecting"
  */
 export function useTopicStream(topic: string, options: StreamOptions) {
   const { t } = useTranslation();
-  const [stream, setStream] = useState<Stream>(OPENING);
+  const [stream, setStream] = useState<Stream>(() => opening(""));
   const [attempt, setAttempt] = useState(0);
   const url = topicStreamUrl(topic, options);
+  const generation = `${url}#${attempt}`;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` only forces a new connection; `t` is stable
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `generation` stands for the url and the attempt; `t` is stable
   useEffect(() => {
-    setStream(OPENING);
+    setStream(opening(generation));
     const source = new EventSource(url);
     const stop = (error: string) => {
       source.close();
@@ -58,7 +67,9 @@ export function useTopicStream(topic: string, options: StreamOptions) {
     });
     source.onerror = () => stop(t("kafka.messages.connectionLost"));
     return () => source.close();
-  }, [url, attempt]);
+  }, [generation]);
 
-  return { ...stream, restart: () => setAttempt((n) => n + 1) };
+  // until the effect has reopened the stream, the previous connection's rows must not show
+  const current = stream.generation === generation ? stream : opening(generation);
+  return { ...current, generation, restart: () => setAttempt((n) => n + 1) };
 }

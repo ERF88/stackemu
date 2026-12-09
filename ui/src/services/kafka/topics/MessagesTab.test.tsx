@@ -140,3 +140,47 @@ it("offersToReconnectWhenStopped", () => {
   fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
   expect(FakeEventSource.instances).toHaveLength(2);
 });
+
+it("marksBinaryValuesAndHeadersWhenExpanded", () => {
+  render(<MessagesTab topic="orders" />);
+  emit([
+    message(0, {
+      value: { text: "3q2+7w==", base64: true },
+      headers: [{ key: "h", value: { text: "AQID", base64: true } }],
+    }),
+  ]);
+
+  fireEvent.click(screen.getByRole("row", { name: /key-0/ }));
+
+  const detail = screen.getByText("Headers").parentElement as HTMLElement;
+  expect(within(detail).getAllByText("binary")).toHaveLength(2);
+});
+
+it("pauseThenChangingTheStartShowsTheNewStreamLive", () => {
+  render(<MessagesTab topic="orders" />);
+  emit([message(0)]);
+  fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+
+  fireEvent.change(screen.getByLabelText("Start"), { target: { value: "earliest" } });
+  emit([message(7)]);
+
+  expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+  expect(screen.queryByRole("row", { name: /key-0/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("row", { name: /key-7/ })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /new message/ })).not.toBeInTheDocument();
+});
+
+it("pauseThenReconnectStartsAFreshTable", () => {
+  render(<MessagesTab topic="orders" />);
+  emit([message(0)]);
+  fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+  act(() => FakeEventSource.latest().emit("failed", { detail: "boom" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+
+  expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+  expect(screen.queryByRole("row", { name: /key-0/ })).not.toBeInTheDocument();
+  emit([message(5)]);
+  expect(screen.getByRole("row", { name: /key-5/ })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /new message/ })).not.toBeInTheDocument();
+});

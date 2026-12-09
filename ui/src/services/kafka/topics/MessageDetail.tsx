@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { PayloadViewer } from "@/components/payload/PayloadViewer";
 import { formatPayload } from "@/components/payload/payload-format";
+import { Badge } from "@/components/ui/badge";
 import type { KafkaMessage } from "./useTopicStream";
 
 type Content = NonNullable<KafkaMessage["value"]>;
@@ -24,6 +25,7 @@ export function MessageDetail({ message }: { message: KafkaMessage }) {
   const json = value && !value.base64 && formatPayload(value.text, "json").ok;
   return (
     <div className="flex flex-col gap-3">
+      {value?.base64 && <Badge className="self-start">{t("kafka.messages.binary")}</Badge>}
       {value ? (
         <PayloadViewer value={value.text} language={json ? "json" : "text"} />
       ) : (

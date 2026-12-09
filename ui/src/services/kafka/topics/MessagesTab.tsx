@@ -4,7 +4,7 @@ import { LiveTable } from "@/components/live/LiveTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { type StreamOptions, topicStreamUrl } from "../api";
+import type { StreamOptions } from "../api";
 import { ContentText, MessageDetail } from "./MessageDetail";
 import { type KafkaMessage, useTopicStream } from "./useTopicStream";
 
@@ -49,6 +49,12 @@ export function MessagesTab({ topic }: { topic: string }) {
   const [options, setOptions] = useState<StreamOptions>({ start: "latest" });
   const [paused, setPaused] = useState(false);
   const stream = useTopicStream(topic, options);
+  // a new or restarted stream starts live, never held on the previous one
+  const [seen, setSeen] = useState(stream.generation);
+  if (seen !== stream.generation) {
+    setSeen(stream.generation);
+    setPaused(false);
+  }
 
   const commit = (next: Draft) => {
     const applied = toOptions(next);
@@ -190,8 +196,8 @@ export function MessagesTab({ topic }: { topic: string }) {
       )}
       <div className="flex h-[32rem] flex-col">
         <LiveTable
-          // new options start a new stream, so a table frozen on the old one must not outlive it
-          key={topicStreamUrl(topic, options)}
+          // a new or restarted stream gets a new table, so one frozen on the old stream must not outlive it
+          key={stream.generation}
           rows={stream.rows}
           received={stream.received}
           rowKey={(m) => `${m.partition}:${m.offset}`}
