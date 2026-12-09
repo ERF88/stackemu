@@ -10,6 +10,9 @@ const HOST_PORT = 29092;
 const IMAGE = "apache/kafka:4.2.1@sha256:9916d60eca5d599550e2c320230808fda342124ba550bb4ac4ea8591803262a0";
 const READY = { timeout: 90_000 };
 
+// a cold broker can take most of READY to start, which Playwright's 30 s test timeout would cut short
+test.describe.configure({ timeout: 120_000 });
+
 const ready = async (page: Page, target: string) => {
   await page.goto(url);
   await expect(page.getByRole("article", { name: "Kafka" }).getByText("Ready", { exact: true })).toBeVisible(READY);
