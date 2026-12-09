@@ -1,0 +1,7 @@
+version: 1
+project: shop
+services:
+  kafka:
+    topics:
+      - { name: orders.created, partitions: 3 }
+      - { name: audit, config: { retention.ms: "86400000" } }

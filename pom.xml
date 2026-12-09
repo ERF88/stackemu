@@ -18,6 +18,7 @@
     <module>core</module>
     <module>runtime-docker</module>
     <module>services/aws</module>
+    <module>services/kafka</module>
     <module>app</module>
   </modules>
   <properties>
@@ -79,6 +80,11 @@
       <dependency>
         <groupId>io.github.erf88.stackemu</groupId>
         <artifactId>stackemu-service-aws</artifactId>
+        <version>${revision}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.erf88.stackemu</groupId>
+        <artifactId>stackemu-service-kafka</artifactId>
         <version>${revision}</version>
       </dependency>
       <dependency>

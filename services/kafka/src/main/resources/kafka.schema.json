@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "description": "Apache Kafka in KRaft mode (one node), with the topics to create at start.",
+  "x-description-pt-BR": "Apache Kafka em modo KRaft (um nó), com os tópicos a criar na partida.",
+  "additionalProperties": false,
+  "properties": {
+    "topics": {
+      "type": "array",
+      "description": "Topics to create.",
+      "x-description-pt-BR": "Tópicos a criar.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Topic name: 1 to 249 letters, digits, dots, underscores, and hyphens; not . or ..",
+            "x-description-pt-BR": "Nome do tópico: 1 a 249 letras, dígitos, pontos, sublinhados e hífens; não pode ser . nem ..",
+            "pattern": "^[a-zA-Z0-9._-]{1,249}$",
+            "not": { "enum": [".", ".."] }
+          },
+          "partitions": {
+            "type": "integer",
+            "description": "Number of partitions.",
+            "x-description-pt-BR": "Número de partições.",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 1
+          },
+          "config": {
+            "type": "object",
+            "description": "Topic configuration, such as retention.ms; values are strings.",
+            "x-description-pt-BR": "Configuração do tópico, como retention.ms; os valores são strings.",
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

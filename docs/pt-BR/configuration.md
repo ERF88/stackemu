@@ -34,6 +34,10 @@ porta do host). Campos marcados com `*` são obrigatórios.
 | `services.aws.dynamodb.tables` | array |  | Tabelas a criar, com capacidade sob demanda. |
 | `services.aws.image` | string |  | Imagem de contêiner a usar no lugar da padrão testada. |
 | `services.aws.port` | integer |  | Porta no host para o endpoint principal do serviço. |
+| `services.kafka` | object |  | Apache Kafka em modo KRaft (um nó), com os tópicos a criar na partida. |
+| `services.kafka.topics` | array |  | Tópicos a criar. |
+| `services.kafka.image` | string |  | Imagem de contêiner a usar no lugar da padrão testada. |
+| `services.kafka.port` | integer |  | Porta no host para o endpoint principal do serviço. |
 | `persistence` | boolean | `true` | Mantém os dados dos serviços em volumes Docker entre execuções. |
 <!-- generated:end -->
 

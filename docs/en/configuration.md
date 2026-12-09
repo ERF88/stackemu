@@ -34,6 +34,10 @@ port). Fields marked `*` are required.
 | `services.aws.dynamodb.tables` | array |  | Tables to create, with on-demand capacity. |
 | `services.aws.image` | string |  | Container image to use instead of the tested default. |
 | `services.aws.port` | integer |  | Host port for the service's main endpoint. |
+| `services.kafka` | object |  | Apache Kafka in KRaft mode (one node), with the topics to create at start. |
+| `services.kafka.topics` | array |  | Topics to create. |
+| `services.kafka.image` | string |  | Container image to use instead of the tested default. |
+| `services.kafka.port` | integer |  | Host port for the service's main endpoint. |
 | `persistence` | boolean | `true` | Keep service data in Docker volumes between runs. |
 <!-- generated:end -->
 

@@ -624,6 +624,22 @@
             "format" : "int32"
           }
         }
+      },
+      "TopicSummary" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "partitions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messages" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
       }
     }
   },
@@ -1555,6 +1571,27 @@
         },
         "summary" : "Purge"
       }
+    },
+    "/api/v1/services/kafka/topics" : {
+      "get" : {
+        "tags" : [ "Kafka topics" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TopicSummary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Topics"
+      }
     }
   },
   "tags" : [ {
@@ -1565,6 +1602,8 @@
     "name" : "AWS SNS"
   }, {
     "name" : "AWS SQS"
+  }, {
+    "name" : "Kafka topics"
   } ],
   "info" : {
     "title" : "StackEmu API",
