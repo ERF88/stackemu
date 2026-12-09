@@ -4,6 +4,7 @@ import { EditorView } from "@codemirror/view";
 import CodeMirror from "@uiw/react-codemirror";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { formatPayload, type PayloadLanguage } from "./payload-format";
 
 const LANGUAGE = { json: [json()], xml: [xml()], text: [] };
@@ -16,26 +17,30 @@ const tokens = EditorView.theme({
   "&.cm-focused": { outline: "2px solid var(--accent)" },
 });
 
-/** An editable payload with a Format button and, for JSON, an inline validity message. */
+/** An editable payload with a Format button and, for JSON, an inline validity message; `disabled` locks it. */
 export function PayloadEditor({
   value,
   onChange,
   language,
   label,
+  disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   language: PayloadLanguage;
   label: string;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const result = formatPayload(value, language);
   return (
     <div className="flex flex-col gap-2">
-      <div className="overflow-hidden rounded-md border border-border">
+      <div className={cn("overflow-hidden rounded-md border border-border", disabled && "opacity-60")}>
         <CodeMirror
           value={value}
           onChange={onChange}
+          editable={!disabled}
+          readOnly={disabled}
           theme="none"
           minHeight="8rem"
           maxHeight="24rem"
@@ -52,7 +57,7 @@ export function PayloadEditor({
           <Button
             variant="outline"
             size="sm"
-            disabled={!result.ok || result.value === value}
+            disabled={disabled || !result.ok || result.value === value}
             onClick={() => result.ok && onChange(result.value)}
           >
             {t("payload.format")}

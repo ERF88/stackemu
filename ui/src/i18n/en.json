@@ -131,6 +131,7 @@
       "produceTitle": "Produce to {{name}}",
       "key": "Key",
       "value": "Value",
+      "tombstone": "Null value (tombstone)",
       "headerKey": "Header key",
       "headerValue": "Header value",
       "addHeader": "Add header",

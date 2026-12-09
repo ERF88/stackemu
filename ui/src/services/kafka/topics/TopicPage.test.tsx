@@ -223,3 +223,45 @@ it("groupLinksEncodeTheGroupName", async () => {
     "/services/kafka/groups/a%2Fb%25c",
   );
 });
+
+it("anEmptyValueIsSentAsAnEmptyStringNotATombstone", async () => {
+  const bodies: unknown[] = [];
+  server.use(
+    ...kafkaHandlers,
+    http.post(`${base}/orders/messages`, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json({ partition: 0, offset: 1, timestamp: "2026-12-09T10:00:00Z" });
+    }),
+  );
+  renderWithProviders(<Harness />);
+  fireEvent.click(await screen.findByRole("button", { name: "Produce" }));
+  const dialog = within(await screen.findByRole("dialog"));
+
+  fireEvent.click(dialog.getByRole("button", { name: "Send record" }));
+
+  await dialog.findByText("Produced to partition 0 at offset 1");
+  expect(bodies).toEqual([{ value: "", headers: [] }]);
+});
+
+it("aTombstoneSendsNoValueAndLocksTheEditor", async () => {
+  const bodies: unknown[] = [];
+  server.use(
+    ...kafkaHandlers,
+    http.post(`${base}/orders/messages`, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json({ partition: 0, offset: 2, timestamp: "2026-12-09T10:00:00Z" });
+    }),
+  );
+  renderWithProviders(<Harness />);
+  fireEvent.click(await screen.findByRole("button", { name: "Produce" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Key"), { target: { value: "k1" } });
+  setEditor("Value", "kept aside");
+
+  fireEvent.click(dialog.getByRole("checkbox", { name: "Null value (tombstone)" }));
+  expect(dialog.getByLabelText("Value")).toHaveAttribute("contenteditable", "false");
+  fireEvent.click(dialog.getByRole("button", { name: "Send record" }));
+
+  await dialog.findByText("Produced to partition 0 at offset 2");
+  expect(bodies).toEqual([{ key: "k1", headers: [] }]);
+});

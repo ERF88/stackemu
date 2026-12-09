@@ -29,6 +29,7 @@ export function ProduceDialog({
   const id = useId();
   const [key, setKey] = useState("");
   const [value, setValue] = useState("");
+  const [tombstone, setTombstone] = useState(false);
   const [headers, setHeaders] = useState<HeaderRow[]>([]);
   const [partition, setPartition] = useState("");
   const produce = useMutation({
@@ -38,7 +39,8 @@ export function ProduceDialog({
           params: { path: { name: topic.name } },
           body: {
             key: key || undefined,
-            value: value || undefined,
+            // only an explicit tombstone sends no value: on a compacted topic it deletes the key
+            value: tombstone ? undefined : value,
             headers: headers.filter((header) => header.key.trim()),
             partition: partition === "" ? undefined : Number(partition),
           },
@@ -59,6 +61,7 @@ export function ProduceDialog({
     if (!next) {
       setKey("");
       setValue("");
+      setTombstone(false);
       setHeaders([]);
       setPartition("");
       produce.reset();
@@ -86,7 +89,12 @@ export function ProduceDialog({
             onChange={setValue}
             language={/^\s*[[{]/.test(value) ? "json" : "text"}
             label={t("kafka.topic.value")}
+            disabled={tombstone}
           />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={tombstone} onChange={(e) => setTombstone(e.target.checked)} />
+            {t("kafka.topic.tombstone")}
+          </label>
           {headers.map((header, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place and removed by index
             <div key={index} className="flex items-center gap-2">
