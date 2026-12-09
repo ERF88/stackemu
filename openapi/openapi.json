@@ -102,6 +102,18 @@
           }
         }
       },
+      "Content" : {
+        "type" : "object",
+        "required" : [ "text", "base64" ],
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "base64" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "DeadLetterTarget" : {
         "type" : "object",
         "required" : [ "queueName", "maxReceiveCount" ],
@@ -128,6 +140,18 @@
           }
         }
       },
+      "Header" : {
+        "type" : "object",
+        "required" : [ "key", "value" ],
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "value" : {
+            "$ref" : "#/components/schemas/Content"
+          }
+        }
+      },
       "Instant" : {
         "type" : "string",
         "format" : "date-time",
@@ -143,6 +167,36 @@
           },
           "cursor" : {
             "type" : "string"
+          }
+        }
+      },
+      "KafkaMessage" : {
+        "type" : "object",
+        "required" : [ "partition", "offset", "timestamp", "headers" ],
+        "properties" : {
+          "partition" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offset" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "timestamp" : {
+            "$ref" : "#/components/schemas/Instant",
+            "type" : "string"
+          },
+          "key" : {
+            "$ref" : "#/components/schemas/Content"
+          },
+          "value" : {
+            "$ref" : "#/components/schemas/Content"
+          },
+          "headers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Header"
+            }
           }
         }
       },
@@ -224,12 +278,45 @@
           }
         }
       },
+      "MessageBatch" : {
+        "type" : "object",
+        "required" : [ "messages", "omitted" ],
+        "properties" : {
+          "messages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KafkaMessage"
+            }
+          },
+          "omitted" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "NewBucket" : {
         "type" : "object",
         "required" : [ "name" ],
         "properties" : {
           "name" : {
             "type" : "string"
+          }
+        }
+      },
+      "NewKafkaTopic" : {
+        "type" : "object",
+        "required" : [ "name", "partitions" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "partitions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "retentionMs" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -278,23 +365,6 @@
         "properties" : {
           "name" : {
             "type" : "string"
-          }
-        }
-      },
-      "NewTopic1" : {
-        "type" : "object",
-        "required" : [ "name", "partitions" ],
-        "properties" : {
-          "name" : {
-            "type" : "string"
-          },
-          "partitions" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "retentionMs" : {
-            "type" : "integer",
-            "format" : "int64"
           }
         }
       },
@@ -1759,7 +1829,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/NewTopic1"
+                "$ref" : "#/components/schemas/NewKafkaTopic"
               }
             }
           },
@@ -1899,6 +1969,64 @@
           }
         },
         "summary" : "Produce"
+      }
+    },
+    "/api/v1/services/kafka/topics/{name}/messages/stream" : {
+      "get" : {
+        "tags" : [ "Kafka topics" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "contains",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "key",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "start",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "timestamp",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageBatch"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Stream"
       }
     }
   },

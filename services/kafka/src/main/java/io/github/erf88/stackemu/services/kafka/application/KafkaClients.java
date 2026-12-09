@@ -44,7 +44,10 @@ public record KafkaClients(Admin admin, Producer<byte[], byte[]> producer, Strin
     return new KafkaClients(admin, producer, bootstrap);
   }
 
-  /** A consumer with no group and no commits, so reading never changes any group's offsets. */
+  /**
+   * A consumer with no group and no commits, so reading never changes any group's offsets; it never
+   * creates the topics it looks up.
+   */
   public Consumer<byte[], byte[]> newReader() {
     return new KafkaConsumer<>(
         Map.of(
@@ -55,6 +58,8 @@ public record KafkaClients(Admin admin, Producer<byte[], byte[]> producer, Strin
             ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG,
             ByteArrayDeserializer.class,
             ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG,
+            false,
+            ConsumerConfig.ALLOW_AUTO_CREATE_TOPICS_CONFIG,
             false,
             ConsumerConfig.MAX_POLL_RECORDS_CONFIG,
             500));

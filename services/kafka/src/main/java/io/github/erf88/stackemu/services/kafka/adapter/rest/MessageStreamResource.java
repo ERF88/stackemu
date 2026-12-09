@@ -1,0 +1,133 @@
+package io.github.erf88.stackemu.services.kafka.adapter.rest;
+
+import io.github.erf88.stackemu.core.problem.StackEmuProblem;
+import io.github.erf88.stackemu.services.kafka.application.MessageTail;
+import io.github.erf88.stackemu.services.kafka.application.TailStart;
+import io.github.erf88.stackemu.services.kafka.domain.MessageBatch;
+import io.smallrye.common.annotation.Blocking;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.subscription.MultiEmitter;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.sse.OutboundSseEvent;
+import jakarta.ws.rs.sse.Sse;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.logging.Logger;
+
+/**
+ * A topic's messages, live, as Server-Sent Events: {@code messages} batches, then maybe one {@code
+ * failed}.
+ */
+@Path("/v1/services/kafka/topics/{name}/messages/stream")
+@Tag(name = "Kafka topics")
+public class MessageStreamResource {
+  private static final Logger LOG = Logger.getLogger(MessageStreamResource.class);
+  private static final long TICK_NANOS = TimeUnit.MILLISECONDS.toNanos(250);
+
+  private final CurrentKafka kafka;
+  private final KafkaProblems problems;
+
+  public MessageStreamResource(CurrentKafka kafka, KafkaProblems problems) {
+    this.kafka = kafka;
+    this.problems = problems;
+  }
+
+  /** Opens the tail before answering, so not-ready and not-found answer as plain problem+json. */
+  @GET
+  @Blocking
+  @Produces(MediaType.SERVER_SENT_EVENTS)
+  @APIResponse(
+      responseCode = "200",
+      description = "OK",
+      content =
+          @Content(
+              mediaType = MediaType.SERVER_SENT_EVENTS,
+              schema = @Schema(implementation = MessageBatch.class)))
+  public Multi<OutboundSseEvent> stream(
+      @PathParam("name") String name,
+      @QueryParam("start") String start,
+      @QueryParam("offset") Long offset,
+      @QueryParam("timestamp") Long timestamp,
+      @QueryParam("key") String key,
+      @QueryParam("contains") String contains,
+      @Context Sse sse) {
+    var from = TailStart.parse(start, offset, timestamp);
+    var reader = kafka.clients().newReader();
+    return stream(new MessageTail(reader, name, from, key, contains), sse);
+  }
+
+  /** Pumps an open tail on its own virtual thread; the tail closes when the stream ends. */
+  Multi<OutboundSseEvent> stream(MessageTail tail, Sse sse) {
+    return Multi.createFrom()
+        .emitter(
+            emitter -> {
+              emitter.onTermination(tail::close);
+              Thread.ofVirtual().name("kafka-tail").start(() -> pump(tail, sse, emitter));
+            });
+  }
+
+  private void pump(MessageTail tail, Sse sse, MultiEmitter<? super OutboundSseEvent> emitter) {
+    try {
+      while (!emitter.isCancelled()) {
+        var tick = System.nanoTime();
+        var batch = tail.next();
+        if (emitter.isCancelled()) return;
+        if (!batch.messages().isEmpty() || batch.omitted() > 0) {
+          emitter.emit(event(sse, "messages", batch));
+        }
+        var rest = TICK_NANOS - (System.nanoTime() - tick);
+        if (rest > 0) TimeUnit.NANOSECONDS.sleep(rest);
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    } catch (RuntimeException e) {
+      if (!emitter.isCancelled()) {
+        emitter.emit(event(sse, "failed", problem(e)));
+        emitter.complete();
+      }
+    } finally {
+      tail.close(); // closes on this thread when no one else did
+    }
+  }
+
+  private Map<String, Object> problem(RuntimeException e) {
+    var problem =
+        e instanceof StackEmuProblem known
+            ? known
+            : problems
+                .translate(e)
+                .orElseGet(
+                    () -> {
+                      LOG.error("message stream failed", e);
+                      return new StackEmuProblem(
+                          "failed", 500, "unexpected failure; see the StackEmu log");
+                    });
+    var reason = Response.Status.fromStatusCode(problem.status());
+    var body = new LinkedHashMap<String, Object>();
+    body.put("type", "urn:stackemu:problem:" + problem.kind());
+    body.put("title", reason == null ? problem.kind() : reason.getReasonPhrase());
+    body.put("status", problem.status());
+    body.put("detail", problem.getMessage());
+    return body;
+  }
+
+  private static OutboundSseEvent event(Sse sse, String name, Object data) {
+    return sse.newEventBuilder()
+        .name(name)
+        .mediaType(MediaType.APPLICATION_JSON_TYPE)
+        .data(data)
+        .build();
+  }
+}

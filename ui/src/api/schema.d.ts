@@ -1212,7 +1212,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["NewTopic1"];
+                    "application/json": components["schemas"]["NewKafkaTopic"];
                 };
             };
             responses: {
@@ -1389,6 +1389,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/services/kafka/topics/{name}/messages/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream */
+        get: {
+            parameters: {
+                query?: {
+                    contains?: string;
+                    key?: string;
+                    offset?: number;
+                    start?: string;
+                    timestamp?: number;
+                };
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/event-stream": components["schemas"]["MessageBatch"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1430,6 +1474,10 @@ export interface components {
             label: string;
             value: string;
         };
+        Content: {
+            text: string;
+            base64: boolean;
+        };
         DeadLetterTarget: {
             queueName: string;
             /** Format: int32 */
@@ -1440,6 +1488,10 @@ export interface components {
             cause: "DOCKER_UNAVAILABLE" | "IMAGE_UNAVAILABLE" | "PORT_IN_USE" | "PORT_CONFLICT" | "UNHEALTHY" | "PROVISIONING_FAILED" | "RUNTIME_ERROR";
             detail: string;
         };
+        Header: {
+            key: string;
+            value: components["schemas"]["Content"];
+        };
         /**
          * Format: date-time
          * @example 2022-03-10T16:15:50Z
@@ -1448,6 +1500,16 @@ export interface components {
         ItemPage: {
             items: unknown[];
             cursor?: string;
+        };
+        KafkaMessage: {
+            /** Format: int32 */
+            partition: number;
+            /** Format: int64 */
+            offset: number;
+            timestamp: components["schemas"]["Instant"];
+            key?: components["schemas"]["Content"];
+            value?: components["schemas"]["Content"];
+            headers: components["schemas"]["Header"][];
         };
         KeyAttribute: {
             name: string;
@@ -1479,8 +1541,20 @@ export interface components {
             type: string;
             value: string;
         };
+        MessageBatch: {
+            messages: components["schemas"]["KafkaMessage"][];
+            /** Format: int64 */
+            omitted: number;
+        };
         NewBucket: {
             name: string;
+        };
+        NewKafkaTopic: {
+            name: string;
+            /** Format: int32 */
+            partitions: number;
+            /** Format: int64 */
+            retentionMs?: number;
         };
         NewQueue: {
             name: string;
@@ -1498,13 +1572,6 @@ export interface components {
         };
         NewTopic: {
             name: string;
-        };
-        NewTopic1: {
-            name: string;
-            /** Format: int32 */
-            partitions: number;
-            /** Format: int64 */
-            retentionMs?: number;
         };
         ObjectDetails: {
             key: string;

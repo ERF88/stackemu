@@ -22,6 +22,27 @@ class KafkaApiTest {
         .body("detail", equalTo("Kafka is not declared in stackemu.yaml"));
   }
 
+  @Test
+  void streamAnswersServiceNotReadyBeforeOpening() {
+    given()
+        .get("/api/v1/services/kafka/topics/t/messages/stream")
+        .then()
+        .statusCode(409)
+        .contentType("application/problem+json")
+        .body("type", equalTo("urn:stackemu:problem:service-not-ready"));
+  }
+
+  @Test
+  void streamRefusesAnOffsetStartWithoutAnOffset() {
+    given()
+        .queryParam("start", "offset")
+        .get("/api/v1/services/kafka/topics/t/messages/stream")
+        .then()
+        .statusCode(400)
+        .contentType("application/problem+json")
+        .body("type", equalTo("urn:stackemu:problem:invalid-request"));
+  }
+
   /** The clients connect lazily, so a closed port proves Kafka is never called. */
   @Test
   void createTopicValidatesBeforeKafka() {
