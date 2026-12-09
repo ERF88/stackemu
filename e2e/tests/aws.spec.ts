@@ -19,6 +19,8 @@ const confirm = (page: Page, label: string) =>
 test("declared resources appear in the AWS console", async ({ page }) => {
   await ready(page, stacks.aws.url);
   await expect(page.getByRole("region", { name: "Connection" }).getByText("Endpoint")).toBeVisible();
+  const view = await (await page.request.get(`${stacks.aws.url}/api/v1/platform`)).json();
+  expect(view.services[0].connections.map((c: { key: string }) => c.key)).toContain("aws.endpoint");
   await expect(page.getByRole("region", { name: "Connection" }).getByText(/^http:\/\/.+:4566$/)).toBeVisible();
   await page.goto(base);
   for (const name of ["uploads", "orders.fifo", "events", "notifications", "customers"]) {

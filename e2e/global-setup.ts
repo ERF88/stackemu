@@ -44,5 +44,7 @@ function prepareReloadFixture() {
   const yaml = readFileSync(resolve("fixtures/aws/stackemu.yaml"), "utf8")
     .replace("project: e2e-aws", "project: e2e-aws-reload")
     .replace("  aws:", "  aws:\n    port: 4567");
+  if (!yaml.includes("project: e2e-aws-reload") || !yaml.includes("port: 4567"))
+    throw new Error("fixtures/aws/stackemu.yaml no longer has the layout the reload copy edits");
   writeFileSync(`${target}/stackemu.yaml`, yaml);
 }

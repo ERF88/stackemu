@@ -21,7 +21,8 @@ export function removeStacks(label: string, projects: string[]) {
   for (const project of projects) {
     const network = ids("network", "ls", "-q", "--filter", `name=^stackemu-${project}$`);
     if (network.length > 0) docker("network", "rm", ...network);
-    const volumes = ids("volume", "ls", "-q", "--filter", `name=^stackemu-${project}-`);
+    // one volume per service; the anchored id keeps e2e-aws from matching e2e-aws-reload or a developer's e2e-aws-*
+    const volumes = ids("volume", "ls", "-q", "--filter", `name=^stackemu-${project}-[a-z0-9]+$`);
     if (volumes.length > 0) docker("volume", "rm", ...volumes);
   }
 }
