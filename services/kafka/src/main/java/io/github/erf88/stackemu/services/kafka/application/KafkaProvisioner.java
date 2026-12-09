@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.errors.TopicExistsException;
 
@@ -57,8 +58,8 @@ public class KafkaProvisioner implements Provisioner {
       } else {
         existing.add(topic.name());
         var actual = described.get(topic.name());
-        if (actual != null && actual != topic.partitions()) {
-          failed.add(mismatch(topic, actual));
+        if (actual != null) {
+          mismatch(topic, actual).ifPresent(failed::add);
         }
       }
     }
@@ -86,16 +87,21 @@ public class KafkaProvisioner implements Provisioner {
     return result;
   }
 
-  private static String mismatch(TopicDecl topic, int actual) {
+  /** The failure to report when the topic has another partition count than declared. */
+  static Optional<String> mismatch(TopicDecl topic, Integer actual) {
+    if (actual.intValue() == topic.partitions()) {
+      return Optional.empty();
+    }
     var message =
         topic.name()
             + ": has "
             + actual
             + " partitions, stackemu.yaml declares "
             + topic.partitions();
-    return topic.partitions() < actual
-        ? message + "; Kafka cannot reduce partitions, delete the topic to recreate it"
-        : message;
+    return Optional.of(
+        topic.partitions() < actual
+            ? message + "; Kafka cannot reduce partitions, delete the topic to recreate it"
+            : message);
   }
 
   private static String reason(RuntimeException e) {
