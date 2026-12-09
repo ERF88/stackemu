@@ -88,10 +88,13 @@ class ItemJsonTest {
   void refusesNumbersOutsideDynamoRange() throws Exception {
     assertRefused(
         () -> ItemJson.toItem(json("{\"id\": \"a\", \"e\": 1e999999999}"), PK, null),
-        "e: number is outside DynamoDB's range");
+        "e: number must have at most 38 digits, between 1E-130 and 1E+126");
     assertRefused(
         () -> ItemJson.toItem(json("{\"id\": \"a\", \"e\": 1e-131}"), PK, null),
-        "e: number is outside DynamoDB's range");
+        "e: number must have at most 38 digits, between 1E-130 and 1E+126");
+    assertRefused(
+        () -> ItemJson.toItem(json("{\"id\": \"a\", \"e\": 1" + "0".repeat(37) + ".5}"), PK, null),
+        "e: number must have at most 38 digits, between 1E-130 and 1E+126");
     assertRefused(
         () ->
             ItemJson.toItem(
@@ -168,6 +171,65 @@ class ItemJsonTest {
         ItemJson.MAPPER.createObjectNode().put("id", "a").put("blob", "x".repeat(400 * 1024));
 
     assertRefused(() -> ItemJson.toItem(item, PK, null), "an item must be at most 400 KB");
+  }
+
+  @Test
+  void sizeIsMeasuredOnStoredBytesNotOnBase64() throws Exception {
+    var bytes = new byte[350 * 1024];
+    var item =
+        ItemJson.MAPPER
+            .createObjectNode()
+            .put("id", "a")
+            .set(
+                "bin",
+                ItemJson.MAPPER
+                    .createObjectNode()
+                    .put("$binary", java.util.Base64.getEncoder().encodeToString(bytes)));
+
+    assertThat(ItemJson.toItem(item, PK, null).get("bin").b().asByteArray()).hasSize(350 * 1024);
+  }
+
+  @Test
+  void refusesDuplicateSetElements() throws Exception {
+    assertRefused(
+        () ->
+            ItemJson.toItem(
+                json("{\"id\": \"a\", \"s\": {\"$stringSet\": [\"x\", \"x\"]}}"), PK, null),
+        "s: $stringSet must not repeat an element");
+    assertRefused(
+        () -> ItemJson.toItem(json("{\"id\": \"a\", \"n\": {\"$numberSet\": [1, 1.0]}}"), PK, null),
+        "n: $numberSet must not repeat an element");
+    assertRefused(
+        () ->
+            ItemJson.toItem(
+                json("{\"id\": \"a\", \"b\": {\"$binarySet\": [\"AQID\", \"AQID\"]}}"), PK, null),
+        "b: $binarySet must not repeat an element");
+  }
+
+  @Test
+  void refusesUnknownTagNestedEmptySetAndBadBinarySet() throws Exception {
+    assertRefused(
+        () -> ItemJson.toItem(json("{\"id\": \"a\", \"t\": {\"$date\": 1}}"), PK, null),
+        "t: unknown tag $date");
+    assertRefused(
+        () ->
+            ItemJson.toItem(
+                json("{\"id\": \"a\", \"m\": {\"inner\": {\"$stringSet\": []}}}"), PK, null),
+        "m: $stringSet must not be empty");
+    assertRefused(
+        () -> ItemJson.toItem(json("{\"id\": \"a\", \"b\": {\"$binarySet\": [\"%%\"]}}"), PK, null),
+        "b: $binarySet must hold base64 strings");
+  }
+
+  @Test
+  void keyWithSortKey() throws Exception {
+    var sk = new KeyAttribute("at", "N");
+
+    var key = ItemJson.toKey(json("{\"id\": \"a\", \"at\": 12345678901234567890.5}"), PK, sk);
+
+    assertThat(key.get("at").n()).isEqualTo("12345678901234567890.5");
+    assertRefused(
+        () -> ItemJson.toKey(json("{\"id\": \"a\"}"), PK, sk), "the key has no sort key at");
   }
 
   @Test
