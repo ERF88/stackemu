@@ -1633,7 +1633,7 @@ export interface components {
         };
         Header: {
             key: string;
-            value: components["schemas"]["Content"];
+            value?: components["schemas"]["Content"];
         };
         /**
          * Format: date-time
