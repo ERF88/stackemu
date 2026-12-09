@@ -116,3 +116,11 @@ it("leaves rows without a detail inert", () => {
   fireEvent.keyDown(row, { key: "Enter" });
   expect(row).not.toHaveAttribute("aria-expanded");
 });
+
+it("staysSafeWhenPausedWhileEmpty", () => {
+  const { rerender } = render(table([], { paused: true }));
+
+  rerender(table(makeRows(3), { paused: true, received: 3 }));
+
+  expect(screen.getByRole("button", { name: "3 new messages" })).toBeInTheDocument();
+});

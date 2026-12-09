@@ -62,7 +62,7 @@ export function LiveTable<T>({
     // the row holding the tab stop stays rendered, so the grid never loses it while scrolling
     rangeExtractor: (range) => {
       const indexes = defaultRangeExtractor(range);
-      return indexes.includes(current) || current >= shown.length
+      return indexes.includes(current) || current < 0 || current >= shown.length
         ? indexes
         : [...indexes, current].sort((a, b) => a - b);
     },
