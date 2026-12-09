@@ -3,6 +3,7 @@ package io.github.erf88.stackemu.services.aws.adapter.rest;
 import io.github.erf88.stackemu.core.problem.ProblemTranslator;
 import io.github.erf88.stackemu.core.problem.StackEmuProblem;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.io.IOException;
 import java.util.Optional;
 import java.util.Set;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
@@ -40,10 +41,19 @@ public class AwsProblems implements ProblemTranslator {
       case AwsServiceException e -> Optional.of(service(e));
       case SdkClientException e ->
           Optional.of(
-              new StackEmuProblem(
-                  "service-unreachable", 503, "AWS cannot be reached: " + e.getMessage()));
+              causedByIo(e)
+                  ? new StackEmuProblem(
+                      "service-unreachable", 503, "AWS cannot be reached: " + e.getMessage())
+                  : new StackEmuProblem(
+                      "service-error", 502, "AWS request failed: " + e.getMessage()));
       default -> Optional.empty();
     };
+  }
+
+  private static boolean causedByIo(Throwable error) {
+    for (var cause = error.getCause(); cause != null; cause = cause.getCause())
+      if (cause instanceof IOException) return true;
+    return false;
   }
 
   private static StackEmuProblem service(AwsServiceException e) {

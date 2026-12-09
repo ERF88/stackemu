@@ -29,15 +29,18 @@ public class CurrentAws {
             .connection(AwsModule.ID)
             .map(connection -> connection.internal().get(AwsModule.PORT))
             .map(internal -> URI.create("http://" + internal.host() + ":" + internal.port()))
-            .orElseThrow(
-                () ->
-                    new StackEmuProblem(
-                        "service-not-ready",
-                        409,
-                        notReadyDetail(
-                            orchestrator.states().stream()
-                                .filter(state -> state.serviceId().equals(AwsModule.ID))
-                                .findFirst())));
+            .orElse(null);
+    if (current == null) {
+      close(); // AWS went away: release its clients until it is back
+      throw new StackEmuProblem(
+          "service-not-ready",
+          409,
+          notReadyDetail(
+              orchestrator.states().stream()
+                  .filter(state -> state.serviceId().equals(AwsModule.ID))
+                  .findFirst()));
+    }
+    // A new endpoint closes the old clients; a call still using them fails once, as AWS moved.
     if (!current.equals(endpoint)) {
       close();
       clients = AwsClients.connect(current);

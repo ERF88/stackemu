@@ -3,6 +3,7 @@ package io.github.erf88.stackemu.services.aws.adapter.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.erf88.stackemu.core.problem.StackEmuProblem;
+import java.net.ConnectException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,11 +69,25 @@ class AwsProblemsTest {
   }
 
   @Test
-  void clientErrorsAreServiceUnreachable() {
+  void connectionErrorsAreServiceUnreachable() {
     assertProblem(
-        SdkClientException.builder().message("Connection refused").build(),
+        SdkClientException.builder()
+            .message("Unable to execute HTTP request")
+            .cause(new ConnectException("Connection refused"))
+            .build(),
         "service-unreachable",
         503);
+  }
+
+  @Test
+  void otherClientErrorsAreFailedRequests() {
+    var problem =
+        assertProblem(
+            SdkClientException.builder().message("Unable to marshall request").build(),
+            "service-error",
+            502);
+
+    assertThat(problem.getMessage()).isEqualTo("AWS request failed: Unable to marshall request");
   }
 
   @Test

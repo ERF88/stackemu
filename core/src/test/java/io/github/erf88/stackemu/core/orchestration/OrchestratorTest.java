@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class OrchestratorTest {
@@ -383,6 +384,20 @@ class OrchestratorTest {
     await(orchestrator, project("shop", true, service("b")));
 
     assertThat(orchestrator.connection("a")).isEmpty();
+  }
+
+  @Test
+  void aServiceBeingReplacedHasNoConnection() throws Exception {
+    var orchestrator = orchestrator(false, alpha);
+    await(orchestrator, project("shop", true, service("alpha")));
+    var seenWhileStopping = new AtomicReference<Boolean>();
+    runtime.onStop(() -> seenWhileStopping.set(orchestrator.connection("alpha").isPresent()));
+
+    await(orchestrator, project("shop", true, service("alpha", 18090)));
+
+    assertThat(seenWhileStopping.get()).isFalse();
+    assertThat(orchestrator.connection("alpha").orElseThrow().external().get("http").port())
+        .isEqualTo(18090);
   }
 
   @Test

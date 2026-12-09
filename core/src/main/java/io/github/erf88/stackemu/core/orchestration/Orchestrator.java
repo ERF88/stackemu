@@ -263,9 +263,10 @@ public final class Orchestrator {
   }
 
   private void remove(ManagedContainer container) {
+    // Take it out of connection() first, so no caller reaches a container that is going away.
+    containerIds.remove(container.serviceId());
     runtime.stop(container.id(), settings.stopTimeout());
     runtime.remove(container.id());
-    containerIds.remove(container.serviceId());
     synchronized (states) {
       states.remove(container.serviceId());
     }
