@@ -387,7 +387,9 @@ public final class Orchestrator {
       internal.put(
           port.name(),
           inside
-              ? new Endpoint(service.request().alias(), networkPorts.get(port.name()))
+              ? new Endpoint(
+                  service.request().alias(),
+                  networkPorts.getOrDefault(port.name(), port.containerPort()))
               : new Endpoint("127.0.0.1", port.hostPort()));
       external.put(port.name(), new Endpoint("localhost", port.hostPort()));
     }

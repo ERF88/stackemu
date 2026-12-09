@@ -123,20 +123,19 @@ public final class DesiredStateFactory {
                 key,
                 HOST_PORT
                     .matcher(value)
-                    .replaceAll(
-                        match ->
-                            ports.stream()
-                                .filter(port -> port.name().equals(match.group(1)))
-                                .findFirst()
-                                .map(port -> String.valueOf(port.hostPort()))
-                                .orElseThrow(
-                                    () ->
-                                        new IllegalStateException(
-                                            "env placeholder {hostPort:"
-                                                + match.group(1)
-                                                + "} names no port of "
-                                                + serviceId)))));
+                    .replaceAll(match -> hostPort(serviceId, ports, match.group(1)))));
     return resolved;
+  }
+
+  private static String hostPort(String serviceId, List<PortBinding> ports, String name) {
+    return ports.stream()
+        .filter(port -> port.name().equals(name))
+        .findFirst()
+        .map(port -> String.valueOf(port.hostPort()))
+        .orElseThrow(
+            () ->
+                new IllegalStateException(
+                    "env placeholder {hostPort:" + name + "} names no port of " + serviceId));
   }
 
   /** First 12 hex characters of SHA-256 over the request without its labels. */
