@@ -73,8 +73,13 @@ public class TopicResource {
 
   @PATCH
   @Path("{name}/config")
+  @APIResponse(
+      responseCode = "200",
+      description = "OK",
+      content = @Content(schema = @Schema(implementation = TopicDetails.class)))
+  @APIResponse(responseCode = "400", description = "Bad Request")
   public TopicDetails configure(@PathParam("name") String name, ConfigChange change) {
-    return operations().configure(name, change == null ? Map.of() : change.config());
+    return operations().configure(name, change == null ? null : change.config());
   }
 
   @POST

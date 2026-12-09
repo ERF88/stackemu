@@ -12,6 +12,9 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import java.util.List;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 /** Consumer groups in the Kafka console. */
@@ -39,6 +42,12 @@ public class GroupResource {
 
   @POST
   @Path("{group}/offsets/reset")
+  @APIResponse(
+      responseCode = "200",
+      description = "OK",
+      content = @Content(schema = @Schema(implementation = GroupDetails.class)))
+  @APIResponse(responseCode = "404", description = "Not Found")
+  @APIResponse(responseCode = "409", description = "Conflict")
   public GroupDetails reset(@PathParam("group") String group, OffsetReset reset) {
     return operations().reset(group, reset);
   }

@@ -43,28 +43,57 @@ class KafkaApiTest {
         .body("type", equalTo("urn:stackemu:problem:invalid-request"));
   }
 
-  /** The clients connect lazily, so a closed port proves Kafka is never called. */
   @Test
   void createTopicValidatesBeforeKafka() {
-    try (var clients = KafkaClients.connect("127.0.0.1:1")) {
-      QuarkusMock.installMockForType(
-          new CurrentKafka(null) {
-            @Override
-            public KafkaClients clients() {
-              return clients;
-            }
-          },
-          CurrentKafka.class);
+    try (var clients = unreachableKafka()) {
       for (var body :
           new String[] {"{}", "{\"name\":\" \"}", "{\"name\":\"t\",\"partitions\":0}"}) {
-        given()
-            .contentType("application/json")
-            .body(body)
-            .post("/api/v1/services/kafka/topics")
-            .then()
-            .statusCode(400)
-            .body("type", equalTo("urn:stackemu:problem:invalid-request"));
+        assertInvalid(body, "/api/v1/services/kafka/topics", "POST");
       }
     }
+  }
+
+  @Test
+  void produceRefusesAHeaderWithoutAKeyBeforeKafka() {
+    try (var clients = unreachableKafka()) {
+      assertInvalid(
+          "{\"headers\":[{\"key\":null,\"value\":\"v\"}]}",
+          "/api/v1/services/kafka/topics/t/messages",
+          "POST");
+    }
+  }
+
+  @Test
+  void configureRefusesAMissingValueBeforeKafka() {
+    try (var clients = unreachableKafka()) {
+      for (var body : new String[] {"{\"config\":{\"retention.ms\":null}}", "{\"config\":null}"}) {
+        assertInvalid(body, "/api/v1/services/kafka/topics/t/config", "PATCH");
+      }
+    }
+  }
+
+  /** The clients connect lazily, so a closed port proves Kafka is never called. */
+  private static KafkaClients unreachableKafka() {
+    var clients = KafkaClients.connect("127.0.0.1:1");
+    QuarkusMock.installMockForType(
+        new CurrentKafka(null) {
+          @Override
+          public KafkaClients clients() {
+            return clients;
+          }
+        },
+        CurrentKafka.class);
+    return clients;
+  }
+
+  private static void assertInvalid(String body, String path, String method) {
+    given()
+        .contentType("application/json")
+        .body(body)
+        .request(method, path)
+        .then()
+        .statusCode(400)
+        .contentType("application/problem+json")
+        .body("type", equalTo("urn:stackemu:problem:invalid-request"));
   }
 }
