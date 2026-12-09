@@ -56,7 +56,7 @@ Depois clique em **Recarregar configuração** no console. O StackEmu sobe o que
 espera cada serviço ficar saudável, cria os recursos e lista os dados de conexão. Cada campo está
 descrito na [referência de configuração](configuration.md).
 
-O serviço AWS está descrito em [AWS](services/aws.md).
+Os serviços estão descritos em [AWS](services/aws.md) e [Kafka](services/kafka.md).
 
 ## 3. Conecte sua aplicação
 

@@ -1,0 +1,10 @@
+version: 1
+# examples/kafka with its own project name and a non-default port: the advertised listener must follow the override,
+# and the run keeps clear of a developer's own Kafka on 9092
+project: e2e-kafka
+services:
+  kafka:
+    port: 29092
+    topics:
+      - { name: orders.created, partitions: 3 }
+      - { name: audit, config: { retention.ms: "86400000" } }
