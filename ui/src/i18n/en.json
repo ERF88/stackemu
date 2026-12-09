@@ -89,6 +89,16 @@
     "noServicesTitle": "No services enabled",
     "noServicesDescription": "Add a service under services: in stackemu.yaml, then reload. For example:"
   },
+  "kafka": {
+    "filter": "Filter resources",
+    "groups": {
+      "topics": "Topics",
+      "groups": "Consumer groups"
+    },
+    "partitionsBadge": "{{n}}p",
+    "chooseTitle": "Choose a resource",
+    "chooseDescription": "Pick a topic or consumer group from the list to see it here."
+  },
   "aws": {
     "filter": "Filter resources",
     "groups": {

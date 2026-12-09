@@ -22,12 +22,17 @@ a StackEmu-drawn mark in the same grid, with the service's name in plain text.
 
 ## Marks in use
 
-| Service | Mark                                           | Source              | Color     |
-| ------- | ---------------------------------------------- | ------------------- | --------- |
-| AWS     | three stacked rounded bars (`AwsMark.tsx`, M1) | StackEmu (own mark) | `#ea580c` |
+| Service | Mark                                           | Source                                     | Color                           |
+| ------- | ---------------------------------------------- | ------------------------------------------ | ------------------------------- |
+| AWS     | three stacked rounded bars (`AwsMark.tsx`, M1) | StackEmu (own mark)                        | `#ea580c`                       |
+| Kafka   | Apache Kafka glyph (`KafkaMark.tsx`, M2)       | Simple Icons 15.x (`apachekafka`), CC0-1.0 | `#7c3aed` light, `#a78bfa` dark |
 
 The AWS mark is a plain geometric drawing and imitates no AWS logo or product icon. Its label is the
 plain text "AWS".
+
+M2 ships the Simple Icons `apachekafka` glyph instead of an own mark, a departure from the M0 decision in the
+table above. The CC0 license does not waive the ASF's trademark rights; the mark is shown to identify the
+service and the notice in `THIRD_PARTY_NOTICES.md` applies.
 
 ## Rules for own marks
 

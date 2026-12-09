@@ -1,6 +1,9 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import type { components } from "@/api/schema";
+import { retry, unwrap } from "../api";
+
+export { problemKind, toProblem, unwrap } from "../api";
 
 export type Bucket = components["schemas"]["Bucket"];
 export type Queue = components["schemas"]["Queue"];
@@ -26,35 +29,6 @@ export const awsKeys = {
   subscriptions: (topic: string) => ["aws", "sns", "topics", topic, "subscriptions"] as const,
   tables: ["aws", "dynamodb", "tables"] as const,
   items: (table: string) => ["aws", "dynamodb", "tables", table, "items"] as const,
-};
-
-/** Unwraps an openapi-fetch result: the data, or the problem+json body thrown as the error. */
-export async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
-  const { data, error } = await request;
-  if (error !== undefined) throw error;
-  return data as T;
-}
-
-/** The human-readable cause of a failed AWS call: the problem's `detail`, else the error's message. */
-export function toProblem(error: unknown): string {
-  if (typeof error === "object" && error !== null) {
-    const { detail, message } = error as { detail?: unknown; message?: unknown };
-    if (typeof detail === "string") return detail;
-    if (typeof message === "string") return message;
-  }
-  return String(error);
-}
-
-/** The kind of a problem+json error (`conflict`, `not-found`, ...), if the error is one. */
-export function problemKind(error: unknown): string | undefined {
-  const { type } = (error ?? {}) as { type?: unknown };
-  return typeof type === "string" ? type.replace("urn:stackemu:problem:", "") : undefined;
-}
-
-/** The platform answers 4xx for what trying again cannot fix (not ready, missing, invalid); anything else gets one more try. */
-const retry = (failureCount: number, error: unknown) => {
-  const { status } = (error ?? {}) as { status?: unknown };
-  return !(typeof status === "number" && status >= 400 && status < 500) && failureCount < 1;
 };
 
 /** Where an object's bytes are served; the key travels as a query parameter so any character survives. */

@@ -24,3 +24,7 @@ it("gives a branded service one theme-aware color and an unknown one none", () =
   expect(brandColor("aws")).toBe("light-dark(#ea580c, #ea580c)");
   expect(brandColor("nope")).toBeUndefined();
 });
+
+it("gives Kafka its violet in light and a lighter one in dark", () => {
+  expect(brandColor("kafka")).toBe("light-dark(#7c3aed, #a78bfa)");
+});

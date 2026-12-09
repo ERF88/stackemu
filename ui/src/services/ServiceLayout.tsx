@@ -6,13 +6,15 @@ import { ErrorState } from "@/components/feedback/ErrorState";
 import { ResourceList } from "@/components/resource/ResourceList";
 import { useEventStream } from "@/features/overview/useEventStream";
 import { usePlatform } from "@/features/overview/usePlatform";
-import { problemKind, toProblem } from "./aws/api";
+import { problemKind, toProblem } from "./api";
 
 export type ServiceGroup = {
   id: string;
   label: string;
   query: { isPending: boolean; isError: boolean; error: unknown };
   names?: string[];
+  /** A note shown at the end of a name's row, by name. */
+  badges?: Record<string, ReactNode>;
   onCreate?: () => void;
   /** Where the page of a name lives: `${base}/${name}`. */
   base: string;
@@ -90,10 +92,15 @@ export function ServiceLayout({
     <div className="flex min-h-full">
       <aside className="w-64 shrink-0 border-r p-3">
         <ResourceList
-          groups={groups.map(({ id, label, names, onCreate, base }) => ({
+          groups={groups.map(({ id, label, names, badges, onCreate, base }) => ({
             id,
             label,
-            items: (names ?? []).map((name) => ({ id: name, label: name, to: `${base}/${name}` })),
+            items: (names ?? []).map((name) => ({
+              id: name,
+              label: name,
+              to: `${base}/${name}`,
+              badge: badges?.[name],
+            })),
             onCreate,
           }))}
           filterLabel={filterLabel}

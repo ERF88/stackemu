@@ -89,6 +89,16 @@
     "noServicesTitle": "Nenhum serviço habilitado",
     "noServicesDescription": "Adicione um serviço em services: no stackemu.yaml e recarregue. Por exemplo:"
   },
+  "kafka": {
+    "filter": "Filtrar recursos",
+    "groups": {
+      "topics": "Tópicos",
+      "groups": "Grupos de consumidores"
+    },
+    "partitionsBadge": "{{n}}p",
+    "chooseTitle": "Escolha um recurso",
+    "chooseDescription": "Escolha um tópico ou grupo de consumidores na lista para vê-lo aqui."
+  },
   "aws": {
     "filter": "Filtrar recursos",
     "groups": {

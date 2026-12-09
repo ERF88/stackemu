@@ -41,3 +41,15 @@ it("shows a link for each running service that has a console", async () => {
   expect(link).toHaveAttribute("href", "/services/aws");
   expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/services/aws"]);
 });
+
+it("showsKafkaWhenItRuns", async () => {
+  server.use(
+    platformIs(platform({ services: [service({ id: "kafka", displayName: "Kafka", status: "ready" })] })),
+  );
+  renderWithProviders(<PlatformServiceRail />, "/");
+
+  expect(await screen.findByRole("link", { name: "Kafka, Ready" })).toHaveAttribute(
+    "href",
+    "/services/kafka",
+  );
+});
