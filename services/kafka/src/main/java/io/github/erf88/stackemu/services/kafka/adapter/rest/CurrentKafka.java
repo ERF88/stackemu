@@ -17,33 +17,44 @@ public class CurrentKafka {
     this.orchestrator = orchestrator;
   }
 
-  /** The clients, or 409 {@code service-not-ready} while Kafka is not ready or degraded. */
-  public synchronized KafkaClients clients() {
+  /**
+   * The clients, or 409 {@code service-not-ready} while Kafka is not ready or degraded. Replaced
+   * clients are closed outside the lock, since closing waits for calls in flight.
+   */
+  public KafkaClients clients() {
     var bootstrap =
         orchestrator
             .connection(KafkaModule.ID)
             .map(connection -> connection.internal().get(KafkaModule.PORT))
             .map(internal -> internal.host() + ":" + internal.port())
             .orElse(null);
-    if (bootstrap == null) {
-      close(); // Kafka went away: release its clients until it is back
+    KafkaClients stale;
+    KafkaClients current;
+    synchronized (this) {
+      if (clients != null && clients.bootstrap().equals(bootstrap)) return clients;
+      // Kafka went away or moved: a call still using the old clients fails once.
+      stale = clients;
+      current = bootstrap == null ? null : KafkaClients.connect(bootstrap);
+      clients = current;
+    }
+    if (stale != null) stale.close();
+    if (current == null) {
       throw NotReady.problem(
           "Kafka",
           orchestrator.states().stream()
               .filter(state -> state.serviceId().equals(KafkaModule.ID))
               .findFirst());
     }
-    // A new address closes the old clients; a call still using them fails once, as Kafka moved.
-    if (clients == null || !bootstrap.equals(clients.bootstrap())) {
-      close();
-      clients = KafkaClients.connect(bootstrap);
-    }
-    return clients;
+    return current;
   }
 
   @PreDestroy
-  synchronized void close() {
-    if (clients != null) clients.close();
-    clients = null;
+  void close() {
+    KafkaClients stale;
+    synchronized (this) {
+      stale = clients;
+      clients = null;
+    }
+    if (stale != null) stale.close();
   }
 }
