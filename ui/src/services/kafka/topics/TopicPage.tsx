@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toProblem, unwrap } from "../../api";
 import { MutationError } from "../../aws/MutationError";
 import { kafkaKeys, type TopicDetails, useTopic } from "../api";
+import { MessagesTab } from "./MessagesTab";
 import { ProduceDialog } from "./ProduceDialog";
 import { TopicConfigForm } from "./TopicConfigForm";
 import { TopicGroups, TopicOverview } from "./TopicOverview";
@@ -121,8 +122,9 @@ function TopicView({
         <TabsContent value="overview">
           <TopicOverview topic={data} rates={rates} />
         </TabsContent>
-        {/* The message browser (Task 10) takes this slot. */}
-        <TabsContent value="messages" />
+        <TabsContent value="messages">
+          <MessagesTab topic={name} />
+        </TabsContent>
         <TabsContent value="groups">
           <TopicGroups topic={data} />
         </TabsContent>

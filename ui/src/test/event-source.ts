@@ -3,6 +3,7 @@ export class FakeEventSource {
   static instances: FakeEventSource[] = [];
   closed = false;
   onopen: (() => void) | null = null;
+  onerror: (() => void) | null = null;
   private readonly listeners = new Map<string, Set<(event: MessageEvent) => void>>();
 
   constructor(readonly url: string) {
@@ -26,6 +27,11 @@ export class FakeEventSource {
   emit(type: string, data: unknown) {
     for (const listener of this.listeners.get(type) ?? [])
       listener(new MessageEvent(type, { data: JSON.stringify(data) }));
+  }
+
+  /** A transport error, as the browser reports a dropped connection. */
+  fail() {
+    this.onerror?.();
   }
 
   static latest(): FakeEventSource {
