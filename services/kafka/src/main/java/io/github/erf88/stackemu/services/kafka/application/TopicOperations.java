@@ -101,7 +101,7 @@ public class TopicOperations {
                         EDITABLE.contains(entry.name())))
             .sorted(Comparator.comparing(TopicConfigEntry::name))
             .toList();
-    return new TopicDetails(name, infos, config, List.of());
+    return new TopicDetails(name, infos, config, new GroupOperations(kafka).lagOn(name));
   }
 
   public TopicSummary create(NewTopic request) {

@@ -1173,6 +1173,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/services/kafka/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Groups */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GroupSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/kafka/groups/{group}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Group */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    group: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GroupDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/kafka/groups/{group}/offsets/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    group: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OffsetReset"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GroupDetails"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/services/kafka/topics": {
         parameters: {
             query?: never;
@@ -1488,6 +1611,26 @@ export interface components {
             cause: "DOCKER_UNAVAILABLE" | "IMAGE_UNAVAILABLE" | "PORT_IN_USE" | "PORT_CONFLICT" | "UNHEALTHY" | "PROVISIONING_FAILED" | "RUNTIME_ERROR";
             detail: string;
         };
+        GroupDetails: {
+            group: string;
+            state: string;
+            members: components["schemas"]["GroupMember"][];
+            offsets: components["schemas"]["PartitionOffset"][];
+        };
+        GroupMember: {
+            memberId: string;
+            clientId: string;
+            host: string;
+            assignments: string[];
+        };
+        GroupSummary: {
+            group: string;
+            state: string;
+            /** Format: int32 */
+            members: number;
+            /** Format: int64 */
+            lag: number;
+        };
         Header: {
             key: string;
             value: components["schemas"]["Content"];
@@ -1596,6 +1739,12 @@ export interface components {
             lastModified: components["schemas"]["Instant"];
             etag: string;
         };
+        OffsetReset: {
+            topic: string;
+            to: string;
+            /** Format: int64 */
+            timestamp?: number;
+        };
         OutboundSseEvent: {
             id?: string;
             name?: string;
@@ -1634,6 +1783,17 @@ export interface components {
             endOffset: number;
             /** Format: int32 */
             leader: number;
+        };
+        PartitionOffset: {
+            topic: string;
+            /** Format: int32 */
+            partition: number;
+            /** Format: int64 */
+            committed: number;
+            /** Format: int64 */
+            end: number;
+            /** Format: int64 */
+            lag: number;
         };
         PlatformView: {
             runtime: components["schemas"]["RuntimeView"];

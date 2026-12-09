@@ -140,6 +140,71 @@
           }
         }
       },
+      "GroupDetails" : {
+        "type" : "object",
+        "required" : [ "group", "state", "members", "offsets" ],
+        "properties" : {
+          "group" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "members" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GroupMember"
+            }
+          },
+          "offsets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PartitionOffset"
+            }
+          }
+        }
+      },
+      "GroupMember" : {
+        "type" : "object",
+        "required" : [ "memberId", "clientId", "host", "assignments" ],
+        "properties" : {
+          "memberId" : {
+            "type" : "string"
+          },
+          "clientId" : {
+            "type" : "string"
+          },
+          "host" : {
+            "type" : "string"
+          },
+          "assignments" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "GroupSummary" : {
+        "type" : "object",
+        "required" : [ "group", "state", "members", "lag" ],
+        "properties" : {
+          "group" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "members" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lag" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "Header" : {
         "type" : "object",
         "required" : [ "key", "value" ],
@@ -438,6 +503,22 @@
           }
         }
       },
+      "OffsetReset" : {
+        "type" : "object",
+        "required" : [ "topic", "to" ],
+        "properties" : {
+          "topic" : {
+            "type" : "string"
+          },
+          "to" : {
+            "type" : "string"
+          },
+          "timestamp" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "OutboundSseEvent" : {
         "type" : "object",
         "properties" : {
@@ -534,6 +615,31 @@
           "leader" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "PartitionOffset" : {
+        "type" : "object",
+        "required" : [ "topic", "partition", "committed", "end", "lag" ],
+        "properties" : {
+          "topic" : {
+            "type" : "string"
+          },
+          "partition" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "committed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "end" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lag" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -1803,6 +1909,92 @@
         "summary" : "Purge"
       }
     },
+    "/api/v1/services/kafka/groups" : {
+      "get" : {
+        "tags" : [ "Kafka groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GroupSummary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Groups"
+      }
+    },
+    "/api/v1/services/kafka/groups/{group}" : {
+      "get" : {
+        "tags" : [ "Kafka groups" ],
+        "parameters" : [ {
+          "name" : "group",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Group"
+      }
+    },
+    "/api/v1/services/kafka/groups/{group}/offsets/reset" : {
+      "post" : {
+        "tags" : [ "Kafka groups" ],
+        "parameters" : [ {
+          "name" : "group",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OffsetReset"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupDetails"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Reset"
+      }
+    },
     "/api/v1/services/kafka/topics" : {
       "get" : {
         "tags" : [ "Kafka topics" ],
@@ -2038,6 +2230,8 @@
     "name" : "AWS SNS"
   }, {
     "name" : "AWS SQS"
+  }, {
+    "name" : "Kafka groups"
   }, {
     "name" : "Kafka topics"
   } ],
