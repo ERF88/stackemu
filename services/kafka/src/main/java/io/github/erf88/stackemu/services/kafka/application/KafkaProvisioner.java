@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,13 +46,20 @@ public class KafkaProvisioner implements Provisioner {
       return new ProvisionReport(created, existing, failed);
     }
 
-    var names = declared.stream().map(TopicDecl::name).toList();
+    var names = new LinkedHashSet<String>();
+    var unique = new ArrayList<TopicDecl>();
+    for (var topic : declared) {
+      if (names.add(topic.name())) unique.add(topic);
+      else
+        failed.add(
+            topic.name() + ": declared more than once in stackemu.yaml; the first one is used");
+    }
     var current = Futures.get(kafka.admin().listTopics().names());
     var present = names.stream().filter(current::contains).toList();
     var described = present.isEmpty() ? Map.<String, Integer>of() : partitions(kafka, present);
 
     var missing = new ArrayList<NewTopic>();
-    for (var topic : declared) {
+    for (var topic : unique) {
       if (!current.contains(topic.name())) {
         missing.add(
             new NewTopic(topic.name(), topic.partitions(), (short) 1).configs(topic.config()));
@@ -88,8 +96,8 @@ public class KafkaProvisioner implements Provisioner {
   }
 
   /** The failure to report when the topic has another partition count than declared. */
-  static Optional<String> mismatch(TopicDecl topic, Integer actual) {
-    if (actual.intValue() == topic.partitions()) {
+  static Optional<String> mismatch(TopicDecl topic, int actual) {
+    if (actual == topic.partitions()) {
       return Optional.empty();
     }
     var message =

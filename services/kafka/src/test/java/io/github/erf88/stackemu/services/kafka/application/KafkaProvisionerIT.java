@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.erf88.stackemu.core.module.Endpoint;
+import io.github.erf88.stackemu.core.module.ProvisionReport;
 import io.github.erf88.stackemu.core.module.ServiceConnection;
 import io.github.erf88.stackemu.services.kafka.TestKafka;
 import java.util.List;
@@ -115,8 +116,23 @@ class KafkaProvisionerIT {
     assertThat(report.failed()).hasSize(1).allMatch(f -> f.startsWith("bad: "));
   }
 
-  private static io.github.erf88.stackemu.core.module.ProvisionReport provision(String json)
-      throws Exception {
+  @Test
+  void aTopicDeclaredTwiceIsCreatedOnceAndReported() throws Exception {
+    var report =
+        provision(
+            """
+            { "topics": [
+                { "name": "twice", "partitions": 2 },
+                { "name": "twice", "partitions": 3 }] }
+            """);
+
+    assertThat(report.created()).containsExactly("twice");
+    assertThat(report.failed())
+        .containsExactly("twice: declared more than once in stackemu.yaml; the first one is used");
+    assertThat(partitions("twice")).isEqualTo(2);
+  }
+
+  private static ProvisionReport provision(String json) throws Exception {
     JsonNode settings = JSON.readTree(json);
     return new KafkaProvisioner().provision(connection, settings);
   }

@@ -8,10 +8,13 @@ import org.junit.jupiter.api.Test;
 
 class KafkaProvisionerTest {
   @Test
-  void equalPartitionCountsAreNotAMismatchEvenAboveTheIntegerCache() {
-    var topic = new TopicDecl("wide", 200, Map.of());
+  void equalPartitionCountsAreNotAMismatch() {
+    assertThat(KafkaProvisioner.mismatch(new TopicDecl("wide", 200, Map.of()), 200)).isEmpty();
+  }
 
-    assertThat(KafkaProvisioner.mismatch(topic, Integer.valueOf(200))).isEmpty();
-    assertThat(KafkaProvisioner.mismatch(topic, Integer.valueOf(201))).isPresent();
+  @Test
+  void moreDeclaredPartitionsThanActualAreReportedWithoutTheDeleteHint() {
+    assertThat(KafkaProvisioner.mismatch(new TopicDecl("orders", 6, Map.of()), 2))
+        .hasValue("orders: has 2 partitions, stackemu.yaml declares 6");
   }
 }
