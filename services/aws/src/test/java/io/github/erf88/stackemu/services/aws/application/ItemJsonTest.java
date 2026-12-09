@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.github.erf88.stackemu.core.problem.StackEmuProblem;
 import io.github.erf88.stackemu.services.aws.domain.KeyAttribute;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 class ItemJsonTest {
   private static final KeyAttribute PK = new KeyAttribute("id", "S");
@@ -80,6 +81,33 @@ class ItemJsonTest {
     assertThat(stored.get("small").n()).isEqualTo("0.0000001");
     assertThat(stored.get("e").n()).isEqualTo("1000");
     assertThat(stored.get("nums").ns()).containsExactly("0.0000001", "1000");
+  }
+
+  @Test
+  @Timeout(5)
+  void refusesNumbersOutsideDynamoRange() throws Exception {
+    assertRefused(
+        () -> ItemJson.toItem(json("{\"id\": \"a\", \"e\": 1e999999999}"), PK, null),
+        "e: number is outside DynamoDB's range");
+    assertRefused(
+        () -> ItemJson.toItem(json("{\"id\": \"a\", \"e\": 1e-131}"), PK, null),
+        "e: number is outside DynamoDB's range");
+    assertRefused(
+        () ->
+            ItemJson.toItem(
+                json("{\"id\": \"a\", \"nums\": {\"$numberSet\": [\"1e999999999\"]}}"), PK, null),
+        "nums: $numberSet must hold numbers");
+  }
+
+  @Test
+  void acceptsDynamoRangeLimits() throws Exception {
+    var stored =
+        ItemJson.toItem(
+            json("{\"id\": \"a\", \"max\": 9.99e125, \"min\": -1e-130, \"z\": 0e999}"), PK, null);
+
+    assertThat(stored.get("max").n()).hasSize(126).startsWith("999");
+    assertThat(stored.get("min").n()).isEqualTo("-0." + "0".repeat(129) + "1");
+    assertThat(stored.get("z").n()).isEqualTo("0");
   }
 
   @Test

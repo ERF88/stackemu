@@ -131,7 +131,11 @@ public final class ItemJson {
       return AttributeValue.fromS(node.textValue());
     }
     if (node.isNumber()) {
-      return AttributeValue.fromN(node.decimalValue().toPlainString());
+      var plain = plain(node.decimalValue());
+      if (plain == null) {
+        throw invalid(attribute + ": number is outside DynamoDB's range");
+      }
+      return AttributeValue.fromN(plain);
     }
     if (node.isBoolean()) {
       return AttributeValue.fromBool(node.booleanValue());
@@ -200,16 +204,28 @@ public final class ItemJson {
 
   private static String numberText(JsonNode element) {
     if (element.isNumber()) {
-      return element.decimalValue().toPlainString();
+      return plain(element.decimalValue());
     }
     if (element.isTextual()) {
       try {
-        return new BigDecimal(element.textValue()).toPlainString();
+        return plain(new BigDecimal(element.textValue()));
       } catch (NumberFormatException e) {
         return null;
       }
     }
     return null;
+  }
+
+  /**
+   * The number in plain notation, or null outside DynamoDB's magnitude range (1E-130 to 1E+126),
+   * checked first so a huge exponent cannot expand into millions of digits.
+   */
+  private static String plain(BigDecimal number) {
+    if (number.signum() == 0) {
+      return "0";
+    }
+    var exponent = number.precision() - number.scale() - 1;
+    return exponent < -130 || exponent > 125 ? null : number.toPlainString();
   }
 
   private static <T> List<T> elements(
