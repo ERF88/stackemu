@@ -37,6 +37,18 @@
           }
         }
       },
+      "ConfigChange" : {
+        "type" : "object",
+        "required" : [ "config" ],
+        "properties" : {
+          "config" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "ConfigErrorView" : {
         "type" : "object",
         "required" : [ "path", "message" ],
@@ -269,6 +281,23 @@
           }
         }
       },
+      "NewTopic1" : {
+        "type" : "object",
+        "required" : [ "name", "partitions" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "partitions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "retentionMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "ObjectDetails" : {
         "type" : "object",
         "required" : [ "key", "size", "lastModified", "etag", "metadata" ],
@@ -395,6 +424,49 @@
           }
         }
       },
+      "OutgoingRecord" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          },
+          "headers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RecordHeader"
+            }
+          },
+          "partition" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PartitionInfo" : {
+        "type" : "object",
+        "required" : [ "partition", "startOffset", "endOffset", "leader" ],
+        "properties" : {
+          "partition" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startOffset" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "endOffset" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "leader" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PlatformView" : {
         "type" : "object",
         "required" : [ "runtime", "config", "services", "activity" ],
@@ -416,6 +488,24 @@
             "items" : {
               "$ref" : "#/components/schemas/Activity"
             }
+          }
+        }
+      },
+      "ProducedRecord" : {
+        "type" : "object",
+        "required" : [ "partition", "offset", "timestamp" ],
+        "properties" : {
+          "partition" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offset" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "timestamp" : {
+            "$ref" : "#/components/schemas/Instant",
+            "type" : "string"
           }
         }
       },
@@ -514,6 +604,18 @@
           "visibilityTimeout" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "RecordHeader" : {
+        "type" : "object",
+        "required" : [ "key", "value" ],
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
           }
         }
       },
@@ -622,6 +724,64 @@
           "subscriptions" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "TopicConfigEntry" : {
+        "type" : "object",
+        "required" : [ "name", "value", "isDefault", "editable" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "editable" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "TopicDetails" : {
+        "type" : "object",
+        "required" : [ "name", "partitions", "config", "groups" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "partitions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PartitionInfo"
+            }
+          },
+          "config" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TopicConfigEntry"
+            }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TopicGroupLag"
+            }
+          }
+        }
+      },
+      "TopicGroupLag" : {
+        "type" : "object",
+        "required" : [ "group", "lag" ],
+        "properties" : {
+          "group" : {
+            "type" : "string"
+          },
+          "lag" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -1592,6 +1752,153 @@
           }
         },
         "summary" : "Topics"
+      },
+      "post" : {
+        "tags" : [ "Kafka topics" ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewTopic1"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TopicSummary"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Create"
+      }
+    },
+    "/api/v1/services/kafka/topics/{name}" : {
+      "get" : {
+        "tags" : [ "Kafka topics" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TopicDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Topic"
+      },
+      "delete" : {
+        "tags" : [ "Kafka topics" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete"
+      }
+    },
+    "/api/v1/services/kafka/topics/{name}/config" : {
+      "patch" : {
+        "tags" : [ "Kafka topics" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfigChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TopicDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Configure"
+      }
+    },
+    "/api/v1/services/kafka/topics/{name}/messages" : {
+      "post" : {
+        "tags" : [ "Kafka topics" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OutgoingRecord"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProducedRecord"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Produce"
       }
     }
   },

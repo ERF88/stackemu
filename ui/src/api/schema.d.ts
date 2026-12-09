@@ -1202,7 +1202,187 @@ export interface paths {
             };
         };
         put?: never;
+        /** Create */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewTopic1"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicSummary"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/kafka/topics/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Topic */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
+        /** Delete */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/kafka/topics/{name}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Configure */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfigChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicDetails"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/services/kafka/topics/{name}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Produce */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OutgoingRecord"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProducedRecord"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1226,6 +1406,11 @@ export interface components {
         Bucket: {
             name: string;
             createdAt: components["schemas"]["Instant"];
+        };
+        ConfigChange: {
+            config: {
+                [key: string]: string;
+            };
         };
         ConfigErrorView: {
             path: string;
@@ -1314,6 +1499,13 @@ export interface components {
         NewTopic: {
             name: string;
         };
+        NewTopic1: {
+            name: string;
+            /** Format: int32 */
+            partitions: number;
+            /** Format: int64 */
+            retentionMs?: number;
+        };
         ObjectDetails: {
             key: string;
             /** Format: int64 */
@@ -1359,11 +1551,35 @@ export interface components {
             /** Format: int32 */
             delaySeconds?: number;
         };
+        OutgoingRecord: {
+            key?: string;
+            value?: string;
+            headers?: components["schemas"]["RecordHeader"][];
+            /** Format: int32 */
+            partition?: number;
+        };
+        PartitionInfo: {
+            /** Format: int32 */
+            partition: number;
+            /** Format: int64 */
+            startOffset: number;
+            /** Format: int64 */
+            endOffset: number;
+            /** Format: int32 */
+            leader: number;
+        };
         PlatformView: {
             runtime: components["schemas"]["RuntimeView"];
             config: components["schemas"]["ConfigView"];
             services: components["schemas"]["ServiceView"][];
             activity: components["schemas"]["Activity"][];
+        };
+        ProducedRecord: {
+            /** Format: int32 */
+            partition: number;
+            /** Format: int64 */
+            offset: number;
+            timestamp: components["schemas"]["Instant"];
         };
         Publication: {
             message: string;
@@ -1404,6 +1620,10 @@ export interface components {
             /** Format: int32 */
             visibilityTimeout: number;
         };
+        RecordHeader: {
+            key: string;
+            value: string;
+        };
         RuntimeView: {
             available: boolean;
             detail?: string;
@@ -1440,6 +1660,23 @@ export interface components {
             fifo: boolean;
             /** Format: int32 */
             subscriptions: number;
+        };
+        TopicConfigEntry: {
+            name: string;
+            value: string;
+            isDefault: boolean;
+            editable: boolean;
+        };
+        TopicDetails: {
+            name: string;
+            partitions: components["schemas"]["PartitionInfo"][];
+            config: components["schemas"]["TopicConfigEntry"][];
+            groups: components["schemas"]["TopicGroupLag"][];
+        };
+        TopicGroupLag: {
+            group: string;
+            /** Format: int64 */
+            lag: number;
         };
         TopicSummary: {
             name: string;
