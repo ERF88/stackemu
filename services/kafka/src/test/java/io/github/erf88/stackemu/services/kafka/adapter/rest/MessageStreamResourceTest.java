@@ -2,13 +2,16 @@ package io.github.erf88.stackemu.services.kafka.adapter.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.erf88.stackemu.core.orchestration.NotReady;
 import io.github.erf88.stackemu.services.kafka.application.BlockingConsumer;
+import io.github.erf88.stackemu.services.kafka.application.KafkaClients;
 import io.github.erf88.stackemu.services.kafka.application.MessageTail;
 import io.github.erf88.stackemu.services.kafka.application.TailStart;
 import io.smallrye.mutiny.helpers.test.AssertSubscriber;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.kafka.clients.consumer.CloseOptions;
@@ -17,14 +20,26 @@ import org.apache.kafka.clients.consumer.MockConsumer;
 import org.apache.kafka.common.PartitionInfo;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.UnknownTopicOrPartitionException;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.jboss.resteasy.reactive.server.jaxrs.SseImpl;
 import org.junit.jupiter.api.Test;
 
 class MessageStreamResourceTest {
   private static final String TOPIC = "orders";
 
+  /** Kafka stays ready until a test says it went away. */
+  private volatile boolean kafkaDown;
+
   private final MessageStreamResource resource =
-      new MessageStreamResource(null, new KafkaProblems());
+      new MessageStreamResource(
+          new CurrentKafka(null) {
+            @Override
+            public KafkaClients clients() {
+              if (kafkaDown) throw NotReady.problem("Kafka", Optional.empty());
+              return null;
+            }
+          },
+          new KafkaProblems());
 
   /** Polls return at once, so the pump spends its ticks asleep; it remembers who closed it. */
   private static final class QuickConsumer extends MockConsumer<byte[], byte[]> {
@@ -140,6 +155,78 @@ class MessageStreamResourceTest {
         .containsEntry("type", "urn:stackemu:problem:not-found")
         .containsEntry("status", 404)
         .containsEntry("detail", "orders is gone");
+    awaitClosed(consumer);
+  }
+
+  @Test
+  void withoutDemandThePumpLeavesTheTailAlone() {
+    var consumer = withTopic(new QuickConsumer());
+    var tail = new MessageTail(consumer, TOPIC, new TailStart.Latest(), null, null);
+    var subscriber =
+        resource.stream(tail, SseImpl.INSTANCE)
+            .subscribe()
+            .withSubscriber(AssertSubscriber.create());
+
+    sleep(600); // two ticks or more
+
+    assertThat(consumer.polls).as("a slow client leaves the records in Kafka").hasValue(0);
+    subscriber.cancel();
+    awaitClosed(consumer);
+  }
+
+  @Test
+  void anErrorStillEndsTheStreamWithAFailedEvent() {
+    var consumer =
+        withTopic(
+            new MockConsumer<byte[], byte[]>("earliest") {
+              @Override
+              public synchronized ConsumerRecords<byte[], byte[]> poll(Duration timeout) {
+                throw new AssertionError("broken");
+              }
+            });
+    var tail = new MessageTail(consumer, TOPIC, new TailStart.Latest(), null, null);
+
+    var subscriber =
+        resource.stream(tail, SseImpl.INSTANCE)
+            .subscribe()
+            .withSubscriber(AssertSubscriber.create(10));
+
+    subscriber.awaitCompletion(Duration.ofSeconds(5));
+    assertThat(subscriber.getItems())
+        .singleElement()
+        .satisfies(
+            event -> {
+              assertThat(event.getName()).isEqualTo("failed");
+              assertThat(event.getData())
+                  .asInstanceOf(InstanceOfAssertFactories.MAP)
+                  .containsEntry("status", 500);
+            });
+    awaitClosed(consumer);
+  }
+
+  @Test
+  void kafkaGoingAwayEndsTheStreamWithServiceNotReady() {
+    var consumer = withTopic(new QuickConsumer());
+    var tail = new MessageTail(consumer, TOPIC, new TailStart.Latest(), null, null);
+    var subscriber =
+        resource.stream(tail, SseImpl.INSTANCE)
+            .subscribe()
+            .withSubscriber(AssertSubscriber.create(10));
+    while (consumer.polls.get() == 0) Thread.onSpinWait();
+
+    kafkaDown = true;
+
+    subscriber.awaitCompletion(Duration.ofSeconds(5));
+    assertThat(subscriber.getItems())
+        .singleElement()
+        .satisfies(
+            event -> {
+              assertThat(event.getName()).isEqualTo("failed");
+              assertThat(event.getData())
+                  .asInstanceOf(InstanceOfAssertFactories.MAP)
+                  .containsEntry("type", "urn:stackemu:problem:service-not-ready")
+                  .containsEntry("detail", "Kafka is not declared in stackemu.yaml");
+            });
     awaitClosed(consumer);
   }
 

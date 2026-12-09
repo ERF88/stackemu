@@ -38,6 +38,7 @@ public class MessageStreamResource {
   private static final Logger LOG = Logger.getLogger(MessageStreamResource.class);
   private static final long TICK_NANOS = TimeUnit.MILLISECONDS.toNanos(250);
   private static final Duration KEEP_ALIVE = Duration.ofSeconds(15);
+  private static final int READY_CHECK_TICKS = 4;
 
   private final CurrentKafka kafka;
   private final KafkaProblems problems;
@@ -78,6 +79,8 @@ public class MessageStreamResource {
   /**
    * Pumps an open tail on its own virtual thread, which alone uses and closes the tail's consumer:
    * the end of the stream only stops the tail, waking a poll up, since it may run on an event loop.
+   * The pump reads only while the client asks for more, so a slow client leaves the records in
+   * Kafka instead of in memory; it checks every second that Kafka is still ready.
    */
   Multi<OutboundSseEvent> stream(MessageTail tail, Sse sse, Duration keepAlive) {
     return Multi.createFrom()
@@ -97,33 +100,34 @@ public class MessageStreamResource {
       long keepAliveNanos) {
     try {
       var sent = System.nanoTime();
-      while (!emitter.isCancelled()) {
+      for (long ticks = 1; !emitter.isCancelled(); ticks++) {
         var tick = System.nanoTime();
-        var batch = tail.next();
-        if (emitter.isCancelled()) return;
-        if (!batch.messages().isEmpty() || batch.omitted() > 0) {
-          emitter.emit(event(sse, "messages", batch));
-          sent = tick;
-        } else if (tick - sent >= keepAliveNanos) {
-          emitter.emit(sse.newEventBuilder().comment("keep-alive").build());
-          sent = tick;
+        if (ticks % READY_CHECK_TICKS == 0) kafka.clients(); // service-not-ready once Kafka is gone
+        if (emitter.requested() > 0) {
+          var batch = tail.next();
+          if (emitter.isCancelled()) return;
+          if (!batch.messages().isEmpty() || batch.omitted() > 0) {
+            emitter.emit(event(sse, "messages", batch));
+            sent = tick;
+          } else if (tick - sent >= keepAliveNanos) {
+            emitter.emit(sse.newEventBuilder().comment("keep-alive").build());
+            sent = tick;
+          }
         }
         var rest = TICK_NANOS - (System.nanoTime() - tick);
         if (rest > 0) TimeUnit.NANOSECONDS.sleep(rest);
       }
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-    } catch (RuntimeException e) {
-      if (!emitter.isCancelled()) {
-        emitter.emit(event(sse, "failed", problem(e)));
-        emitter.complete();
-      }
+    } catch (Throwable e) { // an Error too must end the stream, not leave it open and silent
+      if (!emitter.isCancelled()) emitter.emit(event(sse, "failed", problem(e)));
     } finally {
       tail.close(); // the only close: this thread is the consumer's only user
+      emitter.complete();
     }
   }
 
-  private Map<String, Object> problem(RuntimeException e) {
+  private Map<String, Object> problem(Throwable e) {
     var problem =
         e instanceof StackEmuProblem known
             ? known
