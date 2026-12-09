@@ -1442,11 +1442,11 @@ export interface components {
             subscriptions: number;
         };
         TopicSummary: {
-            name?: string;
+            name: string;
             /** Format: int32 */
-            partitions?: number;
+            partitions: number;
             /** Format: int64 */
-            messages?: number;
+            messages: number;
         };
     };
     responses: never;

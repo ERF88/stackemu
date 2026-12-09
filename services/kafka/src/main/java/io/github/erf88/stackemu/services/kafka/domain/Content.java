@@ -1,3 +1,6 @@
 package io.github.erf88.stackemu.services.kafka.domain;
 
-public record Content(String text, boolean base64) {}
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
+public record Content(
+    @Schema(required = true) String text, @Schema(required = true) boolean base64) {}

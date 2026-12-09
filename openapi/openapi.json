@@ -627,6 +627,7 @@
       },
       "TopicSummary" : {
         "type" : "object",
+        "required" : [ "name", "partitions", "messages" ],
         "properties" : {
           "name" : {
             "type" : "string"
