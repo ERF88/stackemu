@@ -95,7 +95,7 @@ it("tells how to declare the service when stackemu.yaml has no section for it", 
   server.use(platformIs(platform({ services: [] })), notReady("Demo is not declared in stackemu.yaml"));
   renderWithProviders(<Demo />, "/services/demo");
 
-  expect(await screen.findByText(/Add an demo: section to stackemu.yaml/)).toBeInTheDocument();
+  expect(await screen.findByText(/Add a section for demo to stackemu.yaml/)).toBeInTheDocument();
 });
 
 it("points to the overview when the service failed", async () => {

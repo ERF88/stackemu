@@ -79,3 +79,40 @@ it("expandsARowWithEnter", () => {
   fireEvent.click(row);
   expect(screen.queryByText("detail of m1")).not.toBeInTheDocument();
 });
+
+it("keeps a single tab stop that the arrow keys, Home and End move", () => {
+  render(table(makeRows(20), { renderDetail: () => null }));
+
+  const stops = () => screen.getAllByRole("row").filter((row) => row.tabIndex === 0);
+  expect(stops()).toHaveLength(1);
+  const first = screen.getByRole("row", { name: /message 0$/ });
+  first.focus();
+  fireEvent.keyDown(first, { key: "ArrowDown" });
+
+  const second = screen.getByRole("row", { name: /message 1$/ });
+  expect(second).toHaveFocus();
+  expect(stops()).toEqual([second]);
+  fireEvent.keyDown(second, { key: "ArrowUp" });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: "End" });
+  expect(screen.getByRole("row", { name: /message 19$/ })).toHaveFocus();
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Home" });
+  expect(screen.getByRole("row", { name: /message 0$/ })).toHaveFocus();
+});
+
+it("expands a row with Space", () => {
+  render(table(makeRows(3), { renderDetail: (row) => <p>detail of {row.id}</p> }));
+
+  fireEvent.keyDown(screen.getByRole("row", { name: /message 1$/ }), { key: " " });
+
+  expect(screen.getByText("detail of m1")).toBeInTheDocument();
+});
+
+it("leaves rows without a detail inert", () => {
+  render(table(makeRows(3)));
+
+  const row = screen.getByRole("row", { name: /message 1$/ });
+  expect(row).not.toHaveAttribute("aria-expanded");
+  fireEvent.keyDown(row, { key: "Enter" });
+  expect(row).not.toHaveAttribute("aria-expanded");
+});

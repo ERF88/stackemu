@@ -1,6 +1,4 @@
-// biome-ignore-all lint/a11y/useSemanticElements: virtualized rows are absolutely positioned, which a <table> cannot do; the ARIA table roles carry the structure
-// biome-ignore-all lint/a11y/useFocusableInteractive: only the data rows are interactive; header cells and the scroller need no focus stop
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -42,6 +40,9 @@ export function LiveTable<T>({
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [announced, setAnnounced] = useState(0);
   const lastAnnounced = useRef(0);
+  // roving tabindex: one row is the tab stop, and arrow keys move it
+  const [active, setActive] = useState(0);
+  const focusActive = useRef(false);
 
   // while frozen the table keeps the rows it showed when it froze
   const following = !paused && atBottom;
@@ -51,12 +52,20 @@ export function LiveTable<T>({
   const shown = frozen?.rows ?? rows;
   const fresh = frozen ? received - frozen.received : 0;
 
+  const current = Math.min(active, shown.length - 1);
   const virtualizer = useVirtualizer({
     count: shown.length,
     getScrollElement: () => scroller.current,
     estimateSize: () => ROW_HEIGHT,
     getItemKey: (index) => rowKey(shown[index] as T),
     overscan: 8,
+    // the row holding the tab stop stays rendered, so the grid never loses it while scrolling
+    rangeExtractor: (range) => {
+      const indexes = defaultRangeExtractor(range);
+      return indexes.includes(current) || current >= shown.length
+        ? indexes
+        : [...indexes, current].sort((a, b) => a - b);
+    },
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the virtualizer is stable; the rows count is what moves the end
@@ -90,9 +99,32 @@ export function LiveTable<T>({
       if (!next.delete(key)) next.add(key);
       return next;
     });
-  const onKeyDown = (event: KeyboardEvent, key: string) => {
-    if (renderDetail && event.key === "Enter" && event.target === event.currentTarget) toggle(key);
+  const move = (index: number) => {
+    const next = Math.max(0, Math.min(shown.length - 1, index));
+    focusActive.current = true;
+    setActive(next);
+    virtualizer.scrollToIndex(next);
   };
+  const onKeyDown = (event: KeyboardEvent, index: number, key: string) => {
+    if (event.target !== event.currentTarget) return;
+    const target = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: shown.length - 1 }[event.key];
+    if (target !== undefined) {
+      event.preventDefault();
+      move(target);
+    } else if (renderDetail && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      toggle(key);
+    }
+  };
+  // once the row that took the tab stop is rendered, it gets the focus
+  useEffect(() => {
+    if (!focusActive.current) return;
+    const row = scroller.current?.querySelector<HTMLElement>(`[data-row="${current}"]`);
+    if (row) {
+      row.focus();
+      focusActive.current = false;
+    }
+  });
 
   if (rows.length === 0 && !frozen) return <>{empty}</>;
 
@@ -105,17 +137,22 @@ export function LiveTable<T>({
         aria-rowcount={shown.length + 1}
         className="flex min-h-0 flex-1 flex-col"
       >
+        {/* biome-ignore lint/a11y/useSemanticElements: virtualized rows are absolutely positioned, which a <table> cannot do */}
+        {/* biome-ignore lint/a11y/useFocusableInteractive: only the data rows hold the roving tab stop */}
         <div
           role="row"
           className="grid gap-3 border-b bg-surface px-3 py-2 font-medium text-text-muted text-xs"
           style={grid}
         >
           {columns.map((column) => (
+            // biome-ignore lint/a11y/useSemanticElements: virtualized rows are absolutely positioned, which a <table> cannot do
+            // biome-ignore lint/a11y/useFocusableInteractive: only the data rows hold the roving tab stop
             <div key={column.id} role="columnheader">
               {column.header}
             </div>
           ))}
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: virtualized rows are absolutely positioned, which a <table> cannot do */}
         <div
           ref={scroller}
           role="rowgroup"
@@ -138,24 +175,40 @@ export function LiveTable<T>({
                   className="absolute top-0 left-0 w-full border-b"
                   style={{ transform: `translateY(${item.start}px)` }}
                 >
+                  {/* biome-ignore lint/a11y/useSemanticElements: virtualized rows are absolutely positioned, which a <table> cannot do */}
                   <div
                     role="row"
+                    data-row={item.index}
                     aria-rowindex={item.index + 2}
                     aria-expanded={renderDetail ? open : undefined}
-                    tabIndex={0}
-                    className="grid cursor-pointer gap-3 px-3 py-2 text-sm hover:bg-surface-muted focus-visible:outline-2"
+                    tabIndex={item.index === current ? 0 : -1}
+                    className={`grid gap-3 px-3 py-2 text-sm focus-visible:outline-2 ${renderDetail ? "cursor-pointer hover:bg-surface-muted" : ""}`}
                     style={grid}
                     onClick={renderDetail ? () => toggle(key) : undefined}
-                    onKeyDown={(event) => onKeyDown(event, key)}
+                    onKeyDown={(event) => onKeyDown(event, item.index, key)}
                   >
                     {columns.map((column) => (
+                      // biome-ignore lint/a11y/useSemanticElements: virtualized rows are absolutely positioned, which a <table> cannot do
+                      // biome-ignore lint/a11y/useFocusableInteractive: only the data rows hold the roving tab stop
                       <div key={column.id} role="gridcell" className="min-w-0 truncate">
                         {column.cell(row)}
                       </div>
                     ))}
                   </div>
                   {renderDetail && open && (
-                    <div className="bg-surface-muted px-3 py-2 text-sm">{renderDetail(row)}</div>
+                    // biome-ignore lint/a11y/useSemanticElements: virtualized rows are absolutely positioned, which a <table> cannot do
+                    // biome-ignore lint/a11y/useFocusableInteractive: only the data rows hold the roving tab stop
+                    <div role="row">
+                      {/* biome-ignore lint/a11y/useSemanticElements: virtualized rows are absolutely positioned, which a <table> cannot do */}
+                      {/* biome-ignore lint/a11y/useFocusableInteractive: only the data rows hold the roving tab stop */}
+                      <div
+                        role="gridcell"
+                        aria-colspan={columns.length}
+                        className="bg-surface-muted px-3 py-2 text-sm"
+                      >
+                        {renderDetail(row)}
+                      </div>
+                    </div>
                   )}
                 </div>
               );

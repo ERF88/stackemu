@@ -32,7 +32,7 @@
     "backToOverview": "Back to the overview",
     "notReady": {
       "starting": "This page opens by itself once {{name}} is ready.",
-      "undeclared": "Add an {{id}}: section to stackemu.yaml, then reload the configuration from the overview.",
+      "undeclared": "Add a section for {{id}} to stackemu.yaml, then reload the configuration from the overview.",
       "failed": "See the overview for what went wrong and how to fix it."
     },
     "groupFailed": "{{group}}: {{cause}}"

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { expect } from "storybook/test";
 import { LiveTable } from "./LiveTable";
 
 type Row = { id: string; time: string; text: string };
@@ -43,10 +44,25 @@ export const WithDetail: Story = {
   args: { renderDetail: (row) => <pre className="font-mono text-xs">{JSON.stringify(row, null, 2)}</pre> },
 };
 export const Paused: Story = {
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("button", { name: "3 new messages" })).toBeVisible();
+  },
   render: (args) => {
-    const [paused, setPaused] = useState(true);
+    const [paused, setPaused] = useState(false);
+    const [received, setReceived] = useState(15);
+    // pause first, then let 3 more messages arrive, so the table has something to count
+    useEffect(() => setPaused(true), []);
+    useEffect(() => {
+      if (paused) setReceived(18);
+    }, [paused]);
     return (
-      <LiveTable {...args} rows={makeRows(15)} received={18} paused={paused} onPausedChange={setPaused} />
+      <LiveTable
+        {...args}
+        rows={makeRows(received)}
+        received={received}
+        paused={paused}
+        onPausedChange={setPaused}
+      />
     );
   },
 };

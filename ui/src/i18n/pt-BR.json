@@ -32,7 +32,7 @@
     "backToOverview": "Voltar para a visão geral",
     "notReady": {
       "starting": "Esta página abre sozinha assim que o serviço {{name}} estiver pronto.",
-      "undeclared": "Adicione uma seção {{id}}: ao stackemu.yaml e recarregue a configuração na visão geral.",
+      "undeclared": "Adicione uma seção para {{id}} ao stackemu.yaml e recarregue a configuração na visão geral.",
       "failed": "Veja na visão geral o que deu errado e como corrigir."
     },
     "groupFailed": "{{group}}: {{cause}}"
