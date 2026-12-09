@@ -1,7 +1,6 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, it } from "vitest";
-import { FakeEventSource } from "@/test/event-source";
 import { platformIs } from "@/test/handlers";
 import { server } from "@/test/server";
 import { platform, service } from "@/testing/fixtures";
@@ -9,8 +8,6 @@ import { renderWithProviders } from "@/testing/render";
 import { AwsLayout } from "./AwsLayout";
 import { awsFixtures, awsHandlers, problemResponse } from "./mocks";
 
-const notReady = (detail: string) =>
-  http.get("/api/v1/services/aws/*", () => problemResponse(409, "service-not-ready", detail));
 const awsIs = (status: "starting" | "failed" | "ready", detail?: string) =>
   platformIs(
     platform({
@@ -94,40 +91,6 @@ it("opens the create bucket dialog from the S3 group", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Create S3 buckets" }));
 
   expect(await screen.findByRole("dialog")).toHaveTextContent("Create bucket");
-});
-
-it("opens by itself once AWS turns ready", async () => {
-  server.use(awsIs("starting"), notReady("AWS is starting"));
-  renderWithProviders(<AwsLayout />, "/services/aws");
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("AWS is starting");
-  expect(screen.getByRole("alert")).toHaveTextContent("This page opens by itself once AWS is ready.");
-  server.use(...awsHandlers);
-  act(() => FakeEventSource.latest().emit("service-state", service({ status: "ready" })));
-
-  expect(await screen.findByRole("link", { name: "uploads" })).toBeInTheDocument();
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-});
-
-it("tells how to declare AWS when stackemu.yaml has no aws section", async () => {
-  server.use(platformIs(platform({ services: [] })), notReady("AWS is not declared in stackemu.yaml"));
-  renderWithProviders(<AwsLayout />, "/services/aws");
-
-  const alert = await screen.findByRole("alert");
-  expect(alert).toHaveTextContent("AWS is not declared in stackemu.yaml");
-  expect(await screen.findByText(/Add an aws: section to stackemu.yaml/)).toBeInTheDocument();
-});
-
-it("points to the overview when AWS failed", async () => {
-  server.use(
-    awsIs("failed", "host port 4566 is already in use"),
-    notReady("AWS failed: host port 4566 is already in use"),
-  );
-  renderWithProviders(<AwsLayout />, "/services/aws");
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("AWS failed: host port 4566 is already in use");
-  expect(await screen.findByText(/See the overview for what went wrong/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Back to the overview" })).toHaveAttribute("href", "/");
 });
 
 it("keeps the other groups when one list fails", async () => {

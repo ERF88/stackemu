@@ -11,3 +11,4 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const NoHint: Story = { args: { hint: undefined, value: "1.2 MB" } };
 export const Dark: Story = { globals: { theme: "dark" } };
+export const WithSparkline: Story = { args: { points: [3, 5, 4, 9, 7, 12, 10, 15] } };

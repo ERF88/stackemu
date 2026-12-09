@@ -27,7 +27,15 @@
     "stopped": "Parado"
   },
   "service": {
-    "image": "Imagem"
+    "image": "Imagem",
+    "unavailable": "{{name}} não está disponível",
+    "backToOverview": "Voltar para a visão geral",
+    "notReady": {
+      "starting": "Esta página abre sozinha assim que o serviço {{name}} estiver pronto.",
+      "undeclared": "Adicione uma seção {{id}}: ao stackemu.yaml e recarregue a configuração na visão geral.",
+      "failed": "Veja na visão geral o que deu errado e como corrigir."
+    },
+    "groupFailed": "{{group}}: {{cause}}"
   },
   "connection": {
     "title": "Conexão",
@@ -89,14 +97,6 @@
       "sns": "Tópicos SNS",
       "dynamodb": "Tabelas DynamoDB"
     },
-    "unavailable": "A AWS não está disponível",
-    "backToOverview": "Voltar para a visão geral",
-    "notReady": {
-      "starting": "Esta página abre sozinha quando a AWS estiver pronta.",
-      "undeclared": "Adicione uma seção aws: ao stackemu.yaml e recarregue a configuração na visão geral.",
-      "failed": "Veja na visão geral o que deu errado e como corrigir."
-    },
-    "groupFailed": "{{group}}: {{cause}}",
     "chooseTitle": "Escolha um recurso",
     "chooseDescription": "Selecione um bucket, fila, tópico ou tabela na lista para vê-lo aqui.",
     "s3": {
@@ -223,5 +223,9 @@
       "groupId": "ID do grupo de mensagens",
       "deduplicationId": "ID de deduplicação"
     }
+  },
+  "live": {
+    "newMessages_one": "{{count}} mensagem nova",
+    "newMessages_other": "{{count}} mensagens novas"
   }
 }
