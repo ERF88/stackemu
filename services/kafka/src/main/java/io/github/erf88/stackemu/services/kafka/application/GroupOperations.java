@@ -7,6 +7,7 @@ import io.github.erf88.stackemu.services.kafka.domain.GroupSummary;
 import io.github.erf88.stackemu.services.kafka.domain.OffsetReset;
 import io.github.erf88.stackemu.services.kafka.domain.PartitionOffset;
 import io.github.erf88.stackemu.services.kafka.domain.TopicGroupLag;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -18,6 +19,7 @@ import org.apache.kafka.clients.admin.ConsumerGroupDescription;
 import org.apache.kafka.clients.admin.GroupListing;
 import org.apache.kafka.clients.admin.ListConsumerGroupOffsetsSpec;
 import org.apache.kafka.clients.admin.ListGroupsOptions;
+import org.apache.kafka.clients.admin.ListOffsetsResult.ListOffsetsResultInfo;
 import org.apache.kafka.clients.admin.ListTopicsOptions;
 import org.apache.kafka.clients.admin.OffsetSpec;
 import org.apache.kafka.clients.consumer.OffsetAndMetadata;
@@ -51,7 +53,10 @@ public class GroupOperations {
   }
 
   public GroupDetails group(String group) {
-    var description = describe(group);
+    return details(group, describe(group));
+  }
+
+  private GroupDetails details(String group, ConsumerGroupDescription description) {
     var members =
         description.members().stream()
             .map(
@@ -74,7 +79,7 @@ public class GroupOperations {
   public List<TopicGroupLag> lagOn(String topic) {
     var ids = groupIds();
     if (ids.isEmpty()) return List.of();
-    var result = new java.util.ArrayList<TopicGroupLag>();
+    var result = new ArrayList<TopicGroupLag>();
     offsetsOf(ids)
         .forEach(
             (id, offsets) -> {
@@ -103,7 +108,8 @@ public class GroupOperations {
           }
           default -> throw invalid("to must be earliest, latest or timestamp");
         };
-    if (!describe(group).members().isEmpty()) throw busy();
+    var description = describe(group);
+    if (!description.members().isEmpty()) throw busy();
     var topic = reset.topic();
     var partitions =
         Futures.get(kafka.admin().describeTopics(List.of(topic)).allTopicNames())
@@ -129,7 +135,7 @@ public class GroupOperations {
           committed.put(tp, new OffsetAndMetadata(offset < 0 ? end.get(tp).offset() : offset));
         });
     Futures.get(kafka.admin().alterConsumerGroupOffsets(group, committed).all());
-    return group(group);
+    return details(group, description); // still without members, as checked above
   }
 
   private List<String> groupIds() {
@@ -172,10 +178,7 @@ public class GroupOperations {
     wanted.forEach(tp -> request.put(tp, OffsetSpec.latest()));
     var end =
         request.isEmpty()
-            ? Map
-                .<TopicPartition,
-                    org.apache.kafka.clients.admin.ListOffsetsResult.ListOffsetsResultInfo>
-                    of()
+            ? Map.<TopicPartition, ListOffsetsResultInfo>of()
             : Futures.get(kafka.admin().listOffsets(request).all());
     var result = new HashMap<String, List<PartitionOffset>>();
     for (var id : ids) {
