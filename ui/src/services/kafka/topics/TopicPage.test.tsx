@@ -5,6 +5,7 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
+import { kafkaKeys } from "../api";
 import { kafkaFixtures, kafkaHandlers } from "../mocks";
 import { CreateTopicDialog } from "./CreateTopicDialog";
 import { TopicPage, type TopicTab } from "./TopicPage";
@@ -91,9 +92,11 @@ it("producesWithHeadersToAChosenPartition", async () => {
   fireEvent.change(dialog.getByLabelText("Key"), { target: { value: "k1" } });
   setEditor("Value", '{"a":1}');
   fireEvent.click(dialog.getByRole("button", { name: "Add header" }));
-  fireEvent.change(dialog.getByLabelText("Header key"), { target: { value: "trace" } });
-  fireEvent.change(dialog.getByLabelText("Header value"), { target: { value: "abc" } });
+  fireEvent.change(dialog.getByLabelText("Header 1 key"), { target: { value: "trace" } });
+  fireEvent.change(dialog.getByLabelText("Header 1 value"), { target: { value: "abc" } });
   fireEvent.click(dialog.getByRole("button", { name: "Add header" })); // left blank, so skipped
+  expect(dialog.getByLabelText("Header 2 key")).toHaveValue("");
+  expect(dialog.getByRole("button", { name: "Remove header 2" })).toBeInTheDocument();
   fireEvent.change(dialog.getByLabelText("Partition (optional)"), { target: { value: "2" } });
   fireEvent.click(dialog.getByRole("button", { name: "Send record" }));
 
@@ -171,7 +174,8 @@ it("deleteTopicNeedsItsName", async () => {
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  renderWithProviders(<Harness />);
+  const { queryClient, router } = renderWithProviders(<Harness />, "/services/kafka/topics/orders");
+  queryClient.setQueryData(kafkaKeys.topics, kafkaFixtures.topics);
   await screen.findByText("3 partitions");
 
   fireEvent.click(screen.getByRole("button", { name: "Delete topic" }));
@@ -183,6 +187,8 @@ it("deleteTopicNeedsItsName", async () => {
   fireEvent.click(confirm);
 
   await waitFor(() => expect(deleted).toBe(true));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/services/kafka"));
+  expect(queryClient.getQueryState(kafkaKeys.topics)?.isInvalidated).toBe(true);
 });
 
 it("producingRefreshesTheTopic", async () => {
@@ -264,4 +270,111 @@ it("aTombstoneSendsNoValueAndLocksTheEditor", async () => {
 
   await dialog.findByText("Produced to partition 0 at offset 2");
   expect(bodies).toEqual([{ key: "k1", headers: [] }]);
+});
+
+it("aDropInEndOffsetsIsARestartNotAZeroRate", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-09T10:00:00Z"));
+  const ends = [
+    [40, 30, 30],
+    [5, 0, 0], // the topic was deleted and created again
+    [15, 0, 0],
+  ];
+  let call = 0;
+  server.use(
+    http.get(`${base}/orders`, () => {
+      const answer = ends[Math.min(call++, 2)] as number[];
+      return HttpResponse.json(
+        kafkaFixtures.topicDetails("orders", {
+          partitions: answer.map((endOffset, partition) => ({
+            partition,
+            startOffset: 0,
+            endOffset,
+            leader: 1,
+          })),
+        }),
+      );
+    }),
+  );
+  const { queryClient } = renderWithProviders(<Harness />);
+  await screen.findByText("3 partitions");
+
+  vi.setSystemTime(new Date("2026-12-09T10:00:05Z"));
+  await queryClient.invalidateQueries({ queryKey: kafkaKeys.topic("orders") });
+  await waitFor(() =>
+    expect(screen.getByText("Messages", { selector: "span" }).nextSibling).toHaveTextContent("5"),
+  );
+  expect(screen.queryByText("0/s")).not.toBeInTheDocument();
+  expect(screen.getByText("Waiting for a second reading")).toBeInTheDocument();
+
+  vi.setSystemTime(new Date("2026-12-09T10:00:10Z"));
+  await queryClient.invalidateQueries({ queryKey: kafkaKeys.topic("orders") });
+  expect(await screen.findByText("2/s")).toBeInTheDocument();
+});
+
+it("createTopicNeedsAWholeNumberOfPartitions", async () => {
+  renderWithProviders(<CreateTopicDialog open onOpenChange={() => {}} />);
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "events" } });
+
+  fireEvent.change(dialog.getByLabelText("Partitions"), { target: { value: "1.5" } });
+
+  expect(dialog.getByRole("button", { name: "Create" })).toBeDisabled();
+  expect(dialog.getByLabelText("Partitions")).toHaveAttribute("aria-invalid", "true");
+});
+
+it("createTopicRefreshesTheListAndClosingDropsTheDraft", async () => {
+  server.use(
+    http.post(base, () => HttpResponse.json({ name: "events", partitions: 1, messages: 0 }, { status: 201 })),
+  );
+  function Opener() {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          open
+        </button>
+        <CreateTopicDialog open={open} onOpenChange={setOpen} />
+      </>
+    );
+  }
+  const { queryClient } = renderWithProviders(<Opener />);
+  queryClient.setQueryData(kafkaKeys.topics, kafkaFixtures.topics);
+  let dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "draft" } });
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  fireEvent.click(screen.getByRole("button", { name: "open" }));
+  dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByLabelText("Name")).toHaveValue("");
+  fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "events" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Create" }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(queryClient.getQueryState(kafkaKeys.topics)?.isInvalidated).toBe(true);
+});
+
+it("produceClearsItsAnswerOnEditAndItsDraftOnClose", async () => {
+  server.use(
+    ...kafkaHandlers,
+    http.post(`${base}/orders/messages`, () =>
+      HttpResponse.json({ partition: 0, offset: 3, timestamp: "2026-12-09T10:00:00Z" }),
+    ),
+  );
+  renderWithProviders(<Harness />);
+  fireEvent.click(await screen.findByRole("button", { name: "Produce" }));
+  let dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Key"), { target: { value: "k1" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Send record" }));
+  await dialog.findByText("Produced to partition 0 at offset 3");
+
+  fireEvent.change(dialog.getByLabelText("Key"), { target: { value: "k2" } });
+  expect(dialog.queryByText("Produced to partition 0 at offset 3")).not.toBeInTheDocument();
+
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Produce" }));
+  dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByLabelText("Key")).toHaveValue("");
 });

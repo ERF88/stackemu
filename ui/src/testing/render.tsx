@@ -21,5 +21,5 @@ export function renderWithProviders(ui: ReactNode, path = "/") {
     routeTree: rootRoute,
     history: createMemoryHistory({ initialEntries: [path] }),
   });
-  return { ...render(<RouterProvider router={router} />), queryClient };
+  return { ...render(<RouterProvider router={router} />), queryClient, router };
 }

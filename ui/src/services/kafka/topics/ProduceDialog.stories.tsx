@@ -25,7 +25,7 @@ export const WithHeader: StoryObj<typeof meta> = {
   play: async () => {
     const dialog = within(document.body);
     await userEvent.click(await dialog.findByRole("button", { name: "Add header" }));
-    await userEvent.type(dialog.getByLabelText("Header key"), "trace-id");
+    await userEvent.type(dialog.getByLabelText("Header 1 key"), "trace-id");
   },
 };
 

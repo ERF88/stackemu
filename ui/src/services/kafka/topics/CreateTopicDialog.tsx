@@ -56,7 +56,8 @@ export function CreateTopicDialog({
     event.preventDefault();
     create.mutate();
   };
-  const valid = name !== "" && Number(partitions) >= 1 && (hours === "" || Number(hours) > 0);
+  const badPartitions = !(Number.isInteger(Number(partitions)) && Number(partitions) >= 1);
+  const valid = name !== "" && !badPartitions && (hours === "" || Number(hours) > 0);
 
   return (
     <Dialog open={open} onOpenChange={change}>
@@ -84,6 +85,7 @@ export function CreateTopicDialog({
               className="w-28"
               value={partitions}
               onChange={(e) => setPartitions(e.target.value)}
+              aria-invalid={badPartitions}
             />
           </div>
           <div className="flex flex-col gap-1.5">

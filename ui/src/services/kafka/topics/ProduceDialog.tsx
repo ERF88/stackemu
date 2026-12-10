@@ -53,8 +53,16 @@ export function ProduceDialog({
   const badPartition =
     partition !== "" &&
     !(Number.isInteger(Number(partition)) && Number(partition) >= 0 && Number(partition) <= last);
+  // an edit makes the last answer stale, so it goes
+  const edited =
+    <A,>(set: (value: A) => void) =>
+    (value: A) => {
+      if (!produce.isPending) produce.reset();
+      set(value);
+    };
+  const updateHeaders = edited(setHeaders);
   const updateHeader = (index: number, change: Partial<HeaderRow>) =>
-    setHeaders(headers.map((header, i) => (i === index ? { ...header, ...change } : header)));
+    updateHeaders(headers.map((header, i) => (i === index ? { ...header, ...change } : header)));
 
   // closing drops the draft and any answer so the next open starts clean
   const change = (next: boolean) => {
@@ -82,30 +90,39 @@ export function ProduceDialog({
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-key`}>{t("kafka.topic.key")}</Label>
-            <Input id={`${id}-key`} autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
+            <Input
+              id={`${id}-key`}
+              autoComplete="off"
+              value={key}
+              onChange={(e) => edited(setKey)(e.target.value)}
+            />
           </div>
           <PayloadEditor
             value={value}
-            onChange={setValue}
+            onChange={edited(setValue)}
             language={/^\s*[[{]/.test(value) ? "json" : "text"}
             label={t("kafka.topic.value")}
             disabled={tombstone}
           />
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={tombstone} onChange={(e) => setTombstone(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={tombstone}
+              onChange={(e) => edited(setTombstone)(e.target.checked)}
+            />
             {t("kafka.topic.tombstone")}
           </label>
           {headers.map((header, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place and removed by index
             <div key={index} className="flex items-center gap-2">
               <Input
-                aria-label={t("kafka.topic.headerKey")}
+                aria-label={t("kafka.topic.headerKeyAt", { n: index + 1 })}
                 placeholder={t("kafka.topic.headerKey")}
                 value={header.key}
                 onChange={(e) => updateHeader(index, { key: e.target.value })}
               />
               <Input
-                aria-label={t("kafka.topic.headerValue")}
+                aria-label={t("kafka.topic.headerValueAt", { n: index + 1 })}
                 placeholder={t("kafka.topic.headerValue")}
                 value={header.value}
                 onChange={(e) => updateHeader(index, { value: e.target.value })}
@@ -113,8 +130,8 @@ export function ProduceDialog({
               <Button
                 variant="outline"
                 size="sm"
-                aria-label={t("kafka.topic.removeHeader")}
-                onClick={() => setHeaders(headers.filter((_, i) => i !== index))}
+                aria-label={t("kafka.topic.removeHeader", { n: index + 1 })}
+                onClick={() => updateHeaders(headers.filter((_, i) => i !== index))}
               >
                 <X aria-hidden />
               </Button>
@@ -123,7 +140,7 @@ export function ProduceDialog({
           <Button
             variant="outline"
             className="self-start"
-            onClick={() => setHeaders([...headers, { key: "", value: "" }])}
+            onClick={() => updateHeaders([...headers, { key: "", value: "" }])}
           >
             <Plus aria-hidden />
             {t("kafka.topic.addHeader")}
@@ -137,7 +154,7 @@ export function ProduceDialog({
               max={last}
               className="w-28"
               value={partition}
-              onChange={(e) => setPartition(e.target.value)}
+              onChange={(e) => edited(setPartition)(e.target.value)}
               aria-invalid={badPartition}
             />
             <p className={badPartition ? "text-danger text-xs" : "text-text-muted text-xs"}>

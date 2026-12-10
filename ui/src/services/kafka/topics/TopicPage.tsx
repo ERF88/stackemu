@@ -24,7 +24,10 @@ export type TopicTab = (typeof TOPIC_TABS)[number];
 const RATE_POINTS = 30;
 const sumEnds = (topic: TopicDetails) => topic.partitions.reduce((sum, p) => sum + p.endOffset, 0);
 
-/** Messages per second from the change in summed end offsets between refetches; the last 30 values are kept. */
+/**
+ * Messages per second from the change in summed end offsets between refetches; the last 30 values are kept. A drop in
+ * the ends means the topic was recreated: that reading starts over instead of plotting a rate.
+ */
 function useRates(topic: TopicDetails | undefined, readAt: number) {
   const previous = useRef<{ end: number; at: number }>(undefined);
   const [rates, setRates] = useState<number[]>([]);
@@ -33,8 +36,8 @@ function useRates(topic: TopicDetails | undefined, readAt: number) {
     if (!topic) return;
     const reading = { end: sumEnds(topic), at: readAt };
     const before = previous.current;
-    if (before && reading.at > before.at) {
-      const rate = Math.max(0, (reading.end - before.end) / ((reading.at - before.at) / 1000));
+    if (before && reading.at > before.at && reading.end >= before.end) {
+      const rate = (reading.end - before.end) / ((reading.at - before.at) / 1000);
       setRates((all) => [...all, rate].slice(-RATE_POINTS));
     }
     previous.current = reading;
