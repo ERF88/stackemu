@@ -203,6 +203,20 @@ it("anEmptyTimeIsFlagged", () => {
   render(<MessagesTab topic="orders" />);
 
   fireEvent.change(screen.getByLabelText("Start"), { target: { value: "timestamp" } });
+  fireEvent.blur(screen.getByLabelText("Time"));
 
   expect(screen.getByLabelText("Time")).toHaveAccessibleDescription("Choose a time to start from it.");
+});
+
+it("aNewlyChosenOffsetStartIsNotFlaggedBeforeTheUserCommits", () => {
+  render(<MessagesTab topic="orders" />);
+
+  fireEvent.change(screen.getByLabelText("Start"), { target: { value: "offset" } });
+
+  const offset = screen.getByLabelText("Offset");
+  expect(offset).toHaveAttribute("aria-invalid", "false");
+  expect(offset).not.toHaveAccessibleDescription();
+  expect(screen.queryByText("Enter an offset of 0 or more to start from it.")).not.toBeInTheDocument();
+  fireEvent.keyDown(offset, { key: "Enter" });
+  expect(offset).toHaveAttribute("aria-invalid", "true");
 });

@@ -334,6 +334,7 @@ it("createTopicNeedsAWholeNumberOfPartitions", async () => {
 
   expect(dialog.getByRole("button", { name: "Create" })).toBeDisabled();
   expect(dialog.getByLabelText("Partitions")).toHaveAttribute("aria-invalid", "true");
+  expect(dialog.getByLabelText("Partitions")).toHaveAccessibleDescription("Use a whole number of 1 or more.");
 });
 
 it("createTopicRefreshesTheListAndClosingDropsTheDraft", async () => {

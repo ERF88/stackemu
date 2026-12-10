@@ -86,7 +86,13 @@ export function CreateTopicDialog({
               value={partitions}
               onChange={(e) => setPartitions(e.target.value)}
               aria-invalid={badPartitions}
+              aria-describedby={badPartitions ? `${id}-partitions-hint` : undefined}
             />
+            {badPartitions && (
+              <p id={`${id}-partitions-hint`} className="text-danger text-xs">
+                {t("kafka.topic.partitionsNeeded")}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-hours`}>{t("kafka.topic.retentionHours")}</Label>

@@ -54,7 +54,7 @@ export function LiveTable<T>({
   const fresh = frozen ? received - frozen.received : 0;
 
   const kept = active === undefined ? -1 : shown.findIndex((row) => rowKey(row) === active);
-  const current = kept >= 0 ? kept : Math.min(0, shown.length - 1);
+  const current = kept >= 0 ? kept : shown.length > 0 ? 0 : -1;
   // set by resume: the next follow glides to the end instead of jumping
   const glide = useRef(false);
   const lastTop = useRef(0);

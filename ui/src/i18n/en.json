@@ -126,6 +126,7 @@
       "configSaved": "Configuration saved",
       "createTopic": "Create topic",
       "partitionCount": "Partitions",
+      "partitionsNeeded": "Use a whole number of 1 or more.",
       "retentionHours": "Retention (hours)",
       "retentionHint": "Leave empty to keep the broker default.",
       "produceTitle": "Produce to {{name}}",

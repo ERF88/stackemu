@@ -48,6 +48,7 @@ export function MessagesTab({ topic }: { topic: string }) {
   const [draft, setDraft] = useState(BLANK);
   const [options, setOptions] = useState<StreamOptions>({ start: "latest" });
   const [paused, setPaused] = useState(false);
+  const [committed, setCommitted] = useState(false);
   const stream = useTopicStream(topic, options);
   // a new or restarted stream starts live, never held on the previous one
   const [seen, setSeen] = useState(stream.generation);
@@ -56,16 +57,18 @@ export function MessagesTab({ topic }: { topic: string }) {
     setPaused(false);
   }
 
-  // an offset or time start without a valid value keeps the current stream, and says so
-  const invalid = toOptions(draft) === undefined;
-  const commit = (next: Draft) => {
+  // an offset or time start without a valid value keeps the current stream, and says so once the
+  // user commits it (blur or Enter), not as soon as the mode is chosen
+  const invalid = committed && toOptions(draft) === undefined;
+  const commit = (next: Draft, flag = true) => {
     const applied = toOptions(next);
     if (applied) setOptions(applied);
+    setCommitted(flag && applied === undefined);
   };
   const edit = (change: Partial<Draft>, apply = false) => {
     const next = { ...draft, ...change };
     setDraft(next);
-    if (apply) commit(next);
+    if (apply) commit(next, false);
   };
   const applyOnEnter = (event: React.KeyboardEvent) => {
     if (event.key === "Enter") commit(draft);
