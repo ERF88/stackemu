@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.kafka.clients.consumer.CloseOptions;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.MockConsumer;
+import org.apache.kafka.common.KafkaException;
 import org.apache.kafka.common.PartitionInfo;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.UnknownTopicOrPartitionException;
@@ -130,6 +131,31 @@ class MessageStreamResourceTest {
     awaitClosed(consumer);
     assertThat(consumer.closedBy.getName()).isEqualTo("kafka-tail");
     assertThat(consumer.misuse).isEmpty();
+  }
+
+  @Test
+  void aTailThatFailsToCloseStillCompletesTheStream() {
+    var consumer =
+        withTopic(
+            new MockConsumer<byte[], byte[]>("earliest") {
+              @Override
+              public synchronized void close(CloseOptions options) {
+                super.close(options);
+                throw new KafkaException("close interrupted");
+              }
+            });
+    var tail = new MessageTail(consumer, TOPIC, new TailStart.Latest(), null, null);
+    consumer.scheduleNopPollTask();
+    consumer.schedulePollTask(
+        () -> consumer.setPollException(new UnknownTopicOrPartitionException("orders is gone")));
+
+    var subscriber =
+        resource.stream(tail, SseImpl.INSTANCE)
+            .subscribe()
+            .withSubscriber(AssertSubscriber.create(10));
+
+    subscriber.awaitCompletion(Duration.ofSeconds(5));
+    subscriber.assertCompleted();
   }
 
   @Test

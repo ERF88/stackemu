@@ -22,15 +22,16 @@ public class CurrentKafka {
    * clients are closed outside the lock, since closing waits for calls in flight.
    */
   public KafkaClients clients() {
-    var bootstrap =
-        orchestrator
-            .connection(KafkaModule.ID)
-            .map(connection -> connection.internal().get(KafkaModule.PORT))
-            .map(internal -> internal.host() + ":" + internal.port())
-            .orElse(null);
     KafkaClients stale;
     KafkaClients current;
     synchronized (this) {
+      // read under the lock so concurrent callers cannot swap clients in a stale order
+      var bootstrap =
+          orchestrator
+              .connection(KafkaModule.ID)
+              .map(connection -> connection.internal().get(KafkaModule.PORT))
+              .map(internal -> internal.host() + ":" + internal.port())
+              .orElse(null);
       if (clients != null && clients.bootstrap().equals(bootstrap)) return clients;
       // Kafka went away or moved: a call still using the old clients fails once.
       stale = clients;

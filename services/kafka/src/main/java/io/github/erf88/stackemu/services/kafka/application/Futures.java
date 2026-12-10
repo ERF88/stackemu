@@ -26,10 +26,16 @@ public final class Futures {
       throw cause instanceof KafkaException kafka ? kafka : new KafkaException(cause);
     } catch (TimeoutException e) {
       throw new org.apache.kafka.common.errors.TimeoutException(
-          "no answer within " + timeout.toSeconds() + " s", e);
+          "no answer within " + describe(timeout), e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new KafkaException("interrupted while waiting for Kafka", e);
     }
+  }
+
+  private static String describe(Duration timeout) {
+    return timeout.compareTo(Duration.ofSeconds(1)) < 0
+        ? timeout.toMillis() + " ms"
+        : timeout.toSeconds() + " s";
   }
 }

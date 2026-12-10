@@ -122,8 +122,11 @@ public class MessageStreamResource {
     } catch (Throwable e) { // an Error too must end the stream, not leave it open and silent
       if (!emitter.isCancelled()) emitter.emit(event(sse, "failed", problem(e)));
     } finally {
-      tail.close(); // the only close: this thread is the consumer's only user
-      emitter.complete();
+      try {
+        tail.close(); // the only close: this thread is the consumer's only user
+      } finally {
+        emitter.complete(); // even if close throws, the stream must end
+      }
     }
   }
 

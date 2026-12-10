@@ -37,6 +37,12 @@ class FuturesTest {
   }
 
   @Test
+  void aSubSecondTimeoutIsReportedInMilliseconds() {
+    assertThatThrownBy(() -> Futures.get(new CompletableFuture<>(), Duration.ofMillis(10)))
+        .hasMessage("no answer within 10 ms");
+  }
+
+  @Test
   void anInterruptKeepsTheFlagAndFails() {
     Thread.currentThread().interrupt();
     try {
