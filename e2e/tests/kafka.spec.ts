@@ -35,7 +35,8 @@ const withTopic = async (page: Page, name: string, body: () => Promise<void>) =>
   try {
     await body();
   } finally {
-    await page.request.delete(`${API}/topics/${name}`);
+    const removed = await page.request.delete(`${API}/topics/${name}`);
+    expect(removed.ok()).toBe(true);
   }
 };
 
@@ -106,6 +107,11 @@ test("a consumer group shows its lag", async ({ page }) => {
     await dialog.getByRole("button", { name: "Reset offsets" }).click();
     await expect(offsets.getByRole("cell")).toHaveText(["0", "3", "3", "0"]);
   });
+  // the stack is reused between runs and the platform has no way to delete a group, so the tool does
+  docker(
+    "exec", kafkaContainer(),
+    `${KAFKA_BIN}/kafka-consumer-groups.sh`, "--bootstrap-server", "kafka:19092", "--delete", "--group", group,
+  );
 });
 
 test("an application on the host reaches Kafka on the overridden port", async ({ page }) => {
