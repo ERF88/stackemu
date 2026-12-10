@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
+import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
-import { problemResponse } from "../mocks";
 import { BucketPage } from "./BucketPage";
 
 const base = "/api/v1/services/aws/s3/buckets";

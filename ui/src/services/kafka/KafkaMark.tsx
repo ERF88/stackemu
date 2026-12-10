@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** StackEmu's own mark for Kafka: three nodes along a stream. Not the Apache Kafka logo or any imitation of it. */
+/** StackEmu's own mark for Kafka: two nodes on a stream between two rails. Not the Apache Kafka logo or any imitation of it. */
 export function KafkaMark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg

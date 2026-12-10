@@ -5,7 +5,8 @@ import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { awsKeys, unwrap, useQueues } from "../api";
+import { unwrap } from "../../api";
+import { awsKeys, useQueues } from "../api";
 import { MutationError } from "../MutationError";
 
 /** Picks one of the queues and subscribes it to the topic. */

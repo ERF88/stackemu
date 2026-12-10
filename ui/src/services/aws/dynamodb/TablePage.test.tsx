@@ -2,10 +2,10 @@ import { EditorView } from "@codemirror/view";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
+import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
 import type { Table } from "../api";
-import { problemResponse } from "../mocks";
 import { CreateTableDialog } from "./CreateTableDialog";
 import { TablePage } from "./TablePage";
 

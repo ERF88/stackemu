@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
+import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
 import { kafkaFixtures, kafkaHandlers } from "../mocks";
@@ -97,15 +98,7 @@ it("showsTheConflictFromTheServer", async () => {
   server.use(
     http.get(`${base}/billing`, () => HttpResponse.json(empty("billing"))),
     http.post(`${base}/billing/offsets/reset`, () =>
-      HttpResponse.json(
-        {
-          type: "urn:stackemu:problem:conflict",
-          title: "conflict",
-          status: 409,
-          detail: "Stop the group's consumers before resetting its offsets",
-        },
-        { status: 409, headers: { "Content-Type": "application/problem+json" } },
-      ),
+      problemResponse(409, "conflict", "Stop the group's consumers before resetting its offsets"),
     ),
   );
   renderWithProviders(<GroupPage group="billing" />);
@@ -155,17 +148,7 @@ it("resettingRefreshesTheGroupAndTheTopic", async () => {
 it("reopeningTheResetDialogDropsTheLastError", async () => {
   server.use(
     http.get(`${base}/billing`, () => HttpResponse.json(empty("billing"))),
-    http.post(`${base}/billing/offsets/reset`, () =>
-      HttpResponse.json(
-        {
-          type: "urn:stackemu:problem:conflict",
-          title: "conflict",
-          status: 409,
-          detail: "The group is busy",
-        },
-        { status: 409, headers: { "Content-Type": "application/problem+json" } },
-      ),
-    ),
+    http.post(`${base}/billing/offsets/reset`, () => problemResponse(409, "conflict", "The group is busy")),
   );
   renderWithProviders(<GroupPage group="billing" />);
   fireEvent.click(await screen.findByRole("button", { name: "Reset offsets" }));

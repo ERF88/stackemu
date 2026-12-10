@@ -8,7 +8,8 @@ import { ErrorState } from "@/components/feedback/ErrorState";
 import { ResourceHeader } from "@/components/resource/ResourceHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { awsKeys, type Item, itemKey, type Table, toProblem, unwrap, useItems, useTables } from "../api";
+import { toProblem, unwrap } from "../../api";
+import { awsKeys, type Item, itemKey, type Table, useItems, useTables } from "../api";
 import { MutationError } from "../MutationError";
 import { ItemEditorDialog } from "./ItemEditorDialog";
 

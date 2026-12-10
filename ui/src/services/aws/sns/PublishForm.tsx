@@ -6,7 +6,8 @@ import { PayloadEditor } from "@/components/payload/PayloadEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { type Topic, unwrap } from "../api";
+import { unwrap } from "../../api";
+import type { Topic } from "../api";
 import { type AttributeRow, FifoIdFields, MessageAttributeRows, toAttributes } from "../MessageFields";
 import { MutationError } from "../MutationError";
 

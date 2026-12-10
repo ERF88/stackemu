@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { toProblem } from "./api";
+import { toProblem } from "../api";
 
 /** A mutation's failure; it clears itself when the dialog showing it closes, so an error never outlives its dialog. */
 export function MutationError({

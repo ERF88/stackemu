@@ -5,7 +5,8 @@ import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { awsKeys, type Queue, unwrap } from "../api";
+import { unwrap } from "../../api";
+import { awsKeys, type Queue } from "../api";
 import { MutationError } from "../MutationError";
 
 /** The attributes the platform lets the console change. */

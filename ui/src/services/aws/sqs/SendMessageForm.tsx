@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { PayloadEditor } from "@/components/payload/PayloadEditor";
 import { Button } from "@/components/ui/button";
-import { awsKeys, type Queue, unwrap } from "../api";
+import { unwrap } from "../../api";
+import { awsKeys, type Queue } from "../api";
 import { type AttributeRow, FifoIdFields, MessageAttributeRows, toAttributes } from "../MessageFields";
 import { MutationError } from "../MutationError";
 

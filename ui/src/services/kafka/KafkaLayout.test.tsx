@@ -1,11 +1,10 @@
 import { screen } from "@testing-library/react";
 import { http } from "msw";
 import { beforeEach, expect, it } from "vitest";
-import { platformIs } from "@/test/handlers";
+import { platformIs, problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { platform, service } from "@/testing/fixtures";
 import { renderWithProviders } from "@/testing/render";
-import { problemResponse } from "../aws/mocks";
 import { KafkaLayout } from "./KafkaLayout";
 import { kafkaFixtures, kafkaHandlers } from "./mocks";
 

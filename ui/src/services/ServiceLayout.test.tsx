@@ -3,21 +3,16 @@ import { act, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, it } from "vitest";
 import { FakeEventSource } from "@/test/event-source";
-import { platformIs } from "@/test/handlers";
+import { platformIs, problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { platform, service } from "@/testing/fixtures";
 import { renderWithProviders } from "@/testing/render";
 import { ServiceLayout } from "./ServiceLayout";
 
-const problem = (status: number, kind: string, detail: string) =>
-  HttpResponse.json(
-    { type: `urn:stackemu:problem:${kind}`, title: kind, status, detail },
-    { status, headers: { "Content-Type": "application/problem+json" } },
-  );
 const listOf = (path: string, names: string[]) =>
   http.get(`/api/v1/services/demo/${path}`, () => HttpResponse.json(names));
 const notReady = (detail: string) =>
-  http.get("/api/v1/services/demo/*", () => problem(409, "service-not-ready", detail));
+  http.get("/api/v1/services/demo/*", () => problemResponse(409, "service-not-ready", detail));
 const demoIs = (status: "starting" | "failed" | "ready") =>
   platformIs(platform({ services: [service({ id: "demo", displayName: "Demo", status })] }));
 
@@ -107,7 +102,7 @@ it("points to the overview when the service failed", async () => {
 
 it("keeps the other groups when one list fails", async () => {
   server.use(
-    http.get("/api/v1/services/demo/things", () => problem(502, "service-error", "Things broke")),
+    http.get("/api/v1/services/demo/things", () => problemResponse(502, "service-error", "Things broke")),
     listOf("stuff", ["beta"]),
   );
   renderWithProviders(<Demo />, "/services/demo");

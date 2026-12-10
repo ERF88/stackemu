@@ -1,12 +1,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, it } from "vitest";
-import { platformIs } from "@/test/handlers";
+import { platformIs, problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { platform, service } from "@/testing/fixtures";
 import { renderWithProviders } from "@/testing/render";
 import { AwsLayout } from "./AwsLayout";
-import { awsFixtures, awsHandlers, problemResponse } from "./mocks";
+import { awsFixtures, awsHandlers } from "./mocks";
 
 const awsIs = (status: "starting" | "failed" | "ready", detail?: string) =>
   platformIs(

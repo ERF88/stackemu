@@ -3,8 +3,6 @@ import { api } from "@/api/client";
 import type { components } from "@/api/schema";
 import { retry, unwrap } from "../api";
 
-export { problemKind, toProblem, unwrap } from "../api";
-
 export type Bucket = components["schemas"]["Bucket"];
 export type Queue = components["schemas"]["Queue"];
 export type Topic = components["schemas"]["Topic"];

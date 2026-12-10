@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { awsKeys, unwrap } from "../api";
+import { unwrap } from "../../api";
+import { awsKeys } from "../api";
 import { MutationError } from "../MutationError";
 
 const TYPES = ["S", "N", "B"];

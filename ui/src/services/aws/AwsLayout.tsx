@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { unwrap } from "../api";
 import { ServiceLayout } from "../ServiceLayout";
-import { awsKeys, unwrap, useBuckets, useQueues, useTables, useTopics } from "./api";
+import { awsKeys, useBuckets, useQueues, useTables, useTopics } from "./api";
 import { CreateByNameDialog } from "./CreateByNameDialog";
 import { CreateTableDialog } from "./dynamodb/CreateTableDialog";
 

@@ -8,7 +8,8 @@ import { PayloadViewer } from "@/components/payload/PayloadViewer";
 import type { PayloadLanguage } from "@/components/payload/payload-format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { awsKeys, objectContentUrl, toProblem, unwrap, useObjectDetails, useObjectText } from "../api";
+import { toProblem, unwrap } from "../../api";
+import { awsKeys, objectContentUrl, useObjectDetails, useObjectText } from "../api";
 import { MutationError } from "../MutationError";
 import { formatBytes } from "./format";
 

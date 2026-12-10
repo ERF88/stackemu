@@ -1,10 +1,11 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
+import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
 import type { Topic } from "../api";
-import { awsFixtures, problemResponse } from "../mocks";
+import { awsFixtures } from "../mocks";
 import { TopicPage } from "./TopicPage";
 
 const base = "/api/v1/services/aws/sns/topics";

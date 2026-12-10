@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
 import { FakeEventSource } from "@/test/event-source";
+import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import type { StreamOptions } from "../api";
 import { type KafkaMessage, useTopicStream } from "./useTopicStream";
@@ -99,19 +100,7 @@ it("reopensWhenTheOptionsChange", () => {
 const streamUrl = "/api/v1/services/kafka/topics/orders/messages/stream";
 
 it("anOpenFailureShowsTheProblemTheServerAnswers", async () => {
-  server.use(
-    http.get(streamUrl, () =>
-      HttpResponse.json(
-        {
-          type: "urn:stackemu:problem:service-not-ready",
-          title: "Conflict",
-          status: 409,
-          detail: "Kafka is starting",
-        },
-        { status: 409, headers: { "Content-Type": "application/problem+json" } },
-      ),
-    ),
-  );
+  server.use(http.get(streamUrl, () => problemResponse(409, "service-not-ready", "Kafka is starting")));
   const { result } = renderHook(() => useTopicStream("orders", { start: "latest" }));
 
   act(() => FakeEventSource.latest().fail());

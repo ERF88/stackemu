@@ -9,3 +9,10 @@ export const reloadAccepts = (view: PlatformView, seen: (request: Request) => vo
     seen(request);
     return HttpResponse.json(view, { status: 202 });
   });
+
+/** An error as the platform sends it: problem+json with the kind in the type URN. */
+export const problemResponse = (status: number, kind: string, detail: string) =>
+  HttpResponse.json(
+    { type: `urn:stackemu:problem:${kind}`, title: kind, status, detail },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
