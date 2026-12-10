@@ -16,6 +16,19 @@ function Harness({ topic = "orders" }: { topic?: string }) {
   const [tab, setTab] = useState<TopicTab>("overview");
   return <TopicPage topic={topic} tab={tab} onTabChange={setTab} />;
 }
+/** The create dialog with something that opens it again. */
+function Opener() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        open
+      </button>
+      <CreateTopicDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
 const openTab = (name: string) => fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
 /** Types into a CodeMirror editor, which jsdom cannot do through key events. */
 const setEditor = (label: string, text: string) => {
@@ -327,17 +340,6 @@ it("createTopicRefreshesTheListAndClosingDropsTheDraft", async () => {
   server.use(
     http.post(base, () => HttpResponse.json({ name: "events", partitions: 1, messages: 0 }, { status: 201 })),
   );
-  function Opener() {
-    const [open, setOpen] = useState(true);
-    return (
-      <>
-        <button type="button" onClick={() => setOpen(true)}>
-          open
-        </button>
-        <CreateTopicDialog open={open} onOpenChange={setOpen} />
-      </>
-    );
-  }
   const { queryClient } = renderWithProviders(<Opener />);
   queryClient.setQueryData(kafkaKeys.topics, kafkaFixtures.topics);
   let dialog = within(await screen.findByRole("dialog"));
