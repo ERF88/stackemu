@@ -12,6 +12,7 @@ const ANNOUNCE_EVERY_MS = 2000;
 /**
  * A virtualized table of rows that keep arriving, oldest first. It follows the newest row only while the view sits at
  * the bottom; scrolled up or `paused`, it keeps what it showed and offers a button for the rows that came after.
+ * Give it a new `key` for a new source of rows, so a table frozen on the old one does not outlive it.
  */
 export function LiveTable<T>({
   rows,
@@ -40,8 +41,8 @@ export function LiveTable<T>({
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [announced, setAnnounced] = useState(0);
   const lastAnnounced = useRef(0);
-  // roving tabindex: one row is the tab stop, and arrow keys move it
-  const [active, setActive] = useState(0);
+  // roving tabindex: one row, by key so it survives rows rolling off, is the tab stop, and arrow keys move it
+  const [active, setActive] = useState<string>();
   const focusActive = useRef(false);
 
   // while frozen the table keeps the rows it showed when it froze
@@ -52,7 +53,11 @@ export function LiveTable<T>({
   const shown = frozen?.rows ?? rows;
   const fresh = frozen ? received - frozen.received : 0;
 
-  const current = Math.min(active, shown.length - 1);
+  const kept = active === undefined ? -1 : shown.findIndex((row) => rowKey(row) === active);
+  const current = kept >= 0 ? kept : Math.min(0, shown.length - 1);
+  // set by resume: the next follow glides to the end instead of jumping
+  const glide = useRef(false);
+  const lastTop = useRef(0);
   const virtualizer = useVirtualizer({
     count: shown.length,
     getScrollElement: () => scroller.current,
@@ -70,7 +75,12 @@ export function LiveTable<T>({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the virtualizer is stable; the rows count is what moves the end
   useEffect(() => {
-    if (following && shown.length > 0) virtualizer.scrollToIndex(shown.length - 1, { align: "end" });
+    if (following && shown.length > 0)
+      virtualizer.scrollToIndex(shown.length - 1, {
+        align: "end",
+        behavior: glide.current ? "smooth" : "auto",
+      });
+    glide.current = false;
   }, [following, shown.length]);
 
   // a polite announcement of the count of new rows, at most once every 2 s
@@ -87,10 +97,9 @@ export function LiveTable<T>({
   }, [fresh]);
 
   const resume = () => {
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    glide.current = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     setAtBottom(true);
     onPausedChange(false);
-    virtualizer.scrollToIndex(rows.length - 1, { align: "end", behavior: reduced ? "auto" : "smooth" });
   };
 
   const toggle = (key: string) =>
@@ -102,7 +111,7 @@ export function LiveTable<T>({
   const move = (index: number) => {
     const next = Math.max(0, Math.min(shown.length - 1, index));
     focusActive.current = true;
-    setActive(next);
+    setActive(rowKey(shown[next] as T));
     virtualizer.scrollToIndex(next);
   };
   const onKeyDown = (event: KeyboardEvent, index: number, key: string) => {
@@ -159,7 +168,10 @@ export function LiveTable<T>({
           className="min-h-0 flex-1 overflow-auto"
           onScroll={(event) => {
             const el = event.currentTarget;
-            setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_SLACK);
+            const end = el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_SLACK;
+            // only a move up leaves the end: a glide down to it, or rows growing under it, never does
+            if (end || el.scrollTop < lastTop.current) setAtBottom(end);
+            lastTop.current = el.scrollTop;
           }}
         >
           <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>

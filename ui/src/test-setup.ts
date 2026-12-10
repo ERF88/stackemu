@@ -16,6 +16,7 @@ Object.defineProperty(window, "matchMedia", {
 });
 // jsdom does not scroll; the router restores scroll positions.
 window.scrollTo = () => {};
+HTMLElement.prototype.scrollTo = () => {}; // tests that need it spy on it (see test/layout.ts)
 Object.defineProperty(globalThis, "EventSource", { writable: true, value: FakeEventSource });
 
 // CodeMirror renders slowly under a full parallel run; the 1 s default made findBy flaky.
