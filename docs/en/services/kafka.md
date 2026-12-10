@@ -22,7 +22,8 @@ A topic has a `name`, `partitions` (default 1) and, if you want, `config` with a
 setting. Replication factor is always 1. Missing topics are created when Kafka starts and when the
 configuration is reloaded; a topic that already exists is never altered. If one topic cannot be
 created, or an existing one has another partition count than declared, the others are still
-created and the service shows as degraded with the reason. Every field is in the [configuration reference](../configuration.md).
+created and the service shows as degraded with the reason. Every field is in the
+[configuration reference](../configuration.md).
 
 ## What the console does
 
