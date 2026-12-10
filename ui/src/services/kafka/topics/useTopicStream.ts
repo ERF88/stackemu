@@ -13,6 +13,7 @@ export type KafkaMessage = Omit<components["schemas"]["KafkaMessage"], "key" | "
 type MessageBatch = { messages: KafkaMessage[]; omitted: number };
 
 export const MAX_ROWS = 1000;
+const PROBE_TIMEOUT_MS = 5000;
 
 type Stream = {
   /** The connection these rows came from, so rows of a closed one never show for the next. */
@@ -31,10 +32,21 @@ const opening = (generation: string): Stream => ({
   state: "connecting",
 });
 
-/** Why the stream URL refused to open, from the problem it answers; undefined when it does not say. */
+/** An event's JSON data, or undefined when it is not JSON. */
+function read<T>(event: Event): T | undefined {
+  try {
+    return JSON.parse((event as MessageEvent<string>).data);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Why the stream URL refused to open, from the problem it answers; undefined when it does not say in time. */
 async function refusal(url: string, signal: AbortSignal) {
   try {
-    const response = await fetch(new URL(url, globalThis.location.href), { signal });
+    const response = await fetch(new URL(url, globalThis.location.href), {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_TIMEOUT_MS)]),
+    });
     if (response.ok) {
       await response.body?.cancel(); // it opens now: drop this second stream
       return undefined;
@@ -74,7 +86,8 @@ export function useTopicStream(topic: string, options: StreamOptions) {
     };
     source.addEventListener("messages", (event) => {
       opened = true;
-      const batch: MessageBatch = JSON.parse((event as MessageEvent<string>).data);
+      const batch = read<MessageBatch>(event);
+      if (!batch) return stop(t("kafka.messages.unreadable"));
       setStream((now) => ({
         ...now,
         state: "live",
@@ -84,8 +97,9 @@ export function useTopicStream(topic: string, options: StreamOptions) {
       }));
     });
     source.addEventListener("failed", (event) => {
-      const problem: { detail?: string; title?: string } = JSON.parse((event as MessageEvent<string>).data);
-      stop(problem.detail ?? problem.title ?? t("kafka.messages.connectionLost"));
+      // also how a stream ends when Kafka goes away mid-way: a service-not-ready problem
+      const problem = read<{ detail?: string; title?: string }>(event);
+      stop(problem?.detail ?? problem?.title ?? t("kafka.messages.connectionLost"));
     });
     source.onerror = () => {
       if (opened) return stop(t("kafka.messages.connectionLost"));

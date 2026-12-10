@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "@/i18n";
 import { FakeEventSource } from "@/test/event-source";
+import { fakeLayout } from "@/test/layout";
 import { MessagesTab } from "./MessagesTab";
 import type { KafkaMessage } from "./useTopicStream";
 
@@ -15,19 +16,16 @@ const message = (offset: number, extra: Partial<KafkaMessage> = {}): KafkaMessag
   headers: [],
   ...extra,
 });
+/** The row whose offset cell reads `offset`. */
+const rowAt = (offset: number) =>
+  screen
+    .getAllByRole("row")
+    .find((row) => within(row).queryAllByRole("gridcell")[1]?.textContent === String(offset)) as HTMLElement;
 const emit = (messages: KafkaMessage[], omitted = 0) =>
   act(() => FakeEventSource.latest().emit("messages", { messages, omitted }));
 
-// jsdom has no layout: give the table a viewport
 beforeEach(() => {
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(400);
-  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(600);
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
-  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(100_000);
-  HTMLElement.prototype.scrollTo = function (this: HTMLElement, options: ScrollToOptions) {
-    this.scrollTop = options.top ?? 0;
-    this.dispatchEvent(new Event("scroll"));
-  } as typeof HTMLElement.prototype.scrollTo;
+  fakeLayout();
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -83,10 +81,12 @@ it("showsTombstonesAndNullKeys", () => {
     message(1, { key: text("k1"), value: null }),
   ]);
 
-  expect(within(screen.getByRole("row", { name: /^1 0/ })).getByText("null")).toBeInTheDocument();
+  expect(within(rowAt(0)).getByText("null")).toBeInTheDocument();
+  expect(within(rowAt(1)).queryByText("null")).not.toBeInTheDocument();
   expect(screen.getAllByText("tombstone")).toHaveLength(2);
-  fireEvent.click(screen.getByRole("row", { name: /^1 0/ }));
-  expect(screen.getByText("h")).toBeInTheDocument();
+  fireEvent.click(rowAt(0));
+  const header = screen.getByText("h");
+  expect(header.nextElementSibling).toHaveTextContent("null");
 });
 
 it("warnsWhenMessagesWereSkipped", () => {
@@ -183,4 +183,26 @@ it("pauseThenReconnectStartsAFreshTable", () => {
   emit([message(5)]);
   expect(screen.getByRole("row", { name: /key-5/ })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /new message/ })).not.toBeInTheDocument();
+});
+
+it("anEmptyOffsetIsFlaggedAndKeepsTheCurrentStream", () => {
+  render(<MessagesTab topic="orders" />);
+
+  fireEvent.change(screen.getByLabelText("Start"), { target: { value: "offset" } });
+  const offset = screen.getByLabelText("Offset");
+  fireEvent.blur(offset);
+
+  expect(offset).toHaveAttribute("aria-invalid", "true");
+  expect(offset).toHaveAccessibleDescription("Enter an offset of 0 or more to start from it.");
+  expect(FakeEventSource.latest().url).toContain("start=latest");
+  fireEvent.change(offset, { target: { value: "3" } });
+  expect(offset).toHaveAttribute("aria-invalid", "false");
+});
+
+it("anEmptyTimeIsFlagged", () => {
+  render(<MessagesTab topic="orders" />);
+
+  fireEvent.change(screen.getByLabelText("Start"), { target: { value: "timestamp" } });
+
+  expect(screen.getByLabelText("Time")).toHaveAccessibleDescription("Choose a time to start from it.");
 });

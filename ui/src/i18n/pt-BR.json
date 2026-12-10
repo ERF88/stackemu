@@ -151,6 +151,8 @@
       "startTime": "A partir de um horário",
       "offsetInput": "Offset",
       "timeInput": "Horário",
+      "offsetNeeded": "Informe um offset igual ou maior que 0 para começar dele.",
+      "timeNeeded": "Escolha um horário para começar dele.",
       "content": "Conteúdo",
       "connecting": "Conectando…",
       "live": "● ao vivo",
@@ -168,6 +170,7 @@
       "noHeaders": "Sem cabeçalhos.",
       "empty": "Nenhuma mensagem ainda. Elas aparecem aqui conforme chegam.",
       "connectionLost": "A conexão com o fluxo foi perdida.",
+      "unreadable": "O fluxo enviou dados que não puderam ser lidos.",
       "skipped_one": "{{count}} mensagem ignorada para acompanhar o ritmo. Restrinja o fluxo com um filtro ou um início mais recente.",
       "skipped_other": "{{count}} mensagens ignoradas para acompanhar o ritmo. Restrinja o fluxo com um filtro ou um início mais recente."
     },

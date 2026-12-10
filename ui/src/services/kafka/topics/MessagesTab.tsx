@@ -56,6 +56,8 @@ export function MessagesTab({ topic }: { topic: string }) {
     setPaused(false);
   }
 
+  // an offset or time start without a valid value keeps the current stream, and says so
+  const invalid = toOptions(draft) === undefined;
   const commit = (next: Draft) => {
     const applied = toOptions(next);
     if (applied) setOptions(applied);
@@ -134,6 +136,8 @@ export function MessagesTab({ topic }: { topic: string }) {
               onChange={(event) => edit({ offset: event.target.value })}
               onBlur={() => commit(draft)}
               onKeyDown={applyOnEnter}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? `${id}-start-hint` : undefined}
             />
           </div>
         )}
@@ -147,6 +151,8 @@ export function MessagesTab({ topic }: { topic: string }) {
               onChange={(event) => edit({ time: event.target.value })}
               onBlur={() => commit(draft)}
               onKeyDown={applyOnEnter}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? `${id}-start-hint` : undefined}
             />
           </div>
         )}
@@ -181,6 +187,11 @@ export function MessagesTab({ topic }: { topic: string }) {
           </Button>
         </div>
       </div>
+      {invalid && (
+        <p id={`${id}-start-hint`} className="text-danger text-xs">
+          {t(draft.start === "offset" ? "kafka.messages.offsetNeeded" : "kafka.messages.timeNeeded")}
+        </p>
+      )}
       {stream.state === "stopped" && (
         <div role="alert" className="flex items-center gap-3 rounded-md border border-danger p-3 text-sm">
           <span>{stream.error}</span>

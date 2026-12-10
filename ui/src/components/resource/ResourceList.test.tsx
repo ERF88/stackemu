@@ -34,3 +34,12 @@ it("marks the active item", async () => {
   expect(await screen.findByRole("link", { name: "jobs" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("link", { name: "logs" })).not.toHaveAttribute("aria-current");
 });
+
+it("marks the active item whose name holds encoded characters", async () => {
+  const odd = [
+    { id: "groups", label: "Groups", items: [{ id: "a/b%c", label: "a/b%c", to: "/groups/a%2Fb%25c" }] },
+  ];
+  renderWithProviders(<ResourceList groups={odd} filterLabel="Filter" />, "/groups/a%2Fb%25c");
+
+  expect(await screen.findByRole("link", { name: "a/b%c" })).toHaveAttribute("aria-current", "page");
+});

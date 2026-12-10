@@ -14,14 +14,18 @@ const message = (offset: number, extra: Partial<KafkaMessage> = {}): KafkaMessag
   ...extra,
 });
 
-/** An EventSource that plays a script: the events to send once the page has attached its listeners. */
-const scripted = (events: [string, unknown][]) => {
+/**
+ * Stands in an EventSource that plays a script: the events to send once the page has attached its listeners, unless it
+ * was closed first. The real EventSource comes back when the story is left.
+ */
+const scripted = (events: [string, unknown][]) => () => {
   class Scripted {
     private readonly listeners = new Map<string, ((event: MessageEvent) => void)[]>();
+    private readonly timer: ReturnType<typeof setTimeout>;
     onopen: (() => void) | null = null;
     onerror: (() => void) | null = null;
     constructor() {
-      setTimeout(() => {
+      this.timer = setTimeout(() => {
         for (const [type, data] of events)
           for (const listener of this.listeners.get(type) ?? [])
             listener(new MessageEvent(type, { data: JSON.stringify(data) }));
@@ -30,11 +34,14 @@ const scripted = (events: [string, unknown][]) => {
     addEventListener(type: string, listener: (event: MessageEvent) => void) {
       this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
     }
-    close() {}
+    close() {
+      clearTimeout(this.timer);
+    }
   }
-  return (Story: () => React.JSX.Element) => {
-    Object.defineProperty(globalThis, "EventSource", { writable: true, configurable: true, value: Scripted });
-    return <Story />;
+  const real = globalThis.EventSource;
+  globalThis.EventSource = Scripted as unknown as typeof EventSource;
+  return () => {
+    globalThis.EventSource = real;
   };
 };
 
@@ -42,38 +49,34 @@ const meta = { component: MessagesTab, args: { topic: "orders" } } satisfies Met
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Empty: Story = { decorators: [scripted([])] };
+export const Empty: Story = { beforeEach: scripted([]) };
 export const Live: Story = {
-  decorators: [
-    scripted([
-      [
-        "messages",
-        {
-          omitted: 0,
-          messages: [
-            message(0),
-            message(1, { key: null, value: null }),
-            message(2, { key: { text: "AAEC", base64: true }, value: { text: "3q2+7w==", base64: true } }),
-            message(3, { value: text("plain text value") }),
-          ],
-        },
-      ],
-    ]),
-  ],
+  beforeEach: scripted([
+    [
+      "messages",
+      {
+        omitted: 0,
+        messages: [
+          message(0),
+          message(1, { key: null, value: null }),
+          message(2, { key: { text: "AAEC", base64: true }, value: { text: "3q2+7w==", base64: true } }),
+          message(3, { value: text("plain text value") }),
+        ],
+      },
+    ],
+  ]),
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("tombstone")).toBeInTheDocument();
   },
 };
 export const Skipped: Story = {
-  decorators: [scripted([["messages", { omitted: 250, messages: [message(0)] }]])],
+  beforeEach: scripted([["messages", { omitted: 250, messages: [message(0)] }]]),
 };
 export const Failed: Story = {
-  decorators: [scripted([["failed", { title: "Not found", detail: "Topic orders not found" }]])],
+  beforeEach: scripted([["failed", { title: "Not found", detail: "Topic orders not found" }]]),
 };
 export const ManyItems: Story = {
-  decorators: [
-    scripted([
-      ["messages", { omitted: 0, messages: Array.from({ length: 1000 }, (_, offset) => message(offset)) }],
-    ]),
-  ],
+  beforeEach: scripted([
+    ["messages", { omitted: 0, messages: Array.from({ length: 1000 }, (_, offset) => message(offset)) }],
+  ]),
 };

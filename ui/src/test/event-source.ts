@@ -25,8 +25,12 @@ export class FakeEventSource {
   }
 
   emit(type: string, data: unknown) {
-    for (const listener of this.listeners.get(type) ?? [])
-      listener(new MessageEvent(type, { data: JSON.stringify(data) }));
+    this.emitRaw(type, JSON.stringify(data));
+  }
+
+  /** An event whose data is sent as is, so a test can send what is not JSON. */
+  emitRaw(type: string, data: string) {
+    for (const listener of this.listeners.get(type) ?? []) listener(new MessageEvent(type, { data }));
   }
 
   /** A transport error, as the browser reports a dropped connection. */

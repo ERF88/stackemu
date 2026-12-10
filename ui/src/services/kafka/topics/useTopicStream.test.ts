@@ -1,7 +1,8 @@
 import "@/i18n";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { HttpResponse, http } from "msw";
-import { expect, it } from "vitest";
+import { delay, HttpResponse, http } from "msw";
+import { StrictMode } from "react";
+import { expect, it, vi } from "vitest";
 import { FakeEventSource } from "@/test/event-source";
 import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
@@ -119,4 +120,69 @@ it("anOpenFailureWithoutAProblemIsAConnectionLoss", async () => {
 
   await waitFor(() => expect(result.current.error).toBe("The connection to the stream was lost."));
   expect(result.current.state).toBe("stopped");
+});
+
+it("kafkaGoingAwayMidStreamStopsWithTheCause", () => {
+  const { result } = renderHook(() => useTopicStream("orders", { start: "latest" }));
+  act(() => FakeEventSource.latest().emit("messages", batch(0, 2)));
+
+  act(() =>
+    FakeEventSource.latest().emit("failed", {
+      type: "urn:stackemu:problem:service-not-ready",
+      title: "Conflict",
+      status: 409,
+      detail: "Kafka is stopped",
+    }),
+  );
+
+  expect(result.current.state).toBe("stopped");
+  expect(result.current.error).toBe("Kafka is stopped");
+  expect(result.current.rows).toHaveLength(2);
+  expect(FakeEventSource.latest().closed).toBe(true);
+});
+
+it("anUnreadableEventStopsTheStreamInsteadOfThrowing", () => {
+  const { result } = renderHook(() => useTopicStream("orders", { start: "latest" }));
+
+  act(() => FakeEventSource.latest().emitRaw("messages", "{not json"));
+
+  expect(result.current.state).toBe("stopped");
+  expect(result.current.error).toBe("The stream sent data that could not be read.");
+  expect(FakeEventSource.latest().closed).toBe(true);
+});
+
+it("anUnreadableFailedEventStillStops", () => {
+  const { result } = renderHook(() => useTopicStream("orders", { start: "latest" }));
+
+  act(() => FakeEventSource.latest().emitRaw("failed", "oops"));
+
+  expect(result.current.state).toBe("stopped");
+  expect(result.current.error).toBe("The connection to the stream was lost.");
+});
+
+it("keepsOneOpenSourceUnderStrictMode", () => {
+  const { result } = renderHook(() => useTopicStream("orders", { start: "latest" }), { wrapper: StrictMode });
+
+  act(() => FakeEventSource.latest().emit("messages", batch(0, 2)));
+
+  expect(FakeEventSource.instances.filter((source) => !source.closed)).toHaveLength(1);
+  expect(result.current.rows).toHaveLength(2);
+  expect(result.current.state).toBe("live");
+});
+
+it("theRefusalProbeGivesUpAfterATimeout", async () => {
+  server.use(
+    http.get(streamUrl, async () => {
+      await delay("infinite");
+      return HttpResponse.json({});
+    }),
+  );
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+  const { result } = renderHook(() => useTopicStream("orders", { start: "latest" }));
+
+  act(() => FakeEventSource.latest().fail());
+
+  await waitFor(() => expect(result.current.error).toBe("The connection to the stream was lost."));
+  expect(AbortSignal.timeout).toHaveBeenCalled();
+  vi.restoreAllMocks();
 });

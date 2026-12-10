@@ -151,6 +151,8 @@
       "startTime": "From time",
       "offsetInput": "Offset",
       "timeInput": "Time",
+      "offsetNeeded": "Enter an offset of 0 or more to start from it.",
+      "timeNeeded": "Choose a time to start from it.",
       "content": "Content",
       "connecting": "Connecting…",
       "live": "● live",
@@ -168,6 +170,7 @@
       "noHeaders": "No headers.",
       "empty": "No messages yet. They show here as they arrive.",
       "connectionLost": "The connection to the stream was lost.",
+      "unreadable": "The stream sent data that could not be read.",
       "skipped_one": "{{count}} message skipped to keep up. Narrow the stream with a filter or a later start.",
       "skipped_other": "{{count}} messages skipped to keep up. Narrow the stream with a filter or a later start."
     },
