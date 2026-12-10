@@ -31,7 +31,7 @@ function GroupView({ name }: { name: string }) {
   const lag = data.offsets.reduce((sum, offset) => sum + offset.lag, 0);
   const topics = new Map<string, Offsets>();
   for (const offset of data.offsets) topics.set(offset.topic, [...(topics.get(offset.topic) ?? []), offset]);
-  const blocked = data.members.length > 0;
+  const hasMembers = data.members.length > 0;
 
   return (
     <section aria-label={name} className="flex flex-col gap-4">
@@ -47,7 +47,7 @@ function GroupView({ name }: { name: string }) {
         />
       </div>
       <h2 className="font-semibold text-base">{t("kafka.group.members")}</h2>
-      {blocked ? (
+      {hasMembers ? (
         <Table>
           <TableHeader>
             <TableRow>
@@ -70,7 +70,7 @@ function GroupView({ name }: { name: string }) {
         <p className="text-text-muted text-sm">{t("kafka.group.noMembers")}</p>
       )}
       <h2 className="font-semibold text-base">{t("kafka.group.offsets")}</h2>
-      {blocked && (
+      {hasMembers && (
         <p id="reset-blocked" className="text-text-muted text-sm">
           {t("kafka.group.resetBlocked")}
         </p>
@@ -82,7 +82,7 @@ function GroupView({ name }: { name: string }) {
           group={name}
           topic={topic}
           offsets={offsets}
-          blockedBy={blocked ? "reset-blocked" : undefined}
+          blockedBy={hasMembers ? "reset-blocked" : undefined}
         />
       ))}
     </section>

@@ -44,12 +44,6 @@ export function ResetOffsetsDialog({
   });
 
   const label = t("kafka.group.resetOffsets");
-  if (blockedBy)
-    return (
-      <Button variant="outline" disabled aria-describedby={blockedBy}>
-        {label}
-      </Button>
-    );
 
   const choices = [
     ["earliest", t("kafka.group.earliest")],
@@ -88,18 +82,28 @@ export function ResetOffsetsDialog({
               </div>
             )}
           </fieldset>
+          {/* a member that joins while the dialog is open blocks the reset; the dialog stays and says why */}
+          {blockedBy && (
+            <p role="alert" className="text-danger text-sm">
+              {t("kafka.group.resetBlocked")}
+            </p>
+          )}
           <MutationError mutation={reset} />
         </div>
       }
       confirmLabel={label}
       typeToConfirm={group}
-      disabled={draft.to === "timestamp" && Number.isNaN(timestamp)}
+      disabled={blockedBy !== undefined || (draft.to === "timestamp" && Number.isNaN(timestamp))}
       onConfirm={() => reset.mutateAsync()}
       onClose={() => {
         setDraft(FRESH);
         reset.reset();
       }}
-      trigger={<Button variant="outline">{label}</Button>}
+      trigger={
+        <Button variant="outline" disabled={blockedBy !== undefined} aria-describedby={blockedBy}>
+          {label}
+        </Button>
+      }
     />
   );
 }

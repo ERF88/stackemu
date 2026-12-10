@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
+import { kafkaKeys } from "../api";
 import { kafkaFixtures, kafkaHandlers } from "../mocks";
 import { GroupPage } from "./GroupPage";
 
@@ -77,11 +78,14 @@ it("resetsToATimeInEpochMilliseconds", async () => {
   fireEvent.change(dialog.getByLabelText("Time"), { target: { value: "2026-12-09T10:00" } });
   fireEvent.click(confirm);
 
-  await waitFor(() =>
-    expect(bodies).toEqual([
-      { topic: "orders", to: "timestamp", timestamp: new Date("2026-12-09T10:00").getTime() },
-    ]),
-  );
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  const { timestamp, ...rest } = bodies[0] as { timestamp: number };
+  expect(rest).toEqual({ topic: "orders", to: "timestamp" });
+  // the picker shows local time: 10:00 on 9 Dec where the browser is
+  const at = new Date(timestamp);
+  expect([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes()]).toEqual([
+    2026, 11, 9, 10, 0,
+  ]);
 });
 
 it("resetIsDisabledWhileTheGroupHasMembers", async () => {
@@ -91,7 +95,7 @@ it("resetIsDisabledWhileTheGroupHasMembers", async () => {
   const button = await screen.findByRole("button", { name: "Reset offsets" });
 
   expect(button).toBeDisabled();
-  expect(screen.getByText("Stop the group's consumers to reset its offsets")).toBeInTheDocument();
+  expect(button).toHaveAccessibleDescription("Stop the group's consumers to reset its offsets");
 });
 
 it("showsTheConflictFromTheServer", async () => {
@@ -130,7 +134,7 @@ it("resettingRefreshesTheGroupAndTheTopic", async () => {
   );
   const { queryClient } = renderWithProviders(<GroupPage group="billing" />);
   await queryClient.prefetchQuery({
-    queryKey: ["kafka", "topics", "orders"],
+    queryKey: kafkaKeys.topic("orders"),
     queryFn: () => fetch("/api/v1/services/kafka/topics/orders").then((r) => r.json()),
   });
   fireEvent.click(await screen.findByRole("button", { name: "Reset offsets" }));
@@ -141,7 +145,7 @@ it("resettingRefreshesTheGroupAndTheTopic", async () => {
   fireEvent.click(dialog.getByRole("button", { name: "Reset offsets" }));
 
   await waitFor(() => expect(groupReads).toBe(before + 1));
-  expect(queryClient.getQueryState(["kafka", "topics", "orders"])?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(kafkaKeys.topic("orders"))?.isInvalidated).toBe(true);
   expect(topicReads).toBe(1);
 });
 
@@ -163,4 +167,26 @@ it("reopeningTheResetDialogDropsTheLastError", async () => {
   dialog = within(await screen.findByRole("dialog"));
 
   expect(dialog.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("theResetDialogStaysOpenWhenAMemberJoins", async () => {
+  let members = false;
+  server.use(
+    http.get(`${base}/billing`, () =>
+      HttpResponse.json(members ? kafkaFixtures.groupDetails("billing") : empty("billing")),
+    ),
+  );
+  const { queryClient } = renderWithProviders(<GroupPage group="billing" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Reset offsets" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Type billing to confirm"), { target: { value: "billing" } });
+
+  members = true;
+  await queryClient.invalidateQueries({ queryKey: kafkaKeys.group("billing") });
+
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "Stop the group's consumers to reset its offsets",
+  );
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(dialog.getByRole("button", { name: "Reset offsets" })).toBeDisabled();
 });

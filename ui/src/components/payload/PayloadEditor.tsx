@@ -52,8 +52,8 @@ export function PayloadEditor({
           ]}
         />
       </div>
-      {language === "json" && (
-        <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3">
+        {language === "json" && (
           <Button
             variant="outline"
             size="sm"
@@ -62,12 +62,12 @@ export function PayloadEditor({
           >
             {t("payload.format")}
           </Button>
-          {/* Always mounted so screen readers announce each change of the message. */}
-          <p role="status" className={result.ok ? "text-success text-xs" : "text-danger text-xs"}>
-            {value.trim() === "" ? "" : result.ok ? t("payload.valid") : result.error}
-          </p>
-        </div>
-      )}
+        )}
+        {/* Always mounted, whatever the language, so screen readers announce each change of the message. */}
+        <p role="status" className={result.ok ? "text-success text-xs" : "text-danger text-xs"}>
+          {language !== "json" || value.trim() === "" ? "" : result.ok ? t("payload.valid") : result.error}
+        </p>
+      </div>
     </div>
   );
 }
