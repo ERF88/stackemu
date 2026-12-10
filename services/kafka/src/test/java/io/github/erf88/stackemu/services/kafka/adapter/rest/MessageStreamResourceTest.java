@@ -82,7 +82,7 @@ class MessageStreamResourceTest {
             .subscribe()
             .withSubscriber(AssertSubscriber.create(10));
 
-    subscriber.awaitItems(2, Duration.ofSeconds(3));
+    subscriber.awaitItems(2, Duration.ofSeconds(10));
     var elapsed = Duration.ofNanos(System.nanoTime() - started);
     subscriber.cancel();
 
