@@ -20,9 +20,12 @@ export function ConnectionBlock({ connections }: { connections: ConnectionInfo[]
     <section aria-label={t("connection.title")} className="flex flex-col gap-2">
       <dl className="divide-y divide-border rounded-md border border-border">
         {connections.map((item) => (
-          <div key={item.key} className="flex min-h-(--row-height) items-center gap-3 px-3">
-            <dt className="w-40 shrink-0 text-text-muted">{item.label}</dt>
-            <dd className="flex min-w-0 flex-1 items-center gap-2">
+          <div
+            key={item.key}
+            className="flex min-h-(--row-height) flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:gap-3 sm:py-0"
+          >
+            <dt className="shrink-0 text-text-muted sm:w-40">{item.label}</dt>
+            <dd className="flex w-full min-w-0 flex-1 items-center gap-2">
               <span className="min-w-0 flex-1 truncate font-mono text-xs">{item.value}</span>
               <Button
                 variant="ghost"

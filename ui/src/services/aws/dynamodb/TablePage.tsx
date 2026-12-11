@@ -134,23 +134,25 @@ function TableView({ name }: { name: string }) {
       {rows.length === 0 ? (
         <p className="text-sm text-text-muted">{t("aws.dynamodb.noItems")}</p>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-text-muted">
-            <tr>
-              <th className="py-1 pr-3 font-medium">{table.partitionKey.name}</th>
-              {table.sortKey && <th className="py-1 pr-3 font-medium">{table.sortKey.name}</th>}
-              <th className="py-1 pr-3 font-medium">{t("aws.dynamodb.attributes")}</th>
-              <th>
-                <span className="sr-only">{t("aws.dynamodb.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((item) => (
-              <ItemRow key={itemKey(table, item)} table={table} item={item} />
-            ))}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-medium">{table.partitionKey.name}</th>
+                {table.sortKey && <th className="py-1 pr-3 font-medium">{table.sortKey.name}</th>}
+                <th className="py-1 pr-3 font-medium">{t("aws.dynamodb.attributes")}</th>
+                <th>
+                  <span className="sr-only">{t("aws.dynamodb.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((item) => (
+                <ItemRow key={itemKey(table, item)} table={table} item={item} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {items.hasNextPage && (
         <Button

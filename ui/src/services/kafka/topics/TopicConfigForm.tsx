@@ -34,10 +34,10 @@ export function TopicConfigForm({ topic }: { topic: TopicDetails }) {
   });
 
   const row = (entry: Entry) => (
-    <div key={entry.name} className="flex items-center gap-3">
+    <div key={entry.name} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
       {entry.editable ? (
         <>
-          <Label htmlFor={`config-${entry.name}`} className="w-56 shrink-0 font-mono text-xs">
+          <Label htmlFor={`config-${entry.name}`} className="shrink-0 break-all font-mono text-xs sm:w-72">
             {entry.name}
           </Label>
           <Input
@@ -52,8 +52,8 @@ export function TopicConfigForm({ topic }: { topic: TopicDetails }) {
         </>
       ) : (
         <>
-          <span className="w-56 shrink-0 font-mono text-xs">{entry.name}</span>
-          <span className="font-mono text-text-muted text-xs">{entry.value}</span>
+          <span className="shrink-0 break-all font-mono text-xs sm:w-72">{entry.name}</span>
+          <span className="break-all font-mono text-text-muted text-xs">{entry.value}</span>
         </>
       )}
     </div>

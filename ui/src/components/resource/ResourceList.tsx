@@ -57,7 +57,10 @@ export function ResourceList({
               <section key={group.id} className="flex flex-col gap-1">
                 <div className="flex items-center justify-between">
                   <h2 className="font-medium text-text-muted text-xs uppercase">
-                    {group.label} <span className="tabular-nums">{items.length}</span>
+                    {group.label}{" "}
+                    <span className="ml-1 rounded bg-surface-muted px-1.5 py-0.5 tabular-nums">
+                      {items.length}
+                    </span>
                   </h2>
                   {group.onCreate && (
                     <Button

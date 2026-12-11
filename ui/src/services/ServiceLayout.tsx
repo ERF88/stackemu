@@ -89,8 +89,8 @@ export function ServiceLayout({
 
   const failures = groups.filter(({ query }) => query.isError);
   return (
-    <div className="flex min-h-full">
-      <aside className="w-64 shrink-0 border-r p-3">
+    <div className="flex min-h-full flex-col md:flex-row">
+      <aside className="max-h-72 shrink-0 overflow-y-auto border-b p-3 md:max-h-none md:w-64 md:border-r md:border-b-0">
         <ResourceList
           groups={groups.map(({ id, label, names, badges, onCreate, base }) => ({
             id,
@@ -114,7 +114,7 @@ export function ServiceLayout({
           </div>
         )}
       </aside>
-      <div className="min-w-0 flex-1 p-6">
+      <div className="min-w-0 flex-1 p-4 md:p-6">
         <Outlet />
       </div>
       {children}
