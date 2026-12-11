@@ -13,7 +13,7 @@ export function ServiceCard({ service }: { service: ServiceView }) {
     <Card
       aria-labelledby={titleId}
       role="article"
-      className="border-l-4 border-l-service"
+      className="min-w-0 border-l-4 border-l-service"
       style={serviceColor(brandColor(service.id) ?? service.color)}
     >
       <CardHeader>
@@ -25,9 +25,12 @@ export function ServiceCard({ service }: { service: ServiceView }) {
         </span>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <p className="text-text-muted text-xs">
-          {t("service.image")} <span className="font-mono text-text">{service.image}</span>
-        </p>
+        <div className="min-w-0 text-xs">
+          <p className="text-text-muted">{t("service.image")}</p>
+          <p className="truncate font-mono text-text" title={service.image}>
+            {service.image.split("@")[0]}
+          </p>
+        </div>
         {service.failure && <p className="text-danger text-sm">{service.failure.detail}</p>}
       </CardContent>
     </Card>

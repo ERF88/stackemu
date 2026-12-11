@@ -22,7 +22,8 @@ export const LongName: Story = {
   args: {
     service: service({
       displayName: "A service with a remarkably long display name",
-      image: "registry.example.com/team/very/long/image-name:1.2.3-with-a-suffix",
+      image:
+        "registry.example.com/team/very/long/image-name:1.2.3-with-a-suffix@sha256:9916d60eca5d599550e2c320230808fda342124ba550bb4ac4ea8591803262a0",
     }),
   },
 };
