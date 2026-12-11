@@ -8,11 +8,13 @@ import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vite";
 
 const console = "http://localhost:7070";
+// The console accepts only same-origin writes, so the dev server forwards requests as if from it.
+const toConsole = { target: console, changeOrigin: true, headers: { origin: console } };
 
 export default defineConfig({
   plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  server: { proxy: { "/api": console, "/schema": console, "/q": console } },
+  server: { proxy: { "/api": toConsole, "/schema": toConsole, "/q": toConsole } },
   test: {
     projects: [
       {
