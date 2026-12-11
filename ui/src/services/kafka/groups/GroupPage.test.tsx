@@ -190,3 +190,27 @@ it("theResetDialogStaysOpenWhenAMemberJoins", async () => {
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   expect(dialog.getByRole("button", { name: "Reset offsets" })).toBeDisabled();
 });
+
+it("namesTheGroupStateInTheUserLanguage", async () => {
+  server.use(
+    http.get(`${base}/billing`, () =>
+      HttpResponse.json(kafkaFixtures.groupDetails("billing", { state: "PreparingRebalance" })),
+    ),
+    ...kafkaHandlers,
+  );
+  renderWithProviders(<GroupPage group="billing" />);
+
+  expect(await screen.findByText("Preparing rebalance")).toBeInTheDocument();
+});
+
+it("showsAnUnknownGroupStateAsKafkaNamesIt", async () => {
+  server.use(
+    http.get(`${base}/billing`, () =>
+      HttpResponse.json(kafkaFixtures.groupDetails("billing", { state: "Brewing" })),
+    ),
+    ...kafkaHandlers,
+  );
+  renderWithProviders(<GroupPage group="billing" />);
+
+  expect(await screen.findByText("Brewing")).toBeInTheDocument();
+});

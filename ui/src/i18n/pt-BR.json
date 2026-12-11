@@ -197,7 +197,17 @@
       "time": "Horário",
       "totalLag": "Lag total",
       "partition": "Partição",
-      "end": "Offset final"
+      "end": "Offset final",
+      "states": {
+        "Stable": "Estável",
+        "Empty": "Vazio",
+        "PreparingRebalance": "Preparando rebalanceamento",
+        "CompletingRebalance": "Concluindo rebalanceamento",
+        "Assigning": "Atribuindo",
+        "Reconciling": "Reconciliando",
+        "Dead": "Encerrado",
+        "Unknown": "Desconhecido"
+      }
     }
   },
   "aws": {

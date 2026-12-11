@@ -197,7 +197,17 @@
       "time": "Time",
       "totalLag": "Total lag",
       "partition": "Partition",
-      "end": "End offset"
+      "end": "End offset",
+      "states": {
+        "Stable": "Stable",
+        "Empty": "Empty",
+        "PreparingRebalance": "Preparing rebalance",
+        "CompletingRebalance": "Completing rebalance",
+        "Assigning": "Assigning",
+        "Reconciling": "Reconciling",
+        "Dead": "Dead",
+        "Unknown": "Unknown"
+      }
     }
   },
   "aws": {

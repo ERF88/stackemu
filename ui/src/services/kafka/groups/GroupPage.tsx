@@ -38,7 +38,11 @@ function GroupView({ name }: { name: string }) {
       <ResourceHeader
         breadcrumb={[{ label: t("kafka.groups.groups") }, { label: name }]}
         title={name}
-        status={<Badge tone={stateTone(data.state)}>{data.state}</Badge>}
+        status={
+          <Badge tone={stateTone(data.state)}>
+            {t(`kafka.group.states.${data.state}`, { defaultValue: data.state })}
+          </Badge>
+        }
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <MetricCard
