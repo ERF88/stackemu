@@ -99,7 +99,8 @@ public class MessageStreamResource {
       MultiEmitter<? super OutboundSseEvent> emitter,
       long keepAliveNanos) {
     try {
-      var sent = System.nanoTime();
+      // a quiet stream sends its first comment at once, so the response opens without waiting
+      var sent = System.nanoTime() - keepAliveNanos;
       for (long ticks = 1; !emitter.isCancelled(); ticks++) {
         var tick = System.nanoTime();
         if (ticks % READY_CHECK_TICKS == 0) kafka.clients(); // service-not-ready once Kafka is gone

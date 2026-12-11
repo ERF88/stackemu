@@ -73,7 +73,7 @@ class MessageStreamResourceTest {
   }
 
   @Test
-  void aQuietStreamSendsKeepAliveComments() {
+  void aQuietStreamOpensAtOnceAndThenSendsKeepAliveComments() {
     var consumer = withTopic(new QuickConsumer());
     var tail = new MessageTail(consumer, TOPIC, new TailStart.Latest(), null, null);
     var started = System.nanoTime();
@@ -82,7 +82,9 @@ class MessageStreamResourceTest {
             .subscribe()
             .withSubscriber(AssertSubscriber.create(10));
 
-    subscriber.awaitItems(2, Duration.ofSeconds(10));
+    subscriber.awaitItems(1, Duration.ofSeconds(10));
+    var opened = Duration.ofNanos(System.nanoTime() - started);
+    subscriber.awaitItems(3, Duration.ofSeconds(10));
     var elapsed = Duration.ofNanos(System.nanoTime() - started);
     subscriber.cancel();
 
@@ -93,8 +95,11 @@ class MessageStreamResourceTest {
               assertThat(event.getName()).isNull();
               assertThat(event.getData()).isNull();
             });
+    assertThat(opened)
+        .as("the first comment opens the response before any message arrives")
+        .isLessThan(Duration.ofMillis(400));
     assertThat(elapsed)
-        .as("one comment per quiet interval, not per tick")
+        .as("then one comment per quiet interval, not per tick")
         .isGreaterThan(Duration.ofMillis(700));
   }
 
@@ -172,8 +177,9 @@ class MessageStreamResourceTest {
             .withSubscriber(AssertSubscriber.create(10));
 
     subscriber.awaitCompletion(Duration.ofSeconds(5));
-    assertThat(subscriber.getItems()).hasSize(1);
-    var event = subscriber.getItems().getFirst();
+    var events = subscriber.getItems().stream().filter(e -> e.getComment() == null).toList();
+    assertThat(events).hasSize(1);
+    var event = events.getFirst();
     assertThat(event.getName()).isEqualTo("failed");
     @SuppressWarnings("unchecked")
     var data = (Map<String, Object>) event.getData();
@@ -244,6 +250,7 @@ class MessageStreamResourceTest {
 
     subscriber.awaitCompletion(Duration.ofSeconds(5));
     assertThat(subscriber.getItems())
+        .filteredOn(e -> e.getComment() == null)
         .singleElement()
         .satisfies(
             event -> {
