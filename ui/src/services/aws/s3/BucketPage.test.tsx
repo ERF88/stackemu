@@ -58,6 +58,7 @@ it("shows the prefix as a breadcrumb and lists only its contents", async () => {
   expect(await screen.findByRole("link", { name: "a.txt" })).toBeInTheDocument();
   const crumbs = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
   expect(crumbs.getByRole("link", { name: "uploads" })).toBeInTheDocument();
+  expect(crumbs.getByText("S3 buckets")).toBeInTheDocument();
   expect(crumbs.getByText("docs")).toHaveAttribute("aria-current", "page");
 });
 

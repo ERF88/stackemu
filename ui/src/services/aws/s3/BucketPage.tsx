@@ -70,15 +70,18 @@ export function BucketPage({
   };
 
   const names = [bucket, ...prefix.split("/").filter(Boolean)];
-  const breadcrumb = names.map((label, index) =>
-    index === names.length - 1
-      ? { label }
-      : {
-          label,
-          to: `/services/aws/s3/${bucket}`,
-          search: index === 0 ? undefined : { prefix: `${names.slice(1, index + 1).join("/")}/` },
-        },
-  );
+  const breadcrumb = [
+    { label: t("aws.groups.s3") },
+    ...names.map((label, index) =>
+      index === names.length - 1
+        ? { label }
+        : {
+            label,
+            to: `/services/aws/s3/${bucket}`,
+            search: index === 0 ? undefined : { prefix: `${names.slice(1, index + 1).join("/")}/` },
+          },
+    ),
+  ];
 
   const pages = objects.data?.pages ?? [];
   const folders = pages.flatMap((page) => page.prefixes);

@@ -14,6 +14,7 @@ const tokens = EditorView.theme({
   "&": { backgroundColor: "var(--surface)", color: "var(--text)", fontSize: "var(--text-xs)" },
   ".cm-content": { fontFamily: "var(--font-mono)", caretColor: "var(--text)" },
   ".cm-gutters": { backgroundColor: "var(--surface-muted)", color: "var(--text-muted)", border: "none" },
+  ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--text)" },
   "&.cm-focused": { outline: "2px solid var(--accent)" },
 });
 
