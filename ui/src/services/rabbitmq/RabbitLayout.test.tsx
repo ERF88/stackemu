@@ -1,11 +1,20 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { http } from "msw";
 import { beforeEach, expect, it } from "vitest";
 import { platformIs, problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { platform, service } from "@/testing/fixtures";
-import { renderWithProviders } from "@/testing/render";
+import { renderWithProviders, testQueryClient } from "@/testing/render";
 import { rabbitFixtures, rabbitHandlers } from "./mocks";
+import { QueuePage } from "./queues/QueuePage";
 import { RabbitLayout } from "./RabbitLayout";
 
 const rabbitIs = (status: "starting" | "failed" | "ready") =>
@@ -46,12 +55,39 @@ it("showsTheNotReadyStateWithTheCause", async () => {
   expect(screen.getByText("This page opens by itself once RabbitMQ is ready.")).toBeInTheDocument();
 });
 
+/** The layout with the queue page as its child route, as the app's routes arrange them. */
+function renderConsole(path: string) {
+  const root = createRootRoute();
+  const layout = createRoute({
+    getParentRoute: () => root,
+    path: "/services/rabbitmq",
+    component: RabbitLayout,
+  });
+  const queue = createRoute({
+    getParentRoute: () => layout,
+    path: "queues/$queue",
+    component: function QueueRoute() {
+      return <QueuePage queue={queue.useParams().queue} tab="overview" onTabChange={() => {}} />;
+    },
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([layout.addChildren([queue])]),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  return render(
+    <QueryClientProvider client={testQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
 it("queueLinksEncodeOddNames", async () => {
   server.use(...rabbitHandlers);
-  renderWithProviders(<RabbitLayout />, "/services/rabbitmq");
+  renderConsole("/services/rabbitmq");
 
   const link = await screen.findByRole("link", { name: /^orders\/eu/ });
   expect(link).toHaveAttribute("href", "/services/rabbitmq/queues/orders%2Feu");
   fireEvent.click(link);
-  expect(await screen.findByRole("link", { name: /^orders\/eu/ })).toHaveAttribute("aria-current", "page");
+  expect(await screen.findByRole("heading", { level: 1, name: "orders/eu" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /^orders\/eu/ })).toHaveAttribute("aria-current", "page");
 });

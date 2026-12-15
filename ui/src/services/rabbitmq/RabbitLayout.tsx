@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ServiceLayout } from "../ServiceLayout";
 import { DEFAULT_EXCHANGE, useExchanges, useQueues } from "./api";
+import { CreateQueueDialog } from "./queues/CreateQueueDialog";
 
 /** The RabbitMQ console: every queue and exchange in a list beside the page for the chosen one. */
 export function RabbitLayout() {
   const { t } = useTranslation();
+  const [creatingQueue, setCreatingQueue] = useState(false);
   const queues = useQueues();
   const exchanges = useExchanges();
 
@@ -27,7 +30,7 @@ export function RabbitLayout() {
               </span>,
             ]),
           ),
-          // onCreate: opens the create-queue dialog (Task 7)
+          onCreate: () => setCreatingQueue(true),
           base: "/services/rabbitmq/queues",
         },
         {
@@ -48,6 +51,8 @@ export function RabbitLayout() {
           base: "/services/rabbitmq/exchanges",
         },
       ]}
-    />
+    >
+      <CreateQueueDialog open={creatingQueue} onOpenChange={setCreatingQueue} />
+    </ServiceLayout>
   );
 }
