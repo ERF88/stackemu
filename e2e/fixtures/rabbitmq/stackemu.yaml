@@ -1,0 +1,13 @@
+version: 1
+# examples/rabbitmq with its own project name and a non-default port: the override must reach the published AMQP port,
+# and the run keeps clear of a developer's own RabbitMQ on 5672 (and 15672, since no management port is published)
+project: e2e-rabbitmq
+services:
+  rabbitmq:
+    port: 35672
+    exchanges:
+      - { name: orders, type: topic }
+    queues:
+      - name: orders.process
+        bindings: [{ exchange: orders, routingKey: "order.*.created" }]
+      - { name: orders.audit, type: quorum }

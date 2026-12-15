@@ -37,7 +37,7 @@ uses. Read [SECURITY.md](SECURITY.md) for what that means.
 |---|---|---|---|
 | AWS (S3, SQS, SNS, DynamoDB) | MiniStack | 4566 | available |
 | Apache Kafka | `apache/kafka` (KRaft) | 9092 | available |
-| RabbitMQ | `rabbitmq` | 5672 | coming in M3 |
+| RabbitMQ | `rabbitmq` | 5672 | available |
 | WireMock | `wiremock/wiremock` | 8089 | coming in M4 |
 
 ## Documentation
@@ -46,6 +46,7 @@ uses. Read [SECURITY.md](SECURITY.md) for what that means.
 - [Configuration reference (`stackemu.yaml`)](docs/en/configuration.md)
 - [AWS](docs/en/services/aws.md)
 - [Kafka](docs/en/services/kafka.md)
+- [RabbitMQ](docs/en/services/rabbitmq.md)
 - [Architecture](docs/architecture.md) and [decisions](docs/adr/)
 - [Design system](docs/design-system.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)

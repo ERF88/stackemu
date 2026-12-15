@@ -56,7 +56,7 @@ Then press **Reload configuration** in the console. StackEmu starts what you dec
 each service is healthy, creates the resources, and lists the connection details. Every field is
 described in the [configuration reference](configuration.md).
 
-The services are described in [AWS](services/aws.md) and [Kafka](services/kafka.md).
+The services are described in [AWS](services/aws.md), [Kafka](services/kafka.md) and [RabbitMQ](services/rabbitmq.md).
 
 ## 3. Connect your application
 

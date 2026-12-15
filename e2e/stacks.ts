@@ -7,11 +7,12 @@ export const stacks = {
   // a per-run copy that the reload test edits (see global-setup); its own project and AWS port keep it apart from `aws`
   awsReload: { fixture: ".run/aws-reload", url: "http://localhost:17075" },
   kafka: { fixture: "kafka", url: "http://localhost:17076" },
+  rabbitmq: { fixture: "rabbitmq", url: "http://localhost:17077" },
 } as const;
 
 export const LABEL = "dev.stackemu.e2e=true";
 
 /** Projects the e2e fixtures declare services for; teardown removes what StackEmu started for them. */
-export const PROJECTS = ["e2e-aws", "e2e-aws-reload", "e2e-empty", "e2e-kafka"];
+export const PROJECTS = ["e2e-aws", "e2e-aws-reload", "e2e-empty", "e2e-kafka", "e2e-rabbitmq"];
 
 export const RELOAD_FIXTURE = "fixtures/.run/aws-reload";
