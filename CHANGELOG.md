@@ -1,5 +1,70 @@
 # Changelog
 
+## [0.2.0](https://github.com/ERF88/stackemu/compare/stackemu-v0.1.0...stackemu-v0.2.0) (2026-12-15)
+
+
+### Features
+
+* **core:** give services a network port and host-port placeholders in their env ([cc0786e](https://github.com/ERF88/stackemu/commit/cc0786eb9450f28fb5fadcfbdafa1e511c34a71a))
+* **core:** let a service keep ports on the project network only ([0f5e2c8](https://github.com/ERF88/stackemu/commit/0f5e2c879e480f743d89150308480e7286441c0a))
+* **kafka:** add the Kafka service module in KRaft mode ([99439bb](https://github.com/ERF88/stackemu/commit/99439bb434e4af41c00d724547284fe00cc9633f))
+* **kafka:** create declared topics ([e8f6fe4](https://github.com/ERF88/stackemu/commit/e8f6fe4d2e4c05844492855d35e2284a93b9e385))
+* **kafka:** manage topics and produce records ([3afdc03](https://github.com/ERF88/stackemu/commit/3afdc031d4974b8f5f9cf764360c00fe076c6afe))
+* **kafka:** show consumer groups with lag and reset their offsets ([cb7bc9c](https://github.com/ERF88/stackemu/commit/cb7bc9ca1eb995d270c0397a86efabca7dfdc826))
+* **kafka:** stream topic messages live over SSE ([ec83bca](https://github.com/ERF88/stackemu/commit/ec83bcaa2dbecdcea42b797ff71f72d674dd7d68))
+* **rabbitmq:** add the RabbitMQ service module ([27dc6fe](https://github.com/ERF88/stackemu/commit/27dc6fe522af04aec9b362b8410d4c7808c6e33f))
+* **rabbitmq:** declare exchanges, queues and bindings from stackemu.yaml ([de73776](https://github.com/ERF88/stackemu/commit/de73776a02270c3bc87422cc877d1eb43596d736))
+* **rabbitmq:** manage queues, exchanges and bindings ([25b93ed](https://github.com/ERF88/stackemu/commit/25b93edbb0635acb3b20abf9a89a2e10e6dee7db))
+* **rabbitmq:** publish messages and read them without consuming ([213dac1](https://github.com/ERF88/stackemu/commit/213dac1e2b950531d2350c74ceac127ecc09a654))
+* **ui:** add LiveTable, metric sparklines and a shared service layout ([b36c744](https://github.com/ERF88/stackemu/commit/b36c744f934bf7cb978f428aec574d1efd2a6f42))
+* **ui:** browse Kafka messages live, from an offset or a time ([43a4aa3](https://github.com/ERF88/stackemu/commit/43a4aa3832040854f228b2aa570df01e30163c30))
+* **ui:** inspect Kafka consumer groups and reset their offsets ([2599cbc](https://github.com/ERF88/stackemu/commit/2599cbcbbc2ea9a1881444a60bd930a673d53d7d))
+* **ui:** read RabbitMQ messages without consuming, publish, and manage exchanges ([eaef6cf](https://github.com/ERF88/stackemu/commit/eaef6cfa8516988d0c13d304a77a8af12bcf7040))
+* **ui:** register Kafka in the rail with its topics and groups ([8a494d0](https://github.com/ERF88/stackemu/commit/8a494d0c8068a562b2755456b988772593fa1170))
+* **ui:** register RabbitMQ in the rail with its queues and exchanges ([579ea7d](https://github.com/ERF88/stackemu/commit/579ea7d30b29247c8654733ed20ebe37f3c75cfb))
+* **ui:** show Kafka topics with rate, partitions and config, and produce records ([524ef97](https://github.com/ERF88/stackemu/commit/524ef97b120ea1b74e6c25760faf94d5dec2b55b))
+* **ui:** show RabbitMQ queues with counts, rates and bindings ([aad64d4](https://github.com/ERF88/stackemu/commit/aad64d4ebda3953b17302cd02ff15448e3628fbd))
+
+
+### Bug Fixes
+
+* **aws:** check DynamoDB precision, repeated set elements and stored item size ([03f4a9c](https://github.com/ERF88/stackemu/commit/03f4a9cebe5325c998f3f16a586adac77bba8181))
+* **aws:** route nothing to a container being replaced, release clients when AWS goes away, and tell connection errors from failed requests ([0ed4d16](https://github.com/ERF88/stackemu/commit/0ed4d165df69595cacc1cbee58ec2b06959ce366))
+* **aws:** validate message attributes and scan limits, report skipped subscriptions ([1554af7](https://github.com/ERF88/stackemu/commit/1554af73a04d2370e865e6f0bf1a4a0d697d8a51))
+* **console:** name each remove-binding button after its binding ([102ade4](https://github.com/ERF88/stackemu/commit/102ade4e834a92c60dde4484ce1096abf0f48582))
+* **core:** keep stopping services when shutdown is interrupted and remove dropped services on a port conflict ([4102efe](https://github.com/ERF88/stackemu/commit/4102efeadf0e15a73f069c6af98c26dee20a2b6b))
+* **kafka:** always complete the message stream, lock the bootstrap read, report sub-second timeouts ([714d1f1](https://github.com/ERF88/stackemu/commit/714d1f1b259f33b0eb9109095a7383acd0a10576))
+* **kafka:** close the admin if the producer fails, and old clients outside the lock ([e310efc](https://github.com/ERF88/stackemu/commit/e310efcacf5dbe1e3881a4265c2bf6c81f5c2857))
+* **kafka:** compare partition counts by value ([498e6ab](https://github.com/ERF88/stackemu/commit/498e6abd896582f6b8c703ff3400deab3f313f09))
+* **kafka:** end message streams when Kafka goes away, and read only on demand ([7c01757](https://github.com/ERF88/stackemu/commit/7c01757c49439bd0588e5f5c51783fd657331a40))
+* **kafka:** keep live streams alive and close them on the pump thread ([335fb69](https://github.com/ERF88/stackemu/commit/335fb697c46e9fb6bb02bb41414a19d2f0e965db))
+* **kafka:** mark always-present fields required in the API schema ([66b59e8](https://github.com/ERF88/stackemu/commit/66b59e8cc03543d097ca6d85b8ae0d4336ccc3c0))
+* **kafka:** mark header values optional in the API ([528a508](https://github.com/ERF88/stackemu/commit/528a508a4031d253351021afedc54611dd7978e0))
+* **kafka:** open a quiet message stream at once ([670b004](https://github.com/ERF88/stackemu/commit/670b004638d80ccb32792bc912da6c8793fe5d68))
+* **kafka:** provision a topic declared twice once and report the duplicate ([3e688e0](https://github.com/ERF88/stackemu/commit/3e688e0797a8f2c37d1e031178e7dd42e0bfc65e))
+* **kafka:** refuse null header keys and config values with 400 ([92d8d02](https://github.com/ERF88/stackemu/commit/92d8d02a87a9adf3bf49e9b096ef52fc907889fa))
+* **rabbitmq:** refuse headers without a value when publishing ([5661909](https://github.com/ERF88/stackemu/commit/5661909d6771e0ec9e476d1664698d02a447abfd))
+* **ui:** clear a failed offset reset when its dialog closes ([5bd2c93](https://github.com/ERF88/stackemu/commit/5bd2c9378ca7e13b9947eac6b0044bbc01bdc7f2))
+* **ui:** close the deferred M1 console minors ([1872b01](https://github.com/ERF88/stackemu/commit/1872b012e2a84cc56d2b63056885681505d31e67))
+* **ui:** draw StackEmu's own RabbitMQ mark ([abb37db](https://github.com/ERF88/stackemu/commit/abb37db23061b18bd2a890547cde80b2e1612680))
+* **ui:** encode resource names in the service rail links ([fd5d7cf](https://github.com/ERF88/stackemu/commit/fd5d7cf9660cc26951ceae85d092cc3730aa38be))
+* **ui:** fit service pages, tabs, tables and connection details on narrow screens ([26ed3fc](https://github.com/ERF88/stackemu/commit/26ed3fccfe223f820717b027148727744d137df7))
+* **ui:** flag the start hint only after commit, explain bad partitions, polish copy ([4cc9c05](https://github.com/ERF88/stackemu/commit/4cc9c055aecce2fbe2aea19009d6561f9d6906c0))
+* **ui:** give LiveTable a roving keyboard model and valid row structure ([d92ea53](https://github.com/ERF88/stackemu/commit/d92ea53439ce9e73173de6a647c886468f39d45f))
+* **ui:** glide to new rows on resume and keep the tab stop on its row ([2cea39e](https://github.com/ERF88/stackemu/commit/2cea39e8b8929818c2303113d0b7b139363ef34f))
+* **ui:** guard topic stream events, time out the refusal probe, flag an empty start ([037ee3f](https://github.com/ERF88/stackemu/commit/037ee3f9b693b072e31dcabb5ab2d207dd895dd1))
+* **ui:** keep LiveTable safe when paused while empty ([88ea97d](https://github.com/ERF88/stackemu/commit/88ea97dfbd015303b01f4f5f48bf14f6f4dbd480))
+* **ui:** keep long image references inside the service card ([1861a34](https://github.com/ERF88/stackemu/commit/1861a34c371313af08d6aaa103f06cdc44c95fd5))
+* **ui:** keep the reset dialog open when a member joins; always mount the payload status ([f3f229e](https://github.com/ERF88/stackemu/commit/f3f229e82cfe3d78d144e3ae423bf9667872fce3))
+* **ui:** name consumer group states in the user's language ([e263eec](https://github.com/ERF88/stackemu/commit/e263eec599da8bf5db8935f2d637fc50e977dc5a))
+* **ui:** produce tombstones only when asked ([ad07a50](https://github.com/ERF88/stackemu/commit/ad07a50d5165ebc20fc80e478d828338fed06910))
+* **ui:** refresh the topic after producing ([4f75022](https://github.com/ERF88/stackemu/commit/4f75022eda4a6a6b8baa0eae71a65904d7779ab1))
+* **ui:** reset the live table when the stream restarts ([39f49dd](https://github.com/ERF88/stackemu/commit/39f49dd784109ba8b3bff69d143bc82652490560))
+* **ui:** show why a topic stream did not open ([26be66c](https://github.com/ERF88/stackemu/commit/26be66c9f752986be3797ff2ce81bac8abdd01e5))
+* **ui:** theme the editor's active line number and lead the S3 breadcrumb with its section ([c17b2e9](https://github.com/ERF88/stackemu/commit/c17b2e9891639cccd8088b6bcf1febe9451619ef))
+* **ui:** topic rate restarts after a drop, whole partitions, produce answer clears on edit ([866a225](https://github.com/ERF88/stackemu/commit/866a225c6f602cc2ac942294a94502a199d9a392))
+* **ui:** use an own mark for Kafka ([047cea6](https://github.com/ERF88/stackemu/commit/047cea65ff944611dc878d226552e0e0c12a4929))
+
 ## 0.1.0 (2026-12-09)
 
 
