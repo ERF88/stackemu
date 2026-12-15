@@ -1577,6 +1577,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/services/rabbitmq/queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Queues */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QueueSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1710,6 +1746,18 @@ export interface components {
             /** Format: int64 */
             omitted: number;
         };
+        MessageProperties: {
+            contentType?: string;
+            correlationId?: string;
+            messageId?: string;
+            replyTo?: string;
+            persistent?: boolean;
+            expiration?: string;
+            /** Format: int32 */
+            priority?: number;
+            type?: string;
+            appId?: string;
+        };
         NewBucket: {
             name: string;
         };
@@ -1725,6 +1773,21 @@ export interface components {
             attributes?: {
                 [key: string]: string;
             };
+        };
+        NewRabbitBinding: {
+            exchange: string;
+            queue: string;
+            routingKey?: string;
+        };
+        NewRabbitExchange: {
+            name: string;
+            type?: string;
+            durable?: boolean;
+        };
+        NewRabbitQueue: {
+            name: string;
+            type?: string;
+            durable?: boolean;
         };
         NewSubscription: {
             queue: string;
@@ -1861,6 +1924,33 @@ export interface components {
             attributes: {
                 [key: string]: string;
             };
+        };
+        QueueSummary: {
+            name: string;
+            type: string;
+            durable: boolean;
+            /** Format: int64 */
+            ready: number;
+            /** Format: int64 */
+            unacknowledged: number;
+            /** Format: int32 */
+            consumers: number;
+            /** Format: double */
+            publishRate: number;
+            /** Format: double */
+            deliverRate: number;
+        };
+        RabbitContent: {
+            text: string;
+            base64: boolean;
+        };
+        RabbitOutgoingMessage: {
+            routingKey?: string;
+            payload?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            properties?: components["schemas"]["MessageProperties"];
         };
         ReceiveRequest: {
             /** Format: int32 */

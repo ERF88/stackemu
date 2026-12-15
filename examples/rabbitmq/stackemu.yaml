@@ -1,0 +1,10 @@
+version: 1
+project: shop
+services:
+  rabbitmq:
+    exchanges:
+      - { name: orders, type: topic }
+    queues:
+      - name: orders.process
+        bindings: [{ exchange: orders, routingKey: "order.*.created" }]
+      - { name: orders.audit, type: quorum }

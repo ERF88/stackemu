@@ -359,6 +359,39 @@
           }
         }
       },
+      "MessageProperties" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "correlationId" : {
+            "type" : "string"
+          },
+          "messageId" : {
+            "type" : "string"
+          },
+          "replyTo" : {
+            "type" : "string"
+          },
+          "persistent" : {
+            "type" : "boolean"
+          },
+          "expiration" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "appId" : {
+            "type" : "string"
+          }
+        }
+      },
       "NewBucket" : {
         "type" : "object",
         "required" : [ "name" ],
@@ -397,6 +430,51 @@
             "additionalProperties" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "NewRabbitBinding" : {
+        "type" : "object",
+        "required" : [ "exchange", "queue" ],
+        "properties" : {
+          "exchange" : {
+            "type" : "string"
+          },
+          "queue" : {
+            "type" : "string"
+          },
+          "routingKey" : {
+            "type" : "string"
+          }
+        }
+      },
+      "NewRabbitExchange" : {
+        "type" : "object",
+        "required" : [ "name" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "durable" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "NewRabbitQueue" : {
+        "type" : "object",
+        "required" : [ "name" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "durable" : {
+            "type" : "boolean"
           }
         }
       },
@@ -766,6 +844,73 @@
             "additionalProperties" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "QueueSummary" : {
+        "type" : "object",
+        "required" : [ "name", "type", "durable", "ready", "unacknowledged", "consumers", "publishRate", "deliverRate" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "durable" : {
+            "type" : "boolean"
+          },
+          "ready" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unacknowledged" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "consumers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "publishRate" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "deliverRate" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "RabbitContent" : {
+        "type" : "object",
+        "required" : [ "text", "base64" ],
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "base64" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "RabbitOutgoingMessage" : {
+        "type" : "object",
+        "properties" : {
+          "routingKey" : {
+            "type" : "string"
+          },
+          "payload" : {
+            "type" : "string"
+          },
+          "headers" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "properties" : {
+            "$ref" : "#/components/schemas/MessageProperties"
           }
         }
       },
@@ -2229,6 +2374,27 @@
         },
         "summary" : "Stream"
       }
+    },
+    "/api/v1/services/rabbitmq/queues" : {
+      "get" : {
+        "tags" : [ "RabbitMQ queues" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QueueSummary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Queues"
+      }
     }
   },
   "tags" : [ {
@@ -2243,6 +2409,8 @@
     "name" : "Kafka groups"
   }, {
     "name" : "Kafka topics"
+  }, {
+    "name" : "RabbitMQ queues"
   } ],
   "info" : {
     "title" : "StackEmu API",

@@ -26,6 +26,10 @@
       <artifactId>stackemu-service-kafka</artifactId>
     </dependency>
     <dependency>
+      <groupId>io.github.erf88.stackemu</groupId>
+      <artifactId>stackemu-service-rabbitmq</artifactId>
+    </dependency>
+    <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-arc</artifactId>
     </dependency>

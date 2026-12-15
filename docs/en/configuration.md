@@ -38,6 +38,11 @@ port). Fields marked `*` are required.
 | `services.kafka.topics` | array |  | Topics to create. |
 | `services.kafka.image` | string |  | Container image to use instead of the tested default. |
 | `services.kafka.port` | integer |  | Host port for the service's main endpoint. |
+| `services.rabbitmq` | object |  | RabbitMQ (one node, management plugin enabled), with the exchanges and queues to declare at start. |
+| `services.rabbitmq.exchanges` | array |  | Exchanges to declare. |
+| `services.rabbitmq.queues` | array |  | Queues to declare, with their bindings. |
+| `services.rabbitmq.image` | string |  | Container image to use instead of the tested default. |
+| `services.rabbitmq.port` | integer |  | Host port for the service's main endpoint. |
 | `persistence` | boolean | `true` | Keep service data in Docker volumes between runs. |
 <!-- generated:end -->
 

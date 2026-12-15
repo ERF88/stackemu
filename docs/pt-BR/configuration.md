@@ -38,6 +38,11 @@ porta do host). Campos marcados com `*` são obrigatórios.
 | `services.kafka.topics` | array |  | Tópicos a criar. |
 | `services.kafka.image` | string |  | Imagem de contêiner a usar no lugar da padrão testada. |
 | `services.kafka.port` | integer |  | Porta no host para o endpoint principal do serviço. |
+| `services.rabbitmq` | object |  | RabbitMQ (um nó, com o plugin de gerenciamento habilitado), com as exchanges e filas a declarar na partida. |
+| `services.rabbitmq.exchanges` | array |  | Exchanges a declarar. |
+| `services.rabbitmq.queues` | array |  | Filas a declarar, com seus bindings. |
+| `services.rabbitmq.image` | string |  | Imagem de contêiner a usar no lugar da padrão testada. |
+| `services.rabbitmq.port` | integer |  | Porta no host para o endpoint principal do serviço. |
 | `persistence` | boolean | `true` | Mantém os dados dos serviços em volumes Docker entre execuções. |
 <!-- generated:end -->
 

@@ -19,6 +19,7 @@
     <module>runtime-docker</module>
     <module>services/aws</module>
     <module>services/kafka</module>
+    <module>services/rabbitmq</module>
     <module>app</module>
   </modules>
   <properties>
@@ -36,6 +37,7 @@
     <json-schema-validator.version>1.5.8</json-schema-validator.version>
     <awssdk.version>2.60.1</awssdk.version>
     <testcontainers.version>2.0.5</testcontainers.version>
+    <amqp-client.version>5.38.0</amqp-client.version>
     <jandex-plugin.version>3.6.1</jandex-plugin.version>
   </properties>
   <dependencyManagement>
@@ -86,6 +88,16 @@
         <groupId>io.github.erf88.stackemu</groupId>
         <artifactId>stackemu-service-kafka</artifactId>
         <version>${revision}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.erf88.stackemu</groupId>
+        <artifactId>stackemu-service-rabbitmq</artifactId>
+        <version>${revision}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.rabbitmq</groupId>
+        <artifactId>amqp-client</artifactId>
+        <version>${amqp-client.version}</version>
       </dependency>
       <dependency>
         <groupId>com.networknt</groupId>

@@ -1,0 +1,86 @@
+{
+  "type": "object",
+  "description": "RabbitMQ (one node, management plugin enabled), with the exchanges and queues to declare at start.",
+  "x-description-pt-BR": "RabbitMQ (um nó, com o plugin de gerenciamento habilitado), com as exchanges e filas a declarar na partida.",
+  "additionalProperties": false,
+  "properties": {
+    "exchanges": {
+      "type": "array",
+      "description": "Exchanges to declare.",
+      "x-description-pt-BR": "Exchanges a declarar.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Exchange name, 1 to 255 characters; names starting with amq. are reserved by RabbitMQ.",
+            "x-description-pt-BR": "Nome da exchange, de 1 a 255 caracteres; nomes iniciados por amq. são reservados pelo RabbitMQ.",
+            "minLength": 1,
+            "maxLength": 255,
+            "not": { "pattern": "^amq\\." }
+          },
+          "type": {
+            "type": "string",
+            "description": "Exchange type.",
+            "x-description-pt-BR": "Tipo da exchange.",
+            "enum": ["direct", "fanout", "topic", "headers"],
+            "default": "direct"
+          }
+        }
+      }
+    },
+    "queues": {
+      "type": "array",
+      "description": "Queues to declare, with their bindings.",
+      "x-description-pt-BR": "Filas a declarar, com seus bindings.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Queue name, 1 to 255 characters; names starting with amq. are reserved by RabbitMQ.",
+            "x-description-pt-BR": "Nome da fila, de 1 a 255 caracteres; nomes iniciados por amq. são reservados pelo RabbitMQ.",
+            "minLength": 1,
+            "maxLength": 255,
+            "not": { "pattern": "^amq\\." }
+          },
+          "type": {
+            "type": "string",
+            "description": "Queue type.",
+            "x-description-pt-BR": "Tipo da fila.",
+            "enum": ["classic", "quorum"],
+            "default": "classic"
+          },
+          "bindings": {
+            "type": "array",
+            "description": "Exchanges to bind the queue to.",
+            "x-description-pt-BR": "Exchanges às quais ligar a fila.",
+            "items": {
+              "type": "object",
+              "required": ["exchange"],
+              "additionalProperties": false,
+              "properties": {
+                "exchange": {
+                  "type": "string",
+                  "description": "Source exchange; declare it under exchanges or use one that already exists.",
+                  "x-description-pt-BR": "Exchange de origem; declare-a em exchanges ou use uma que já exista.",
+                  "minLength": 1
+                },
+                "routingKey": {
+                  "type": "string",
+                  "description": "Routing key of the binding.",
+                  "x-description-pt-BR": "Routing key do binding.",
+                  "default": ""
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
