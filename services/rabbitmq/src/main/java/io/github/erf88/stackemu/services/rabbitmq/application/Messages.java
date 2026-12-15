@@ -24,7 +24,17 @@ public final class Messages {
 
   private Messages() {}
 
+  /** Refuses a header with no value, which has no meaning in AMQP; needs no broker. */
+  public static void checkHeaders(OutgoingMessage m) {
+    m.headers()
+        .forEach(
+            (name, value) -> {
+              if (value == null) throw Names.invalid("Header " + name + " has no value");
+            });
+  }
+
   public static PublishResult publish(ManagementClient c, String exchange, OutgoingMessage m) {
+    checkHeaders(m);
     Names.check(exchange);
     var properties = properties(m.properties());
     if (!m.headers().isEmpty()) properties.put("headers", m.headers());

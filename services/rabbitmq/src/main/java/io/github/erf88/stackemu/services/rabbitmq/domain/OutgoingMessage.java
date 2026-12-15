@@ -10,7 +10,7 @@ public record OutgoingMessage(
   public OutgoingMessage {
     routingKey = routingKey == null ? "" : routingKey;
     payload = payload == null ? "" : payload;
-    headers = headers == null ? Map.of() : Map.copyOf(headers);
+    headers = Maps.copy(headers);
     properties =
         properties == null
             ? new MessageProperties(null, null, null, null, null, null, null, null, null)

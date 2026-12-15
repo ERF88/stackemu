@@ -90,4 +90,16 @@ class RabbitApiTest {
         .body("type", equalTo("urn:stackemu:problem:invalid-request"))
         .body("detail", equalTo("A request body is required"));
   }
+
+  @Test
+  void publishingAHeaderWithoutAValueIsRefused() {
+    given()
+        .contentType("application/json")
+        .body("{\"routingKey\":\"k\",\"headers\":{\"a\":null}}")
+        .post("/api/v1/services/rabbitmq/exchanges/work/publish")
+        .then()
+        .statusCode(400)
+        .body("type", equalTo("urn:stackemu:problem:invalid-request"))
+        .body("detail", equalTo("Header a has no value"));
+  }
 }

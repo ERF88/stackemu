@@ -77,6 +77,7 @@ public class ExchangeResource {
   @Path("{name}/publish")
   public PublishResult publish(@PathParam("name") String name, OutgoingMessage message) {
     RequestBodies.required(message);
+    Messages.checkHeaders(message);
     return Messages.publish(rabbit.client(), name, message);
   }
 }
