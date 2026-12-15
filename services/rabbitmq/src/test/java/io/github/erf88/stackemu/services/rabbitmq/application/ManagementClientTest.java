@@ -24,6 +24,7 @@ class ManagementClientTest {
   private final AtomicReference<String> rawPath = new AtomicReference<>();
   private final AtomicReference<String> authorization = new AtomicReference<>();
   private final AtomicReference<String> contentType = new AtomicReference<>();
+  private final AtomicReference<String> accept = new AtomicReference<>();
   private final AtomicReference<String> requestBody = new AtomicReference<>();
   private volatile int status = 200;
   private volatile String responseBody = "{}";
@@ -38,6 +39,7 @@ class ManagementClientTest {
           rawPath.set(exchange.getRequestURI().getRawPath());
           authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
           contentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+          accept.set(exchange.getRequestHeaders().getFirst("Accept"));
           requestBody.set(
               new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
           var bytes = responseBody.getBytes(StandardCharsets.UTF_8);
@@ -135,5 +137,34 @@ class ManagementClientTest {
     try (var other = ManagementClient.connect(new Endpoint("127.0.0.1", closed), "g", "g")) {
       assertThatThrownBy(() -> other.get("overview")).isInstanceOf(ManagementUnreachable.class);
     }
+  }
+
+  @Test
+  void aBrokerThatDropsTheConnectionIsUnreachable() throws IOException {
+    try (var socket = new ServerSocket(0)) {
+      var accepting =
+          Thread.ofVirtual()
+              .start(
+                  () -> {
+                    try {
+                      while (true) socket.accept().close();
+                    } catch (IOException ignored) {
+                      // the test is over
+                    }
+                  });
+      try (var other =
+          ManagementClient.connect(new Endpoint("127.0.0.1", socket.getLocalPort()), "g", "g")) {
+        assertThatThrownBy(() -> other.get("overview")).isInstanceOf(ManagementUnreachable.class);
+      }
+      accepting.interrupt();
+    }
+  }
+
+  // Some endpoints, such as purging a queue, answer 406 to an Accept that is only JSON.
+  @Test
+  void acceptsJsonButAlsoAnythingElse() {
+    client.delete("queues/%2F/q/contents");
+
+    assertThat(accept.get()).isEqualTo("application/json, */*");
   }
 }

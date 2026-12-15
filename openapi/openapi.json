@@ -24,6 +24,24 @@
           }
         }
       },
+      "BindingInfo" : {
+        "type" : "object",
+        "required" : [ "exchange", "queue", "routingKey", "propertiesKey" ],
+        "properties" : {
+          "exchange" : {
+            "type" : "string"
+          },
+          "queue" : {
+            "type" : "string"
+          },
+          "routingKey" : {
+            "type" : "string"
+          },
+          "propertiesKey" : {
+            "type" : "string"
+          }
+        }
+      },
       "Bucket" : {
         "type" : "object",
         "required" : [ "name", "createdAt" ],
@@ -124,6 +142,40 @@
           "maxReceiveCount" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "ExchangeDetails" : {
+        "type" : "object",
+        "required" : [ "summary", "publishInRate", "bindings" ],
+        "properties" : {
+          "summary" : {
+            "$ref" : "#/components/schemas/ExchangeSummary"
+          },
+          "publishInRate" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "bindings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BindingInfo"
+            }
+          }
+        }
+      },
+      "ExchangeSummary" : {
+        "type" : "object",
+        "required" : [ "name", "type", "durable" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "durable" : {
+            "type" : "boolean"
           }
         }
       },
@@ -843,6 +895,25 @@
             "type" : "object",
             "additionalProperties" : {
               "type" : "string"
+            }
+          }
+        }
+      },
+      "QueueDetails" : {
+        "type" : "object",
+        "required" : [ "summary", "arguments", "bindings" ],
+        "properties" : {
+          "summary" : {
+            "$ref" : "#/components/schemas/QueueSummary"
+          },
+          "arguments" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "bindings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BindingInfo"
             }
           }
         }
@@ -2375,6 +2446,161 @@
         "summary" : "Stream"
       }
     },
+    "/api/v1/services/rabbitmq/bindings" : {
+      "delete" : {
+        "tags" : [ "RabbitMQ bindings" ],
+        "parameters" : [ {
+          "name" : "exchange",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "propertiesKey",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "queue",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Unbind"
+      },
+      "post" : {
+        "tags" : [ "RabbitMQ bindings" ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewRabbitBinding"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BindingInfo"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Bind"
+      }
+    },
+    "/api/v1/services/rabbitmq/exchanges" : {
+      "get" : {
+        "tags" : [ "RabbitMQ exchanges" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExchangeSummary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Exchanges"
+      },
+      "post" : {
+        "tags" : [ "RabbitMQ exchanges" ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewRabbitExchange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExchangeDetails"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Create"
+      }
+    },
+    "/api/v1/services/rabbitmq/exchanges/{name}" : {
+      "get" : {
+        "tags" : [ "RabbitMQ exchanges" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExchangeDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Exchange"
+      },
+      "delete" : {
+        "tags" : [ "RabbitMQ exchanges" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Delete"
+      }
+    },
     "/api/v1/services/rabbitmq/queues" : {
       "get" : {
         "tags" : [ "RabbitMQ queues" ],
@@ -2394,6 +2620,97 @@
           }
         },
         "summary" : "Queues"
+      },
+      "post" : {
+        "tags" : [ "RabbitMQ queues" ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewRabbitQueue"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueueDetails"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Create"
+      }
+    },
+    "/api/v1/services/rabbitmq/queues/{name}" : {
+      "get" : {
+        "tags" : [ "RabbitMQ queues" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueueDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Queue"
+      },
+      "delete" : {
+        "tags" : [ "RabbitMQ queues" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete"
+      }
+    },
+    "/api/v1/services/rabbitmq/queues/{name}/messages" : {
+      "delete" : {
+        "tags" : [ "RabbitMQ queues" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Purge"
       }
     }
   },
@@ -2409,6 +2726,10 @@
     "name" : "Kafka groups"
   }, {
     "name" : "Kafka topics"
+  }, {
+    "name" : "RabbitMQ bindings"
+  }, {
+    "name" : "RabbitMQ exchanges"
   }, {
     "name" : "RabbitMQ queues"
   } ],

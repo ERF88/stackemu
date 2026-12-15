@@ -14,7 +14,7 @@ public record PeekedMessage(
     @Schema(required = true) Map<String, Object> headers,
     @Schema(required = true) Map<String, Object> properties) {
   public PeekedMessage {
-    headers = headers == null ? Map.of() : Map.copyOf(headers);
-    properties = properties == null ? Map.of() : Map.copyOf(properties);
+    headers = Maps.copy(headers);
+    properties = Maps.copy(properties);
   }
 }

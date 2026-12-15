@@ -9,7 +9,7 @@ public record QueueDetails(
     @Schema(required = true) Map<String, Object> arguments,
     @Schema(required = true) List<BindingInfo> bindings) {
   public QueueDetails {
-    arguments = arguments == null ? Map.of() : Map.copyOf(arguments);
+    arguments = Maps.copy(arguments);
     bindings = bindings == null ? List.of() : List.copyOf(bindings);
   }
 }

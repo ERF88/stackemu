@@ -6,14 +6,12 @@ import com.fasterxml.jackson.databind.node.NullNode;
 import io.github.erf88.stackemu.core.module.Endpoint;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
-import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
@@ -82,7 +80,7 @@ public final class ManagementClient implements AutoCloseable {
     return HttpRequest.newBuilder(URI.create(base + path))
         .timeout(REQUEST_TIMEOUT)
         .header("Authorization", authorization)
-        .header("Accept", "application/json");
+        .header("Accept", "application/json, */*");
   }
 
   private static HttpRequest.BodyPublisher json(Object body) {
@@ -97,10 +95,8 @@ public final class ManagementClient implements AutoCloseable {
     HttpResponse<String> response;
     try {
       response = http.send(withJson(request).build(), BodyHandlers.ofString());
-    } catch (ConnectException | HttpTimeoutException e) {
-      throw new ManagementUnreachable(e);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new ManagementUnreachable(e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new IllegalStateException("Interrupted while calling RabbitMQ", e);
