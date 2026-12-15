@@ -61,6 +61,11 @@ hora, então uma leitura nunca remove nada, mas:
 A aba Mensagens avisa isso antes da primeira leitura. Não leia uma fila cuja ordem ou marca de
 reentrega a sua aplicação use enquanto ela estiver em uso.
 
+As filas quorum são lidas do mesmo jeito e podem ser lidas repetidamente: no RabbitMQ 4.4.2 uma
+mensagem lida 60 vezes continuou na fila, na mesma posição, e o broker apenas acrescenta o header
+`x-acquired-count`, que conta as leituras anteriores. Leituras não são entregas falhas, então o
+limite de entregas da fila não descarta a mensagem.
+
 ### Por que a UI de gerenciamento não é publicada
 
 O plugin de gerenciamento não pode ser desligado sozinho na imagem, e a UI dele duplicaria o

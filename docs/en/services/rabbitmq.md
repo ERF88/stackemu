@@ -61,6 +61,11 @@ them back at once, so a read never removes anything, but:
 The Messages tab says so before the first read. Do not read a queue whose order or redelivered flag
 your application depends on while it is in use.
 
+Quorum queues are read the same way and are safe to read repeatedly: on RabbitMQ 4.4.2 a message read
+60 times was still in the queue, its position kept, and the broker only adds an `x-acquired-count`
+header that counts the earlier reads. Reads are not failed deliveries, so the queue's delivery limit
+does not drop the message.
+
 ### Why the management UI is not published
 
 The management plugin cannot be turned off alone in the image, and its own UI would duplicate the

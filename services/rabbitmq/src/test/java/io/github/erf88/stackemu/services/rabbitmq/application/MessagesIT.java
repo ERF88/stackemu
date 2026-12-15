@@ -172,6 +172,34 @@ class MessagesIT {
   }
 
   @Test
+  void peekingAQuorumQueueNeverDropsAMessage() throws Exception {
+    QueueOperations.create(management, new NewQueue("audit", "quorum", null));
+    Messages.publish(management, "amq.default", text("audit", "only"));
+    await(() -> QueueOperations.get(management, "audit").summary().ready() == 1);
+
+    // well past the quorum queue's default delivery limit of 20
+    for (var read = 1; read <= 60; read++) {
+      assertThat(Messages.peek(management, "audit", 1)).hasSize(1);
+    }
+
+    var last = Messages.peek(management, "audit", 1);
+    assertThat(last).hasSize(1);
+    assertThat(last.get(0).redelivered()).isTrue();
+    // the header counts the earlier reads; they are acquisitions, never as failed deliveries
+    assertThat(last.get(0).headers()).containsEntry("x-acquired-count", 60);
+    assertThat(last.get(0).headers()).doesNotContainKey("x-delivery-count");
+
+    // requeueing keeps the order: the oldest message stays first
+    Messages.publish(management, "amq.default", text("audit", "second"));
+    await(() -> QueueOperations.get(management, "audit").summary().ready() == 2);
+    for (var read = 0; read < 3; read++) {
+      assertThat(Messages.peek(management, "audit", 2))
+          .extracting(m -> m.payload().text())
+          .containsExactly("only", "second");
+    }
+  }
+
+  @Test
   void peekOfAMissingQueueIsNotFound() {
     assertThatThrownBy(() -> Messages.peek(management, "ghost", 1))
         .isInstanceOf(ManagementException.class)
