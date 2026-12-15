@@ -7,6 +7,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @QuarkusTest
 class RabbitApiTest {
@@ -36,9 +37,13 @@ class RabbitApiTest {
           GET    | /exchanges/orders%2Feu
           DELETE | /exchanges/pedidos%20%C3%A7%C3%A3o%20%231
           DELETE | /bindings?exchange=orders%2Feu&queue=pedidos%20%C3%A7%C3%A3o%20%231&propertiesKey=a%2Fb
+          POST   | /queues/pedidos%20%C3%A7%C3%A3o%20%231/messages/peek
+          POST   | /exchanges/orders%2Feu/publish
           """)
   void oddNamesReachTheirRoutes(String method, String path) {
-    given()
+    var request = given();
+    if (method.equals("POST")) request.contentType("application/json").body("{}");
+    request
         .when()
         .request(method, "/api/v1/services/rabbitmq" + path)
         .then()
@@ -63,5 +68,26 @@ class RabbitApiTest {
         .then()
         .statusCode(409)
         .body("type", equalTo("urn:stackemu:problem:service-not-ready"));
+  }
+
+  // Validated before RabbitMQ is asked for a client, so these answer 400 while it is not running.
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "/queues",
+        "/exchanges",
+        "/bindings",
+        "/queues/jobs/messages/peek",
+        "/exchanges/work/publish"
+      })
+  void postWithoutABodyIsRefused(String path) {
+    given()
+        .contentType("application/json")
+        .post("/api/v1/services/rabbitmq" + path)
+        .then()
+        .statusCode(400)
+        .contentType("application/problem+json")
+        .body("type", equalTo("urn:stackemu:problem:invalid-request"))
+        .body("detail", equalTo("A request body is required"));
   }
 }

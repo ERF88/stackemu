@@ -34,6 +34,7 @@ public class BindingResource {
       description = "Created",
       content = @Content(schema = @Schema(implementation = BindingInfo.class)))
   public Response bind(NewBinding request) {
+    RequestBodies.required(request);
     var binding = ExchangeOperations.bind(rabbit.client(), request);
     return Response.status(Response.Status.CREATED).entity(binding).build();
   }

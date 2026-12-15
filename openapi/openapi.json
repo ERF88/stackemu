@@ -773,6 +773,39 @@
           }
         }
       },
+      "PeekedMessage" : {
+        "type" : "object",
+        "required" : [ "exchange", "routingKey", "redelivered", "payload", "payloadBytes", "truncated", "headers", "properties" ],
+        "properties" : {
+          "exchange" : {
+            "type" : "string"
+          },
+          "routingKey" : {
+            "type" : "string"
+          },
+          "redelivered" : {
+            "type" : "boolean"
+          },
+          "payload" : {
+            "$ref" : "#/components/schemas/RabbitContent"
+          },
+          "payloadBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "truncated" : {
+            "type" : "boolean"
+          },
+          "headers" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "properties" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          }
+        }
+      },
       "PlatformView" : {
         "type" : "object",
         "required" : [ "runtime", "config", "services", "activity" ],
@@ -839,6 +872,15 @@
           },
           "deduplicationId" : {
             "type" : "string"
+          }
+        }
+      },
+      "PublishResult" : {
+        "type" : "object",
+        "required" : [ "routed" ],
+        "properties" : {
+          "routed" : {
+            "type" : "boolean"
           }
         }
       },
@@ -982,6 +1024,15 @@
           },
           "properties" : {
             "$ref" : "#/components/schemas/MessageProperties"
+          }
+        }
+      },
+      "RabbitPeekRequest" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -2601,6 +2652,45 @@
         "summary" : "Delete"
       }
     },
+    "/api/v1/services/rabbitmq/exchanges/{name}/publish" : {
+      "post" : {
+        "tags" : [ "RabbitMQ exchanges" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RabbitOutgoingMessage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublishResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Publish"
+      }
+    },
     "/api/v1/services/rabbitmq/queues" : {
       "get" : {
         "tags" : [ "RabbitMQ queues" ],
@@ -2711,6 +2801,48 @@
           }
         },
         "summary" : "Purge"
+      }
+    },
+    "/api/v1/services/rabbitmq/queues/{name}/messages/peek" : {
+      "post" : {
+        "tags" : [ "RabbitMQ queues" ],
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RabbitPeekRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "The oldest messages, put back in the queue",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PeekedMessage"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Peek"
       }
     }
   },

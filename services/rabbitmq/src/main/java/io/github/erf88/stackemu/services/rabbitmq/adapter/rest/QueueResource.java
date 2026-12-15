@@ -1,8 +1,11 @@
 package io.github.erf88.stackemu.services.rabbitmq.adapter.rest;
 
 import io.github.erf88.stackemu.services.rabbitmq.application.ManagementClient;
+import io.github.erf88.stackemu.services.rabbitmq.application.Messages;
 import io.github.erf88.stackemu.services.rabbitmq.application.QueueOperations;
 import io.github.erf88.stackemu.services.rabbitmq.domain.NewQueue;
+import io.github.erf88.stackemu.services.rabbitmq.domain.PeekRequest;
+import io.github.erf88.stackemu.services.rabbitmq.domain.PeekedMessage;
 import io.github.erf88.stackemu.services.rabbitmq.domain.QueueDetails;
 import io.github.erf88.stackemu.services.rabbitmq.domain.QueueSummary;
 import jakarta.ws.rs.Consumes;
@@ -45,6 +48,7 @@ public class QueueResource {
       description = "Created",
       content = @Content(schema = @Schema(implementation = QueueDetails.class)))
   public Response create(NewQueue request, UriInfo uri) {
+    RequestBodies.required(request);
     var queue = QueueOperations.create(rabbit.client(), request);
     var location =
         URI.create(
@@ -74,5 +78,16 @@ public class QueueResource {
   public Response purge(@PathParam("name") String name) {
     QueueOperations.purge(rabbit.client(), name);
     return Response.noContent().build();
+  }
+
+  @POST
+  @Path("{name}/messages/peek")
+  @APIResponse(
+      responseCode = "200",
+      description = "The oldest messages, put back in the queue",
+      content = @Content(schema = @Schema(implementation = PeekedMessage[].class)))
+  public List<PeekedMessage> peek(@PathParam("name") String name, PeekRequest request) {
+    RequestBodies.required(request);
+    return Messages.peek(rabbit.client(), name, request.count());
   }
 }

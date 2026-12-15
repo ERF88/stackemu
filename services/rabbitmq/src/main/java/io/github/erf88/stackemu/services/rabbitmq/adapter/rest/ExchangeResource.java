@@ -2,9 +2,12 @@ package io.github.erf88.stackemu.services.rabbitmq.adapter.rest;
 
 import io.github.erf88.stackemu.services.rabbitmq.application.ExchangeOperations;
 import io.github.erf88.stackemu.services.rabbitmq.application.ManagementClient;
+import io.github.erf88.stackemu.services.rabbitmq.application.Messages;
 import io.github.erf88.stackemu.services.rabbitmq.domain.ExchangeDetails;
 import io.github.erf88.stackemu.services.rabbitmq.domain.ExchangeSummary;
 import io.github.erf88.stackemu.services.rabbitmq.domain.NewExchange;
+import io.github.erf88.stackemu.services.rabbitmq.domain.OutgoingMessage;
+import io.github.erf88.stackemu.services.rabbitmq.domain.PublishResult;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -45,6 +48,7 @@ public class ExchangeResource {
       description = "Created",
       content = @Content(schema = @Schema(implementation = ExchangeDetails.class)))
   public Response create(NewExchange request, UriInfo uri) {
+    RequestBodies.required(request);
     var exchange = ExchangeOperations.create(rabbit.client(), request);
     var location =
         URI.create(
@@ -67,5 +71,12 @@ public class ExchangeResource {
   public Response delete(@PathParam("name") String name) {
     ExchangeOperations.delete(rabbit.client(), name);
     return Response.noContent().build();
+  }
+
+  @POST
+  @Path("{name}/publish")
+  public PublishResult publish(@PathParam("name") String name, OutgoingMessage message) {
+    RequestBodies.required(message);
+    return Messages.publish(rabbit.client(), name, message);
   }
 }

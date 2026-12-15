@@ -1778,6 +1778,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/services/rabbitmq/exchanges/{name}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RabbitOutgoingMessage"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/services/rabbitmq/queues": {
         parameters: {
             query?: never;
@@ -1934,6 +1983,55 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/rabbitmq/queues/{name}/messages/peek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Peek */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RabbitPeekRequest"];
+                };
+            };
+            responses: {
+                /** @description The oldest messages, put back in the queue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PeekedMessage"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2222,6 +2320,21 @@ export interface components {
             /** Format: int64 */
             lag: number;
         };
+        PeekedMessage: {
+            exchange: string;
+            routingKey: string;
+            redelivered: boolean;
+            payload: components["schemas"]["RabbitContent"];
+            /** Format: int64 */
+            payloadBytes: number;
+            truncated: boolean;
+            headers: {
+                [key: string]: unknown;
+            };
+            properties: {
+                [key: string]: unknown;
+            };
+        };
         PlatformView: {
             runtime: components["schemas"]["RuntimeView"];
             config: components["schemas"]["ConfigView"];
@@ -2244,6 +2357,9 @@ export interface components {
             };
             groupId?: string;
             deduplicationId?: string;
+        };
+        PublishResult: {
+            routed: boolean;
         };
         PublishedMessage: {
             messageId: string;
@@ -2301,6 +2417,10 @@ export interface components {
                 [key: string]: string;
             };
             properties?: components["schemas"]["MessageProperties"];
+        };
+        RabbitPeekRequest: {
+            /** Format: int32 */
+            count?: number;
         };
         ReceiveRequest: {
             /** Format: int32 */
