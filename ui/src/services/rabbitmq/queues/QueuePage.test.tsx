@@ -253,3 +253,35 @@ it("createQueueClosingDropsTheDraft", async () => {
   expect(dialog.getByLabelText("Name")).toHaveValue("");
   expect(dialog.getByRole("checkbox", { name: "Durable" })).toBeChecked();
 });
+
+it("publishFromAQueueGoesToTheDefaultExchangeWithItsName", async () => {
+  const published: unknown[] = [];
+  server.use(
+    ...rabbitHandlers,
+    http.post(`${base}/exchanges/amq.default/publish`, async ({ request }) => {
+      published.push(await request.json());
+      return HttpResponse.json({ routed: true });
+    }),
+  );
+  renderWithProviders(<Harness />);
+  await screen.findByRole("heading", { name: "invoices" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByRole("heading", { name: "Publish to (default exchange)" })).toBeInTheDocument();
+  expect(dialog.getByLabelText("Routing key")).toHaveValue("invoices");
+  fireEvent.click(dialog.getByRole("button", { name: "Publish" }));
+
+  await dialog.findByText("Routed to at least one queue");
+  expect(published).toEqual([{ routingKey: "invoices", payload: "", headers: {}, properties: {} }]);
+});
+
+it("theMessagesTabIsOneOfTheQueueTabs", async () => {
+  server.use(...rabbitHandlers);
+  renderWithProviders(<Harness />);
+  await screen.findByRole("heading", { name: "invoices" });
+
+  openTab("Messages");
+
+  expect(await screen.findByRole("button", { name: "Get messages" })).toBeInTheDocument();
+});

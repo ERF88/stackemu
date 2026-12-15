@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { ConfirmDialog } from "@/components/dialog/ConfirmDialog";
@@ -12,32 +12,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toProblem, unwrap } from "../../api";
 import { MutationError } from "../../aws/MutationError";
-import { type BindingInfo, type QueueDetails, rabbitKeys, useQueue } from "../api";
+import { type BindingInfo, DEFAULT_EXCHANGE, rabbitKeys, useQueue } from "../api";
+import { PublishDialog } from "../PublishDialog";
+import { useRateHistory } from "../useRateHistory";
 import { AddBindingDialog } from "./AddBindingDialog";
 import { BindingsTable } from "./BindingsTable";
+import { MessagesTab } from "./MessagesTab";
 import { QueueOverview } from "./QueueOverview";
 
-export const QUEUE_TABS = ["overview", "bindings"] as const;
+export const QUEUE_TABS = ["overview", "messages", "bindings"] as const;
 export type QueueTab = (typeof QUEUE_TABS)[number];
-
-const RATE_POINTS = 30;
-
-/** The last 30 publish and deliver rates, one more each time the queue is read again. */
-function useRates(queue: QueueDetails | undefined, readAt: number) {
-  const lastRead = useRef(0);
-  const [rates, setRates] = useState<{ publish: number[]; deliver: number[] }>({ publish: [], deliver: [] });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new reading is told by its time, not by the data's identity
-  useEffect(() => {
-    if (!queue || readAt === lastRead.current) return;
-    lastRead.current = readAt;
-    const { publishRate, deliverRate } = queue.summary;
-    setRates(({ publish, deliver }) => ({
-      publish: [...publish, publishRate].slice(-RATE_POINTS),
-      deliver: [...deliver, deliverRate].slice(-RATE_POINTS),
-    }));
-  }, [readAt]);
-  return rates;
-}
 
 /** A queue: counts and rates, its bindings; purge and delete. */
 export function QueuePage({
@@ -66,8 +50,10 @@ function QueueView({
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [binding, setBinding] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const queue = useQueue(name);
-  const rates = useRates(queue.data, queue.dataUpdatedAt);
+  const publishRates = useRateHistory(queue.data?.summary.publishRate, queue.dataUpdatedAt);
+  const deliverRates = useRateHistory(queue.data?.summary.deliverRate, queue.dataUpdatedAt);
   const path = { params: { path: { name } } };
   const purge = useMutation({
     mutationFn: () => unwrap(api.DELETE("/api/v1/services/rabbitmq/queues/{name}/messages", path)),
@@ -112,6 +98,9 @@ function QueueView({
         }
         actions={
           <>
+            <Button variant="outline" onClick={() => setPublishing(true)}>
+              {t("rabbitmq.queue.publish")}
+            </Button>
             <ConfirmDialog
               title={t("rabbitmq.queue.purgeTitle")}
               description={
@@ -140,13 +129,23 @@ function QueueView({
           </>
         }
       />
+      <PublishDialog
+        exchange={DEFAULT_EXCHANGE}
+        routingKey={name}
+        open={publishing}
+        onOpenChange={setPublishing}
+      />
       <Tabs value={tab} onValueChange={(next) => onTabChange(next as QueueTab)}>
         <TabsList>
           <TabsTrigger value="overview">{t("rabbitmq.queue.tabOverview")}</TabsTrigger>
+          <TabsTrigger value="messages">{t("rabbitmq.queue.tabMessages")}</TabsTrigger>
           <TabsTrigger value="bindings">{t("rabbitmq.queue.tabBindings")}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
-          <QueueOverview queue={data} publishRates={rates.publish} deliverRates={rates.deliver} />
+          <QueueOverview queue={data} publishRates={publishRates} deliverRates={deliverRates} />
+        </TabsContent>
+        <TabsContent value="messages">
+          <MessagesTab queue={name} />
         </TabsContent>
         <TabsContent value="bindings" className="flex flex-col gap-3">
           <div>

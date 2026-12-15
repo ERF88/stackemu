@@ -8,6 +8,7 @@ export type QueueDetails = components["schemas"]["QueueDetails"];
 export type ExchangeSummary = components["schemas"]["ExchangeSummary"];
 export type ExchangeDetails = components["schemas"]["ExchangeDetails"];
 export type BindingInfo = components["schemas"]["BindingInfo"];
+export type PeekedMessage = components["schemas"]["PeekedMessage"];
 
 /** The default exchange has no name in RabbitMQ; StackEmu's API and routes call it this. */
 export const DEFAULT_EXCHANGE = "amq.default";

@@ -241,7 +241,9 @@
       "classic": "Classic",
       "quorum": "Quorum",
       "durableOption": "Durable",
-      "quorumDurable": "Quorum queues are always durable."
+      "quorumDurable": "Quorum queues are always durable.",
+      "tabMessages": "Messages",
+      "publish": "Publish"
     },
     "bindings": {
       "exchange": "Exchange",
@@ -256,6 +258,56 @@
       "chooseQueue": "Choose a queue",
       "submit": "Add",
       "actions": "Actions"
+    },
+    "messages": {
+      "warning": "Reading puts messages back in the queue marked as redelivered, and may change their order. Consumers connected right now can receive them",
+      "count": "Number of messages",
+      "get": "Get messages",
+      "empty": "The queue has no messages.",
+      "redelivered": "redelivered",
+      "binary": "binary",
+      "truncated": "truncated ({{size}})",
+      "headers": "Headers",
+      "noHeaders": "No headers.",
+      "properties": "Properties",
+      "noProperties": "No properties."
+    },
+    "publish": {
+      "title": "Publish to {{name}}",
+      "submit": "Publish",
+      "routingKey": "Routing key",
+      "payload": "Payload",
+      "addHeader": "Add header",
+      "headerKey": "Key",
+      "headerValue": "Value",
+      "headerKeyAt": "Header {{n}} key",
+      "headerValueAt": "Header {{n}} value",
+      "removeHeader": "Remove header {{n}}",
+      "properties": "Properties",
+      "contentType": "Content type",
+      "correlationId": "Correlation ID",
+      "messageId": "Message ID",
+      "replyTo": "Reply to",
+      "persistent": "Persistent",
+      "expiration": "Expiration (ms)",
+      "priority": "Priority (0-255)",
+      "type": "Type",
+      "appId": "App ID",
+      "routed": "Routed to at least one queue",
+      "notRouted": "No queue received this message: check the routing key and bindings"
+    },
+    "exchange": {
+      "loadFailed": "Could not load the exchange",
+      "durable": "durable",
+      "publish": "Publish",
+      "delete": "Delete exchange",
+      "deleteDescription": "This deletes the exchange {{name}} and its bindings. It cannot be undone.",
+      "publishInRate": "Publish-in rate",
+      "rateValue": "{{value}}/s",
+      "bindings": "Bindings",
+      "create": "Create exchange",
+      "type": "Type",
+      "durableOption": "Durable"
     }
   },
   "aws": {

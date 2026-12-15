@@ -36,6 +36,7 @@ export const Empty: Story = {
     bindings: [],
   }),
 };
+export const Messages: Story = { args: { tab: "messages" }, decorators: withQueue(queue) };
 export const Bindings: Story = { args: { tab: "bindings" }, decorators: withQueue(queue) };
 export const NoBindings: Story = {
   args: { tab: "bindings" },

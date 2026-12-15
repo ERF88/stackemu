@@ -241,7 +241,9 @@
       "classic": "Clássica",
       "quorum": "Quorum",
       "durableOption": "Durável",
-      "quorumDurable": "Filas quorum são sempre duráveis."
+      "quorumDurable": "Filas quorum são sempre duráveis.",
+      "tabMessages": "Mensagens",
+      "publish": "Publicar"
     },
     "bindings": {
       "exchange": "Exchange",
@@ -256,6 +258,56 @@
       "chooseQueue": "Escolha uma fila",
       "submit": "Adicionar",
       "actions": "Ações"
+    },
+    "messages": {
+      "warning": "Ler devolve as mensagens à fila marcadas como reentregues e pode mudar a ordem delas. Consumidores conectados agora podem recebê-las",
+      "count": "Número de mensagens",
+      "get": "Ler mensagens",
+      "empty": "A fila não tem mensagens.",
+      "redelivered": "reentregue",
+      "binary": "binário",
+      "truncated": "truncado ({{size}})",
+      "headers": "Cabeçalhos",
+      "noHeaders": "Sem cabeçalhos.",
+      "properties": "Propriedades",
+      "noProperties": "Sem propriedades."
+    },
+    "publish": {
+      "title": "Publicar em {{name}}",
+      "submit": "Publicar",
+      "routingKey": "Routing key",
+      "payload": "Conteúdo",
+      "addHeader": "Adicionar cabeçalho",
+      "headerKey": "Chave",
+      "headerValue": "Valor",
+      "headerKeyAt": "Chave do cabeçalho {{n}}",
+      "headerValueAt": "Valor do cabeçalho {{n}}",
+      "removeHeader": "Remover cabeçalho {{n}}",
+      "properties": "Propriedades",
+      "contentType": "Tipo de conteúdo",
+      "correlationId": "ID de correlação",
+      "messageId": "ID da mensagem",
+      "replyTo": "Responder a",
+      "persistent": "Persistente",
+      "expiration": "Expiração (ms)",
+      "priority": "Prioridade (0-255)",
+      "type": "Tipo",
+      "appId": "ID do app",
+      "routed": "Roteada para ao menos uma fila",
+      "notRouted": "Nenhuma fila recebeu esta mensagem: confira a routing key e os bindings"
+    },
+    "exchange": {
+      "loadFailed": "Não foi possível carregar a exchange",
+      "durable": "durável",
+      "publish": "Publicar",
+      "delete": "Excluir exchange",
+      "deleteDescription": "Isto exclui a exchange {{name}} e os bindings dela. Não dá para desfazer.",
+      "publishInRate": "Taxa de publicação",
+      "rateValue": "{{value}}/s",
+      "bindings": "Bindings",
+      "create": "Criar exchange",
+      "type": "Tipo",
+      "durableOption": "Durável"
     }
   },
   "aws": {
