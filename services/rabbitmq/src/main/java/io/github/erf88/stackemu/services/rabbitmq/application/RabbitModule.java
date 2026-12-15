@@ -6,7 +6,6 @@ import io.github.erf88.stackemu.core.module.ConnectionInfo;
 import io.github.erf88.stackemu.core.module.ContainerSpec;
 import io.github.erf88.stackemu.core.module.HealthCheck;
 import io.github.erf88.stackemu.core.module.PortSpec;
-import io.github.erf88.stackemu.core.module.ProvisionReport;
 import io.github.erf88.stackemu.core.module.Provisioner;
 import io.github.erf88.stackemu.core.module.ServiceConnection;
 import io.github.erf88.stackemu.core.module.ServiceDescriptor;
@@ -61,8 +60,7 @@ public class RabbitModule implements ServiceModule {
 
   @Override
   public Provisioner provisioner() {
-    // declared exchanges and queues arrive with the provisioner
-    return (connection, settings) -> new ProvisionReport(List.of(), List.of(), List.of());
+    return new RabbitProvisioner();
   }
 
   @Override
