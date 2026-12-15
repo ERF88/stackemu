@@ -104,7 +104,7 @@ class RabbitProvisionerIT {
         .containsExactly(
             "exchange payments: is fanout, stackemu.yaml declares topic; delete it to recreate it");
     var after = management.get("exchanges/%2F/payments");
-    assertThat(after.path("type").asText()).as(after.toString()).isEqualTo("fanout");
+    assertThat(after.path("type").asText()).isEqualTo("fanout");
   }
 
   @Test

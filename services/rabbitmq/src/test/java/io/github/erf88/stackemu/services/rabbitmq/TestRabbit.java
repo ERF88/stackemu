@@ -1,6 +1,9 @@
 package io.github.erf88.stackemu.services.rabbitmq;
 
 import io.github.erf88.stackemu.core.module.Endpoint;
+import java.time.Duration;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.containers.wait.strategy.WaitStrategy;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -13,9 +16,18 @@ public final class TestRabbit {
 
   public static RabbitMQContainer start() {
     var container =
-        new RabbitMQContainer(DockerImageName.parse(IMAGE).asCompatibleSubstituteFor("rabbitmq"));
+        new RabbitMQContainer(DockerImageName.parse(IMAGE).asCompatibleSubstituteFor("rabbitmq"))
+            .waitingFor(managementIsUp());
     container.start();
     return container;
+  }
+
+  /** Ready when the management API answers (401 without credentials), which is after AMQP. */
+  public static WaitStrategy managementIsUp() {
+    return Wait.forHttp("/api/overview")
+        .forPort(15672)
+        .forStatusCode(401)
+        .withStartupTimeout(Duration.ofSeconds(90));
   }
 
   /** The management API as reached from the test, on its mapped HTTP port. */

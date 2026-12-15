@@ -4,13 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.erf88.stackemu.core.module.Endpoint;
 import io.github.erf88.stackemu.services.rabbitmq.TestRabbit;
-import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 
 @EnabledIfEnvironmentVariable(named = "STACKEMU_DOCKER_TESTS", matches = "true")
@@ -73,11 +71,7 @@ class RabbitModuleIT {
                           new com.github.dockerjava.api.model.Volume("/var/lib/rabbitmq"))));
             })
         .withExposedPorts(15672)
-        .waitingFor(
-            Wait.forHttp("/api/overview")
-                .forPort(15672)
-                .forStatusCode(401)
-                .withStartupTimeout(Duration.ofSeconds(90)));
+        .waitingFor(TestRabbit.managementIsUp());
   }
 
   private static ManagementClient api(GenericContainer<?> container) {
