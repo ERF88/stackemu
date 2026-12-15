@@ -129,4 +129,46 @@ class DesiredStateFactoryTest {
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("env placeholder {hostPort:nope} names no port of fake");
   }
+
+  @Test
+  void unpublishedPortsGetNoHostBinding() {
+    var module =
+        FakeModule.withPorts(
+            "rabbit",
+            Map.of(),
+            new PortSpec("amqp", 5672, 5672),
+            PortSpec.unpublished("management", 15672));
+    var other = new FakeModule("other", 15672, 15672);
+    var factory = factory("1.0.0", module, other);
+
+    var state = factory.from(project("shop", true, service("rabbit"), service("other")));
+
+    assertThat(state.services().getFirst().request().ports())
+        .singleElement()
+        .satisfies(port -> assertThat(port.name()).isEqualTo("amqp"));
+  }
+
+  @Test
+  void hostPortPlaceholderOfAnUnpublishedPortFails() {
+    var module =
+        FakeModule.withPorts(
+            "rabbit",
+            Map.of("X", "{hostPort:management}"),
+            new PortSpec("amqp", 5672, 5672),
+            PortSpec.unpublished("management", 15672));
+
+    assertThatThrownBy(
+            () -> factory("1.0.0", module).from(project("shop", true, service("rabbit"))))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("env placeholder {hostPort:management} names no port of rabbit");
+  }
+
+  @Test
+  void specHashIsUnchangedForPublishedOnlyModules() {
+    var state =
+        factory("1.0.0", new FakeModule("fake", 80, 18080))
+            .from(project("shop", true, service("fake")));
+
+    assertThat(state.services().getFirst().specHash()).isEqualTo("6270547191d4");
+  }
 }

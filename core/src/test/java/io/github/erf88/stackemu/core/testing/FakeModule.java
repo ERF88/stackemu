@@ -50,6 +50,17 @@ public final class FakeModule implements ServiceModule {
       Map<String, String> env,
       Optional<String> dataPath,
       Duration startTimeout) {
+    this(
+        id, ports, env, dataPath, startTimeout, ports.isEmpty() ? "http" : ports.getFirst().name());
+  }
+
+  private FakeModule(
+      String id,
+      List<PortSpec> ports,
+      Map<String, String> env,
+      Optional<String> dataPath,
+      Duration startTimeout,
+      String healthPort) {
     primaryPort = ports.isEmpty() ? "http" : ports.getFirst().name();
     descriptor =
         new ServiceDescriptor(
@@ -57,12 +68,18 @@ public final class FakeModule implements ServiceModule {
             "Fake " + id,
             "#4f46e5",
             new ContainerSpec(IMAGE, ports, env, List.of(), dataPath),
-            new HealthCheck.HttpCheck(primaryPort, "/", startTimeout));
+            new HealthCheck.HttpCheck(healthPort, "/", startTimeout));
   }
 
   /** A module with the given ports and env; the first port is the one probed and advertised. */
   public static FakeModule withPorts(String id, Map<String, String> env, PortSpec... ports) {
     return new FakeModule(id, List.of(ports), env, Optional.empty(), Duration.ofSeconds(30));
+  }
+
+  /** A module whose health check probes {@code healthPort} instead of the first port. */
+  public static FakeModule withHealthOn(String id, String healthPort, PortSpec... ports) {
+    return new FakeModule(
+        id, List.of(ports), Map.of(), Optional.empty(), Duration.ofSeconds(30), healthPort);
   }
 
   public static FakeModule withStartTimeout(String id, int hostPort, Duration startTimeout) {

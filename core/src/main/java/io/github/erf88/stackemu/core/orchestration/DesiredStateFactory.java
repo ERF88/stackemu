@@ -91,6 +91,7 @@ public final class DesiredStateFactory {
     var ports = new ArrayList<PortBinding>();
     for (int i = 0; i < spec.ports().size(); i++) {
       var port = spec.ports().get(i);
+      if (!port.published()) continue;
       var host = i == 0 ? settings.port().orElse(port.defaultHostPort()) : port.defaultHostPort();
       ports.add(new PortBinding(port.name(), port.containerPort(), bindAddress, host));
     }

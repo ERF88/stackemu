@@ -326,6 +326,67 @@ class OrchestratorTest {
         .containsEntry("p", new Endpoint("127.0.0.1", 9092));
   }
 
+  private static FakeModule withManagement() {
+    return FakeModule.withHealthOn(
+        "a",
+        "management",
+        new PortSpec("amqp", 5672, 5672),
+        PortSpec.unpublished("management", 15672));
+  }
+
+  @Test
+  void unpublishedPortIsReachedOnTheProjectNetwork() throws Exception {
+    var module =
+        FakeModule.withPorts(
+            "a",
+            Map.of(),
+            new PortSpec("amqp", 5672, 5672),
+            PortSpec.unpublished("management", 15672));
+    runtime.insideContainer("self");
+    var inside = orchestrator(false, module);
+    await(inside, project("shop", true, service("a")));
+
+    var connection = inside.connection("a").orElseThrow();
+    assertThat(connection.internal()).containsEntry("management", new Endpoint("a", 15672));
+    assertThat(connection.external()).doesNotContainKey("management");
+  }
+
+  @Test
+  void unpublishedPortHasNoEndpointOutsideAContainer() throws Exception {
+    var module =
+        FakeModule.withPorts(
+            "a",
+            Map.of(),
+            new PortSpec("amqp", 5672, 5672),
+            PortSpec.unpublished("management", 15672));
+    var outside = orchestrator(false, module);
+    await(outside, project("shop", true, service("a")));
+
+    var connection = outside.connection("a").orElseThrow();
+    assertThat(connection.internal()).containsOnlyKeys("amqp");
+    assertThat(connection.external()).containsOnlyKeys("amqp");
+  }
+
+  @Test
+  void healthCheckOnAnUnreachablePortFailsWithTheReason() throws Exception {
+    var patient =
+        new OrchestratorSettings(
+            false, Duration.ofMinutes(5), Duration.ofMillis(5), Duration.ofSeconds(1));
+    var orchestrator = orchestrator(patient, withManagement());
+
+    await(orchestrator, project("shop", true, service("a")));
+
+    assertThat(state(orchestrator, "a").status()).isEqualTo(ServiceStatus.FAILED);
+    assertThat(state(orchestrator, "a").failure())
+        .hasValueSatisfying(
+            f ->
+                assertThat(f.detail())
+                    .isEqualTo(
+                        "Fake a can be reached only when StackEmu runs in a container"
+                            + " (port management is not published)"));
+    assertThat(probe.probed()).isEmpty();
+  }
+
   @Test
   void internalEndpointUsesLocalhostOutside() throws Exception {
     var orchestrator = orchestrator(false, alpha);

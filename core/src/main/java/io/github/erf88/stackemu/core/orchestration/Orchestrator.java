@@ -326,6 +326,17 @@ public final class Orchestrator {
     var connection = connection(service);
     var check = service.module().descriptor().health();
     var endpoint = connection.internal().get(healthPort(check));
+    if (endpoint == null) {
+      fail(
+          id,
+          FailureCause.UNHEALTHY,
+          service.module().descriptor().displayName()
+              + " can be reached only when StackEmu runs in a container (port "
+              + healthPort(check)
+              + " is not published)",
+          image);
+      return;
+    }
     var deadline = clock.instant().plus(check.startTimeout());
     if (!isUp(statusOf(id))) update(id, ServiceStatus.STARTING, null, image, List.of());
     while (!probe.isHealthy(check, endpoint)) {
@@ -381,8 +392,11 @@ public final class Orchestrator {
     var internal = new HashMap<String, Endpoint>();
     var external = new HashMap<String, Endpoint>();
     var networkPorts = new HashMap<String, Integer>();
-    for (var spec : service.module().descriptor().container().ports())
+    for (var spec : service.module().descriptor().container().ports()) {
       networkPorts.put(spec.name(), spec.networkPort());
+      if (inside && !spec.published())
+        internal.put(spec.name(), new Endpoint(service.request().alias(), spec.networkPort()));
+    }
     for (var port : service.request().ports()) {
       internal.put(
           port.name(),
