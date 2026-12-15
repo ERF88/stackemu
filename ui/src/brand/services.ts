@@ -40,8 +40,8 @@ export const serviceBrands: Record<string, ServiceBrand> = {
     label: "RabbitMQ",
     color: { light: "#d97706", dark: "#fbbf24" },
     icon: RabbitMark,
-    source: "Simple Icons 15.x (rabbitmq)",
-    license: "CC0-1.0",
+    source: "StackEmu (own mark)",
+    license: "Apache-2.0",
   },
 };
 
