@@ -54,7 +54,11 @@ export function BindingsTable({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={t("rabbitmq.bindings.remove")}
+                  aria-label={t("rabbitmq.bindings.remove", {
+                    exchange: binding.exchange,
+                    queue: binding.queue,
+                    routingKey: binding.routingKey,
+                  })}
                   onClick={() => onRemove(binding)}
                 >
                   <X aria-hidden />

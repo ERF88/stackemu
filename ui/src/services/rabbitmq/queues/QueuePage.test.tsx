@@ -132,7 +132,9 @@ it("addsAndRemovesABinding", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(posted).toEqual([{ exchange: "events", queue: "invoices", routingKey: "invoice.paid" }]);
 
-  fireEvent.click(row.getByRole("button", { name: "Remove binding" }));
+  fireEvent.click(
+    row.getByRole("button", { name: "Remove binding from events to invoices with key invoice.#" }),
+  );
   await waitFor(() => expect(removed).toHaveLength(1));
   expect(Object.fromEntries(removed[0] ?? [])).toEqual({
     exchange: "events",

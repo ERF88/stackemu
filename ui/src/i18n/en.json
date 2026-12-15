@@ -249,7 +249,7 @@
       "exchange": "Exchange",
       "queue": "Queue",
       "routingKey": "Routing key",
-      "remove": "Remove binding",
+      "remove": "Remove binding from {{exchange}} to {{queue}} with key {{routingKey}}",
       "exchangeDestination": "exchange",
       "empty": "No bindings yet.",
       "add": "Add binding",

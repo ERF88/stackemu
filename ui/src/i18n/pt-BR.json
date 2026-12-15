@@ -249,7 +249,7 @@
       "exchange": "Exchange",
       "queue": "Fila",
       "routingKey": "Routing key",
-      "remove": "Remover binding",
+      "remove": "Remover binding de {{exchange}} para {{queue}} com a chave {{routingKey}}",
       "exchangeDestination": "exchange",
       "empty": "Nenhum binding ainda.",
       "add": "Adicionar binding",
