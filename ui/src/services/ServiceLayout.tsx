@@ -13,6 +13,8 @@ export type ServiceGroup = {
   label: string;
   query: { isPending: boolean; isError: boolean; error: unknown };
   names?: string[];
+  /** What a row shows instead of its name, by name; the link still uses the name. */
+  labels?: Record<string, string>;
   /** A note shown at the end of a name's row, by name. */
   badges?: Record<string, ReactNode>;
   onCreate?: () => void;
@@ -92,12 +94,12 @@ export function ServiceLayout({
     <div className="flex min-h-full flex-col md:flex-row">
       <aside className="max-h-72 shrink-0 overflow-y-auto border-b p-3 md:max-h-none md:w-64 md:border-r md:border-b-0">
         <ResourceList
-          groups={groups.map(({ id, label, names, badges, onCreate, base }) => ({
+          groups={groups.map(({ id, label, names, labels, badges, onCreate, base }) => ({
             id,
             label,
             items: (names ?? []).map((name) => ({
               id: name,
-              label: name,
+              label: labels?.[name] ?? name,
               to: `${base}/${encodeURIComponent(name)}`, // a group id may hold "/", "?", "#" or "%"
               badge: badges?.[name],
             })),

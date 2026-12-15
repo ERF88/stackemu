@@ -210,6 +210,16 @@
       }
     }
   },
+  "rabbitmq": {
+    "filter": "Filtrar recursos",
+    "groups": {
+      "queues": "Filas",
+      "exchanges": "Exchanges"
+    },
+    "defaultExchange": "(exchange padrão)",
+    "chooseTitle": "Escolha um recurso",
+    "chooseDescription": "Escolha uma fila ou exchange na lista para ver aqui."
+  },
   "aws": {
     "filter": "Filtrar recursos",
     "groups": {

@@ -53,3 +53,17 @@ it("showsKafkaWhenItRuns", async () => {
     "/services/kafka",
   );
 });
+
+it("showsRabbitMqWhenItRuns", async () => {
+  server.use(
+    platformIs(
+      platform({ services: [service({ id: "rabbitmq", displayName: "RabbitMQ", status: "ready" })] }),
+    ),
+  );
+  renderWithProviders(<PlatformServiceRail />, "/");
+
+  expect(await screen.findByRole("link", { name: "RabbitMQ, Ready" })).toHaveAttribute(
+    "href",
+    "/services/rabbitmq",
+  );
+});

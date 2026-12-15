@@ -7,4 +7,5 @@ export type ServiceManifest = {
 export const serviceManifest: Record<string, ServiceManifest> = {
   aws: { path: "/services/aws" },
   kafka: { path: "/services/kafka" },
+  rabbitmq: { path: "/services/rabbitmq" },
 };

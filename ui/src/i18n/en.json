@@ -210,6 +210,16 @@
       }
     }
   },
+  "rabbitmq": {
+    "filter": "Filter resources",
+    "groups": {
+      "queues": "Queues",
+      "exchanges": "Exchanges"
+    },
+    "defaultExchange": "(default exchange)",
+    "chooseTitle": "Choose a resource",
+    "chooseDescription": "Pick a queue or exchange from the list to see it here."
+  },
   "aws": {
     "filter": "Filter resources",
     "groups": {

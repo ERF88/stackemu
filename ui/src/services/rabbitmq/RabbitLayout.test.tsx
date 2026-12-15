@@ -1,0 +1,57 @@
+import { fireEvent, screen } from "@testing-library/react";
+import { http } from "msw";
+import { beforeEach, expect, it } from "vitest";
+import { platformIs, problemResponse } from "@/test/handlers";
+import { server } from "@/test/server";
+import { platform, service } from "@/testing/fixtures";
+import { renderWithProviders } from "@/testing/render";
+import { rabbitFixtures, rabbitHandlers } from "./mocks";
+import { RabbitLayout } from "./RabbitLayout";
+
+const rabbitIs = (status: "starting" | "failed" | "ready") =>
+  platformIs(platform({ services: [service({ id: "rabbitmq", displayName: "RabbitMQ", status })] }));
+
+beforeEach(() => server.use(rabbitIs("ready")));
+
+it("listsQueuesWithReadyCountsAndExchangesWithTypes", async () => {
+  server.use(...rabbitHandlers);
+  renderWithProviders(<RabbitLayout />, "/services/rabbitmq");
+
+  const invoices = await screen.findByRole("link", { name: /^invoices/ });
+  expect(invoices).toHaveAttribute("href", "/services/rabbitmq/queues/invoices");
+  expect(invoices).toHaveTextContent("12");
+  expect(screen.getByRole("link", { name: /^events/ })).toHaveTextContent("topic");
+  expect(screen.getByRole("link", { name: /^\(default exchange\)/ })).toHaveAttribute(
+    "href",
+    "/services/rabbitmq/exchanges/amq.default",
+  );
+  expect(screen.getByRole("heading", { name: /Queues/ })).toHaveTextContent(
+    `${rabbitFixtures.queues.length}`,
+  );
+  expect(screen.getByRole("heading", { name: /Exchanges/ })).toHaveTextContent(
+    `${rabbitFixtures.exchanges.length}`,
+  );
+});
+
+it("showsTheNotReadyStateWithTheCause", async () => {
+  server.use(
+    rabbitIs("starting"),
+    http.get("/api/v1/services/rabbitmq/*", () =>
+      problemResponse(409, "service-not-ready", "RabbitMQ is still starting"),
+    ),
+  );
+  renderWithProviders(<RabbitLayout />, "/services/rabbitmq");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("RabbitMQ is still starting");
+  expect(screen.getByText("This page opens by itself once RabbitMQ is ready.")).toBeInTheDocument();
+});
+
+it("queueLinksEncodeOddNames", async () => {
+  server.use(...rabbitHandlers);
+  renderWithProviders(<RabbitLayout />, "/services/rabbitmq");
+
+  const link = await screen.findByRole("link", { name: /^orders\/eu/ });
+  expect(link).toHaveAttribute("href", "/services/rabbitmq/queues/orders%2Feu");
+  fireEvent.click(link);
+  expect(await screen.findByRole("link", { name: /^orders\/eu/ })).toHaveAttribute("aria-current", "page");
+});

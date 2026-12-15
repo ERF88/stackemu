@@ -22,10 +22,11 @@ a StackEmu-drawn mark in the same grid, with the service's name in plain text.
 
 ## Marks in use
 
-| Service | Mark                                                          | Source              | Color                           |
-| ------- | ------------------------------------------------------------- | ------------------- | ------------------------------- |
-| AWS     | three stacked rounded bars (`AwsMark.tsx`, M1)                | StackEmu (own mark) | `#ea580c`                       |
-| Kafka   | two rails around a linked pair of nodes (`KafkaMark.tsx`, M2) | StackEmu (own mark) | `#7c3aed` light, `#a78bfa` dark |
+| Service  | Mark                                                          | Source                                  | Color                           |
+| -------- | ------------------------------------------------------------- | --------------------------------------- | ------------------------------- |
+| AWS      | three stacked rounded bars (`AwsMark.tsx`, M1)                | StackEmu (own mark)                     | `#ea580c`                       |
+| Kafka    | two rails around a linked pair of nodes (`KafkaMark.tsx`, M2) | StackEmu (own mark)                     | `#7c3aed` light, `#a78bfa` dark |
+| RabbitMQ | the Simple Icons `rabbitmq` glyph (`RabbitMark.tsx`, M3)      | Simple Icons 15.x (`rabbitmq`), CC0-1.0 | `#d97706` light, `#fbbf24` dark |
 
 The AWS mark is a plain geometric drawing and imitates no AWS logo or product icon. Its label is the
 plain text "AWS".
@@ -40,3 +41,10 @@ Its label is the plain text "Kafka" ("Apache Kafka" where the full name is neede
 - Names in plain text, in the owners' full form ("Apache Kafka", "Amazon S3").
 - The non-affiliation notice in `THIRD_PARTY_NOTICES.md` and the README applies.
 - If an owner later grants permission, add the official mark here with its source and license.
+
+## RabbitMQ (M3)
+
+The RabbitMQ mark is the Simple Icons 15.x `rabbitmq` path (CC0-1.0, copied from the package data, not
+redrawn), as the M3 plan decided. This departs from the M0 review row above, which chose an own mark
+because CC0 does not waive trademarks and the RabbitMQ guidelines reserve the logo to Broadcom. Revisit
+that row if the owner objects. Its label is the plain text "RabbitMQ".

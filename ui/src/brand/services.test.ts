@@ -28,3 +28,7 @@ it("gives a branded service one theme-aware color and an unknown one none", () =
 it("gives Kafka its violet in light and a lighter one in dark", () => {
   expect(brandColor("kafka")).toBe("light-dark(#7c3aed, #a78bfa)");
 });
+
+it("gives RabbitMQ its amber in light and a lighter one in dark", () => {
+  expect(brandColor("rabbitmq")).toBe("light-dark(#d97706, #fbbf24)");
+});

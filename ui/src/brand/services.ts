@@ -1,6 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
 import { AwsMark } from "@/services/aws/AwsMark";
 import { KafkaMark } from "@/services/kafka/KafkaMark";
+import { RabbitMark } from "@/services/rabbitmq/RabbitMark";
 
 /** How a service is recognized in the UI: its mark, colors, and where the mark comes from. */
 export type ServiceBrand = {
@@ -33,6 +34,14 @@ export const serviceBrands: Record<string, ServiceBrand> = {
     icon: KafkaMark,
     source: "StackEmu (own mark)",
     license: "Apache-2.0",
+  },
+  rabbitmq: {
+    id: "rabbitmq",
+    label: "RabbitMQ",
+    color: { light: "#d97706", dark: "#fbbf24" },
+    icon: RabbitMark,
+    source: "Simple Icons 15.x (rabbitmq)",
+    license: "CC0-1.0",
   },
 };
 
