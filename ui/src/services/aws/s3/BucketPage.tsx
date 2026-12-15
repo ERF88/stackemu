@@ -6,14 +6,14 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { ConfirmDialog } from "@/components/dialog/ConfirmDialog";
 import { ErrorState } from "@/components/feedback/ErrorState";
+import { MutationError } from "@/components/feedback/MutationError";
 import { ResourceHeader } from "@/components/resource/ResourceHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatBytes } from "@/lib/format";
 import { problemKind, toProblem, unwrap } from "../../api";
 import { awsKeys, uploadObject, useObjects } from "../api";
-import { MutationError } from "../MutationError";
-import { formatBytes } from "./format";
 import { ObjectPanel } from "./ObjectPanel";
 
 const ROUTE = "/services/aws/s3/$bucket";

@@ -2,13 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { MutationError } from "@/components/feedback/MutationError";
 import { PayloadEditor } from "@/components/payload/PayloadEditor";
 import { formatPayload } from "@/components/payload/payload-format";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { unwrap } from "../../api";
 import { awsKeys, type Item, itemKey, parseLossless, sameKey, type Table } from "../api";
-import { MutationError } from "../MutationError";
 
 const EMPTY: Record<string, string> = { S: '""', N: "0", B: '{"$binary": ""}' };
 

@@ -3,13 +3,13 @@ import { Plus, X } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { MutationError } from "@/components/feedback/MutationError";
 import { PayloadEditor } from "@/components/payload/PayloadEditor";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { unwrap } from "../api";
-import { MutationError } from "../aws/MutationError";
 import { DEFAULT_EXCHANGE } from "./api";
 
 type HeaderRow = { key: string; value: string };

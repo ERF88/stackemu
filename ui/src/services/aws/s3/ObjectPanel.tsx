@@ -4,14 +4,14 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { ConfirmDialog } from "@/components/dialog/ConfirmDialog";
 import { ErrorState } from "@/components/feedback/ErrorState";
+import { MutationError } from "@/components/feedback/MutationError";
 import { PayloadViewer } from "@/components/payload/PayloadViewer";
 import type { PayloadLanguage } from "@/components/payload/payload-format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatBytes } from "@/lib/format";
 import { toProblem, unwrap } from "../../api";
 import { awsKeys, objectContentUrl, useObjectDetails, useObjectText } from "../api";
-import { MutationError } from "../MutationError";
-import { formatBytes } from "./format";
 
 const MAX_PREVIEW_BYTES = 1024 * 1024;
 const TEXT_KEY = /\.(json|txt|md|csv|xml|ya?ml|log)$/i;

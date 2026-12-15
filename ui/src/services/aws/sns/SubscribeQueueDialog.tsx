@@ -2,12 +2,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { MutationError } from "@/components/feedback/MutationError";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { unwrap } from "../../api";
 import { awsKeys, useQueues } from "../api";
-import { MutationError } from "../MutationError";
 
 /** Picks one of the queues and subscribes it to the topic. */
 export function SubscribeQueueDialog({

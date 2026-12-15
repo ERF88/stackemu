@@ -2,13 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { MutationError } from "@/components/feedback/MutationError";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { unwrap } from "../../api";
 import { awsKeys } from "../api";
-import { MutationError } from "../MutationError";
 
 const TYPES = ["S", "N", "B"];
 

@@ -3,11 +3,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { ConfirmDialog } from "@/components/dialog/ConfirmDialog";
+import { MutationError } from "@/components/feedback/MutationError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { unwrap } from "../../api";
-import { MutationError } from "../../aws/MutationError";
 import { kafkaKeys } from "../api";
 
 type Draft = { to: "earliest" | "latest" | "timestamp"; time: string };

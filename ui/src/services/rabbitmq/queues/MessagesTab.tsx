@@ -3,15 +3,15 @@ import { ChevronRight } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { MutationError } from "@/components/feedback/MutationError";
 import { PayloadViewer } from "@/components/payload/PayloadViewer";
 import { formatPayload } from "@/components/payload/payload-format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatBytes } from "@/lib/format";
 import { unwrap } from "../../api";
-import { MutationError } from "../../aws/MutationError";
-import { formatBytes } from "../../aws/s3/format";
 import { DEFAULT_EXCHANGE, type PeekedMessage } from "../api";
 
 const PAYLOAD_LIMIT = 200;

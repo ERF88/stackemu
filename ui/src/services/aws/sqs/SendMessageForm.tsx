@@ -2,12 +2,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { MutationError } from "@/components/feedback/MutationError";
 import { PayloadEditor } from "@/components/payload/PayloadEditor";
 import { Button } from "@/components/ui/button";
 import { unwrap } from "../../api";
 import { awsKeys, type Queue } from "../api";
 import { type AttributeRow, FifoIdFields, MessageAttributeRows, toAttributes } from "../MessageFields";
-import { MutationError } from "../MutationError";
 
 /** The message to send: payload, typed attributes and, for FIFO queues, the group and deduplication ids. */
 export function SendMessageForm({ queue }: { queue: Queue }) {

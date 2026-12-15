@@ -2,12 +2,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { MutationError } from "@/components/feedback/MutationError";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { unwrap } from "../../api";
-import { MutationError } from "../../aws/MutationError";
 import { DEFAULT_EXCHANGE, rabbitKeys, useExchanges, useQueues } from "../api";
 
 /** Binds a queue to an exchange: one side is fixed by the page, the other is chosen, with the routing key. */

@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { MutationError } from "@/components/feedback/MutationError";
 import { PayloadEditor } from "@/components/payload/PayloadEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { unwrap } from "../../api";
 import type { Topic } from "../api";
 import { type AttributeRow, FifoIdFields, MessageAttributeRows, toAttributes } from "../MessageFields";
-import { MutationError } from "../MutationError";
 
 const TEMPLATE = '{"default": ""}';
 

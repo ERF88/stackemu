@@ -1,11 +1,11 @@
 import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MutationError } from "@/components/feedback/MutationError";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MutationError } from "./MutationError";
 
 /** Asks for a name and creates a bucket, queue or topic with it; `invalidate` is the list that then shows it. */
 export function CreateByNameDialog({

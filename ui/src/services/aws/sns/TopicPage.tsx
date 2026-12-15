@@ -5,12 +5,12 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { ConfirmDialog } from "@/components/dialog/ConfirmDialog";
 import { ErrorState } from "@/components/feedback/ErrorState";
+import { MutationError } from "@/components/feedback/MutationError";
 import { ResourceHeader } from "@/components/resource/ResourceHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toProblem, unwrap } from "../../api";
 import { awsKeys, type Subscription, useSubscriptions, useTopics } from "../api";
-import { MutationError } from "../MutationError";
 import { PublishForm } from "./PublishForm";
 import { SubscribeQueueDialog } from "./SubscribeQueueDialog";
 
