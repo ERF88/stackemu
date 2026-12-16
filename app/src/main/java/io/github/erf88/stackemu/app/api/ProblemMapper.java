@@ -1,5 +1,7 @@
 package io.github.erf88.stackemu.app.api;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.github.erf88.stackemu.core.problem.ProblemTranslator;
 import io.github.erf88.stackemu.core.problem.StackEmuProblem;
 import io.quarkus.arc.All;
@@ -10,6 +12,7 @@ import jakarta.ws.rs.core.Response;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -28,7 +31,36 @@ public class ProblemMapper {
   @ServerExceptionMapper
   public Response web(WebApplicationException e) {
     var status = e.getResponse().getStatus();
+    if (status == 400 && e.getCause() instanceof JsonProcessingException json) return json(json);
     return response(status, kindOf(status), e.getMessage());
+  }
+
+  /** A request body that is not JSON, or JSON of the wrong shape, says which. */
+  @ServerExceptionMapper
+  public Response json(JsonProcessingException e) {
+    return response(400, "invalid-request", bodyProblem(e));
+  }
+
+  // Quarkus maps this subtype itself (plain text); the closer type wins, so it is named here too
+  @ServerExceptionMapper
+  public Response mismatch(MismatchedInputException e) {
+    return json(e);
+  }
+
+  static String bodyProblem(JsonProcessingException e) {
+    if (!(e instanceof MismatchedInputException mismatch))
+      return "The request body is not valid JSON";
+    var path =
+        mismatch.getPath().stream()
+            .map(
+                ref ->
+                    ref.getFieldName() != null
+                        ? ref.getFieldName()
+                        : String.valueOf(ref.getIndex()))
+            .collect(Collectors.joining("."));
+    return path.isEmpty()
+        ? "The request body has the wrong shape"
+        : "The request body has the wrong type at " + path;
   }
 
   @ServerExceptionMapper
@@ -65,7 +97,7 @@ public class ProblemMapper {
 
   static String kindOf(int status) {
     return switch (status) {
-      case 400 -> "invalid";
+      case 400 -> "invalid-request";
       case 403 -> "forbidden";
       case 404 -> "not-found";
       case 409 -> "conflict";
