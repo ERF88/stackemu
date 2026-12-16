@@ -55,6 +55,17 @@
     "loading": "Carregando",
     "empty": "Nenhum ainda"
   },
+  "problem": {
+    "service-not-ready": "O serviço ainda não está pronto.",
+    "not-found": "Não encontrado.",
+    "conflict": "Conflita com o que já existe.",
+    "invalid-request": "Requisição inválida.",
+    "service-unreachable": "O serviço não responde.",
+    "service-error": "O serviço informou um erro.",
+    "forbidden": "Não permitido.",
+    "unsupported": "Não suportado.",
+    "failed": "Algo falhou no StackEmu."
+  },
   "payload": {
     "format": "Formatar",
     "valid": "JSON válido"

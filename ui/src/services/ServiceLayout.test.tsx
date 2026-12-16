@@ -107,7 +107,9 @@ it("keeps the other groups when one list fails", async () => {
   );
   renderWithProviders(<Demo />, "/services/demo");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Things: Things broke");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Things: The service reported an error. Things broke",
+  );
   expect(screen.getByRole("link", { name: "beta" })).toBeInTheDocument();
 });
 

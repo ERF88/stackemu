@@ -55,6 +55,17 @@
     "loading": "Loading",
     "empty": "None yet"
   },
+  "problem": {
+    "service-not-ready": "The service is not ready yet.",
+    "not-found": "Not found.",
+    "conflict": "It conflicts with what already exists.",
+    "invalid-request": "Invalid request.",
+    "service-unreachable": "The service cannot be reached.",
+    "service-error": "The service reported an error.",
+    "forbidden": "Not allowed.",
+    "unsupported": "Not supported.",
+    "failed": "Something failed in StackEmu."
+  },
   "payload": {
     "format": "Format",
     "valid": "Valid JSON"

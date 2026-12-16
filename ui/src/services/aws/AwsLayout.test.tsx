@@ -101,7 +101,9 @@ it("keeps the other groups when one list fails", async () => {
   renderWithProviders(<AwsLayout />, "/services/aws");
 
   // a 5xx is tried once more before it counts
-  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("S3 buckets: S3 broke");
+  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent(
+    "S3 buckets: The service reported an error. S3 broke",
+  );
   expect(screen.getByRole("link", { name: "jobs" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "orders" })).toBeInTheDocument();
 });

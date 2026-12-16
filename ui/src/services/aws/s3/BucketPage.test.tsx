@@ -253,7 +253,7 @@ it("lists every file that failed in a multi-file upload, even when the last one 
   await waitFor(() => expect(settled).toBe(2));
   await new Promise((resolve) => setTimeout(resolve, 50));
   const alert = screen.getByRole("alert");
-  expect(alert).toHaveTextContent("Upload failed: big.bin: too large");
+  expect(alert).toHaveTextContent("Upload failed: big.bin: Invalid request. too large");
   expect(alert).not.toHaveTextContent("ok.txt");
 });
 
