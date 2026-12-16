@@ -24,7 +24,7 @@ function Opener() {
       <button type="button" onClick={() => setOpen(true)}>
         open
       </button>
-      <CreateQueueDialog open={open} onOpenChange={setOpen} />
+      <CreateQueueDialog open={open} onOpenChange={setOpen} onCreated={() => {}} />
     </>
   );
 }
@@ -209,7 +209,7 @@ it("createQueueSendsTypeAndDurability", async () => {
     }),
   );
   const onOpenChange = vi.fn();
-  renderWithProviders(<CreateQueueDialog open onOpenChange={onOpenChange} />);
+  renderWithProviders(<CreateQueueDialog open onOpenChange={onOpenChange} onCreated={() => {}} />);
 
   const dialog = within(await screen.findByRole("dialog"));
   expect(dialog.getByLabelText("Type")).toHaveValue("classic");
@@ -230,7 +230,7 @@ it("aQuorumQueueIsAlwaysDurable", async () => {
       return HttpResponse.json(rabbitFixtures.queueDetails("q"), { status: 201 });
     }),
   );
-  renderWithProviders(<CreateQueueDialog open onOpenChange={() => {}} />);
+  renderWithProviders(<CreateQueueDialog open onOpenChange={() => {}} onCreated={() => {}} />);
   const dialog = within(await screen.findByRole("dialog"));
   fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "q" } });
   fireEvent.click(dialog.getByRole("checkbox", { name: "Durable" })); // off, then the type turns it on

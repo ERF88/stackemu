@@ -46,7 +46,6 @@
   },
   "common": {
     "cancel": "Cancelar",
-    "create": "Criar {{name}}",
     "breadcrumb": "Trilha de navegação",
     "typeToConfirm": "Digite {{text}} para confirmar",
     "name": "Nome",

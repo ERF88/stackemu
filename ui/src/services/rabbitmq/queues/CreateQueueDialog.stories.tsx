@@ -5,7 +5,7 @@ import { CreateQueueDialog } from "./CreateQueueDialog";
 
 const meta = {
   component: CreateQueueDialog,
-  args: { open: true, onOpenChange: () => {} },
+  args: { open: true, onOpenChange: () => {}, onCreated: () => {} },
   decorators: [
     (Story) => (
       <WithClient client={seededClient(() => {})}>

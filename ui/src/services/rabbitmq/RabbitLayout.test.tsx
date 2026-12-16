@@ -6,8 +6,8 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { http } from "msw";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { beforeEach, expect, it } from "vitest";
 import { platformIs, problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
@@ -90,4 +90,23 @@ it("queueLinksEncodeOddNames", async () => {
   fireEvent.click(link);
   expect(await screen.findByRole("heading", { level: 1, name: "orders/eu" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /^orders\/eu/ })).toHaveAttribute("aria-current", "page");
+});
+
+it("theCreateButtonsAreNamedAfterWhatTheyCreate", async () => {
+  server.use(...rabbitHandlers);
+  renderWithProviders(<RabbitLayout />, "/services/rabbitmq");
+  expect(await screen.findByRole("button", { name: "Create queue" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Create exchange" })).toBeInTheDocument();
+});
+
+it("aCreatedQueueOpensItsPageEvenWithASlashInItsName", async () => {
+  server.use(
+    ...rabbitHandlers,
+    http.post("/api/v1/services/rabbitmq/queues", () => new HttpResponse(null, { status: 201 })),
+  );
+  const { router } = renderWithProviders(<RabbitLayout />, "/services/rabbitmq");
+  fireEvent.click(await screen.findByRole("button", { name: "Create queue" }));
+  fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "a/b#1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/services/rabbitmq/queues/a%2Fb%231"));
 });

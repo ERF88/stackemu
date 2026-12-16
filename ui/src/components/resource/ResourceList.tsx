@@ -10,7 +10,8 @@ type Group = {
   id: string;
   label: string;
   items: { id: string; label: string; to: string; badge?: ReactNode }[];
-  onCreate?: () => void;
+  /** The "+" beside the group's heading, named after what it creates. */
+  create?: { label: string; onClick: () => void };
 };
 
 /** The resource tree beside a service page: a filter box and, per group, a heading with its count. */
@@ -62,13 +63,13 @@ export function ResourceList({
                       {items.length}
                     </span>
                   </h2>
-                  {group.onCreate && (
+                  {group.create && (
                     <Button
                       variant="ghost"
                       size="icon"
                       className="size-6"
-                      aria-label={t("common.create", { name: group.label })}
-                      onClick={group.onCreate}
+                      aria-label={group.create.label}
+                      onClick={group.create.onClick}
                     >
                       <Plus aria-hidden />
                     </Button>

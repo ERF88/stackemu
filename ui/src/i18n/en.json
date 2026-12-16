@@ -46,7 +46,6 @@
   },
   "common": {
     "cancel": "Cancel",
-    "create": "Create {{name}}",
     "breadcrumb": "Breadcrumb",
     "typeToConfirm": "Type {{text}} to confirm",
     "name": "Name",

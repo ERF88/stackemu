@@ -14,9 +14,12 @@ import { rabbitKeys } from "../api";
 export function CreateQueueDialog({
   open,
   onOpenChange,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called with the name once it exists and the dialog has closed. */
+  onCreated: (name: string) => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -32,8 +35,10 @@ export function CreateQueueDialog({
         api.POST("/api/v1/services/rabbitmq/queues", { body: { name, type, durable: quorum || durable } }),
       ),
     onSuccess: async () => {
+      const created = name;
       await queryClient.invalidateQueries({ queryKey: rabbitKeys.queues });
       change(false);
+      onCreated(created);
     },
   });
   // closing, by cancel or success, drops the draft and any error so the next open starts clean

@@ -1,13 +1,15 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ServiceLayout } from "../ServiceLayout";
-import { DEFAULT_EXCHANGE, useExchanges, useQueues } from "./api";
+import { DEFAULT_EXCHANGE, exchangePath, queuePath, useExchanges, useQueues } from "./api";
 import { CreateExchangeDialog } from "./exchanges/CreateExchangeDialog";
 import { CreateQueueDialog } from "./queues/CreateQueueDialog";
 
 /** The RabbitMQ console: every queue and exchange in a list beside the page for the chosen one. */
 export function RabbitLayout() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [creatingQueue, setCreatingQueue] = useState(false);
   const [creatingExchange, setCreatingExchange] = useState(false);
   const queues = useQueues();
@@ -32,7 +34,7 @@ export function RabbitLayout() {
               </span>,
             ]),
           ),
-          onCreate: () => setCreatingQueue(true),
+          create: { label: t("rabbitmq.queue.create"), onClick: () => setCreatingQueue(true) },
           base: "/services/rabbitmq/queues",
         },
         {
@@ -49,13 +51,21 @@ export function RabbitLayout() {
               </span>,
             ]),
           ),
-          onCreate: () => setCreatingExchange(true),
+          create: { label: t("rabbitmq.exchange.create"), onClick: () => setCreatingExchange(true) },
           base: "/services/rabbitmq/exchanges",
         },
       ]}
     >
-      <CreateQueueDialog open={creatingQueue} onOpenChange={setCreatingQueue} />
-      <CreateExchangeDialog open={creatingExchange} onOpenChange={setCreatingExchange} />
+      <CreateQueueDialog
+        open={creatingQueue}
+        onOpenChange={setCreatingQueue}
+        onCreated={(name) => navigate({ to: queuePath(name) })}
+      />
+      <CreateExchangeDialog
+        open={creatingExchange}
+        onOpenChange={setCreatingExchange}
+        onCreated={(name) => navigate({ to: exchangePath(name) })}
+      />
     </ServiceLayout>
   );
 }

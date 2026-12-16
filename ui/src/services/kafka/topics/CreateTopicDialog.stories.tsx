@@ -5,7 +5,7 @@ import { CreateTopicDialog } from "./CreateTopicDialog";
 
 const meta = {
   component: CreateTopicDialog,
-  args: { open: true, onOpenChange: () => {} },
+  args: { open: true, onOpenChange: () => {}, onCreated: () => {} },
   decorators: [
     (Story) => (
       <WithClient client={seededClient(() => {})}>

@@ -16,9 +16,12 @@ const TYPES = ["direct", "fanout", "topic", "headers"] as const;
 export function CreateExchangeDialog({
   open,
   onOpenChange,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called with the name once it exists and the dialog has closed. */
+  onCreated: (name: string) => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -30,8 +33,10 @@ export function CreateExchangeDialog({
     mutationFn: () =>
       unwrap(api.POST("/api/v1/services/rabbitmq/exchanges", { body: { name, type, durable } })),
     onSuccess: async () => {
+      const created = name;
       await queryClient.invalidateQueries({ queryKey: rabbitKeys.exchanges });
       change(false);
+      onCreated(created);
     },
   });
   // closing, by cancel or success, drops the draft and any error so the next open starts clean

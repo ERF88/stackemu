@@ -142,7 +142,7 @@ it("createsTableWithSortKey", async () => {
       return HttpResponse.json(table, { status: 201 });
     }),
   );
-  renderWithProviders(<CreateTableDialog open onOpenChange={() => {}} />);
+  renderWithProviders(<CreateTableDialog open onOpenChange={() => {}} onCreated={() => {}} />);
   const dialog = await screen.findByRole("dialog");
 
   fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "orders" } });

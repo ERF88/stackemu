@@ -8,6 +8,9 @@ import { useEventStream } from "@/features/overview/useEventStream";
 import { usePlatform } from "@/features/overview/usePlatform";
 import { problemKind, toProblem } from "./api";
 
+/** The page of a resource: its name is one segment, since a name may hold "/", "?", "#" or "%". */
+export const resourcePath = (base: string, name: string) => `${base}/${encodeURIComponent(name)}`;
+
 export type ServiceGroup = {
   id: string;
   label: string;
@@ -17,7 +20,7 @@ export type ServiceGroup = {
   labels?: Record<string, string>;
   /** A note shown at the end of a name's row, by name. */
   badges?: Record<string, ReactNode>;
-  onCreate?: () => void;
+  create?: { label: string; onClick: () => void };
   /** Where the page of a name lives: `${base}/${name}`. */
   base: string;
 };
@@ -94,16 +97,16 @@ export function ServiceLayout({
     <div className="flex min-h-full flex-col md:flex-row">
       <aside className="max-h-72 shrink-0 overflow-y-auto border-b p-3 md:max-h-none md:w-64 md:border-r md:border-b-0">
         <ResourceList
-          groups={groups.map(({ id, label, names, labels, badges, onCreate, base }) => ({
+          groups={groups.map(({ id, label, names, labels, badges, create, base }) => ({
             id,
             label,
             items: (names ?? []).map((name) => ({
               id: name,
               label: labels?.[name] ?? name,
-              to: `${base}/${encodeURIComponent(name)}`, // a group id may hold "/", "?", "#" or "%"
+              to: resourcePath(base, name),
               badge: badges?.[name],
             })),
-            onCreate,
+            create,
           }))}
           filterLabel={filterLabel}
           loading={groups.some(({ query }) => query.isPending)}

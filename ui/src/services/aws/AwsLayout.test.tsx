@@ -88,7 +88,7 @@ it("opens the create bucket dialog from the S3 group", async () => {
   renderWithProviders(<AwsLayout />, "/services/aws");
 
   await screen.findByRole("link", { name: "uploads" });
-  fireEvent.click(screen.getByRole("button", { name: "Create S3 buckets" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create bucket" }));
 
   expect(await screen.findByRole("dialog")).toHaveTextContent("Create bucket");
 });
@@ -117,15 +117,16 @@ it("creates a bucket by name", async () => {
       return HttpResponse.json({ name: "reports", createdAt: "2026-12-08T10:00:00Z" }, { status: 201 });
     }),
   );
-  renderWithProviders(<AwsLayout />, "/services/aws");
+  const { router } = renderWithProviders(<AwsLayout />, "/services/aws");
   await screen.findByRole("link", { name: "uploads" });
-  fireEvent.click(screen.getByRole("button", { name: "Create S3 buckets" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create bucket" }));
 
   fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "reports" } });
   fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
   await waitFor(() => expect(created).toEqual([{ body: { name: "reports" }, type: "application/json" }]));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(router.state.location.pathname).toBe("/services/aws/s3/reports"));
 });
 
 it("shows why a queue could not be created, and forgets it when the dialog closes", async () => {
@@ -137,7 +138,7 @@ it("shows why a queue could not be created, and forgets it when the dialog close
   );
   renderWithProviders(<AwsLayout />, "/services/aws");
   await screen.findByRole("link", { name: "jobs" });
-  fireEvent.click(screen.getByRole("button", { name: "Create SQS queues" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create queue" }));
 
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent("End the name with .fifo for a FIFO queue.");
@@ -147,6 +148,6 @@ it("shows why a queue could not be created, and forgets it when the dialog close
 
   fireEvent.keyDown(dialog, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  fireEvent.click(screen.getByRole("button", { name: "Create SQS queues" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create queue" }));
   expect(within(await screen.findByRole("dialog")).queryByRole("alert")).not.toBeInTheDocument();
 });

@@ -5,7 +5,7 @@ import { CreateExchangeDialog } from "./CreateExchangeDialog";
 
 const meta = {
   component: CreateExchangeDialog,
-  args: { open: true, onOpenChange: () => {} },
+  args: { open: true, onOpenChange: () => {}, onCreated: () => {} },
   decorators: [
     (Story) => (
       <WithClient client={seededClient(() => {})}>

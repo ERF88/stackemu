@@ -8,6 +8,7 @@ const meta = {
   args: {
     open: true,
     onOpenChange: () => {},
+    onCreated: () => {},
     title: "Create bucket",
     create: async (_name: string): Promise<unknown> => undefined,
     invalidate: ["aws", "s3", "buckets"],

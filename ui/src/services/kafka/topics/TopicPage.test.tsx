@@ -24,7 +24,7 @@ function Opener() {
       <button type="button" onClick={() => setOpen(true)}>
         open
       </button>
-      <CreateTopicDialog open={open} onOpenChange={setOpen} />
+      <CreateTopicDialog open={open} onOpenChange={setOpen} onCreated={() => {}} />
     </>
   );
 }
@@ -166,7 +166,7 @@ it("createTopicSendsRetentionInMilliseconds", async () => {
     }),
   );
   const onOpenChange = vi.fn();
-  renderWithProviders(<CreateTopicDialog open onOpenChange={onOpenChange} />);
+  renderWithProviders(<CreateTopicDialog open onOpenChange={onOpenChange} onCreated={() => {}} />);
 
   const dialog = within(await screen.findByRole("dialog"));
   expect(dialog.getByLabelText("Partitions")).toHaveValue(1);
@@ -326,7 +326,7 @@ it("aDropInEndOffsetsIsARestartNotAZeroRate", async () => {
 });
 
 it("createTopicNeedsAWholeNumberOfPartitions", async () => {
-  renderWithProviders(<CreateTopicDialog open onOpenChange={() => {}} />);
+  renderWithProviders(<CreateTopicDialog open onOpenChange={() => {}} onCreated={() => {}} />);
   const dialog = within(await screen.findByRole("dialog"));
   fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "events" } });
 

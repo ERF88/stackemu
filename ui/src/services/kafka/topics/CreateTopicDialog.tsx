@@ -16,9 +16,12 @@ const HOUR_MS = 3_600_000;
 export function CreateTopicDialog({
   open,
   onOpenChange,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called with the name once it exists and the dialog has closed. */
+  onCreated: (name: string) => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -38,8 +41,10 @@ export function CreateTopicDialog({
         }),
       ),
     onSuccess: async () => {
+      const created = name;
       await queryClient.invalidateQueries({ queryKey: kafkaKeys.topics });
       change(false);
+      onCreated(created);
     },
   });
   // closing, by cancel or success, drops the draft and any error so the next open starts clean

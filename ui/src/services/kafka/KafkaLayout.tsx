@@ -1,12 +1,14 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ServiceLayout } from "../ServiceLayout";
+import { resourcePath, ServiceLayout } from "../ServiceLayout";
 import { useGroups, useTopics } from "./api";
 import { CreateTopicDialog } from "./topics/CreateTopicDialog";
 
 /** The Kafka console: every topic and consumer group in a list beside the page for the chosen one. */
 export function KafkaLayout() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const topics = useTopics();
   const groups = useGroups();
@@ -30,7 +32,7 @@ export function KafkaLayout() {
               </span>,
             ]),
           ),
-          onCreate: () => setCreating(true),
+          create: { label: t("kafka.topic.createTopic"), onClick: () => setCreating(true) },
           base: "/services/kafka/topics",
         },
         {
@@ -42,7 +44,11 @@ export function KafkaLayout() {
         },
       ]}
     >
-      <CreateTopicDialog open={creating} onOpenChange={setCreating} />
+      <CreateTopicDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={(name) => navigate({ to: resourcePath("/services/kafka/topics", name) })}
+      />
     </ServiceLayout>
   );
 }

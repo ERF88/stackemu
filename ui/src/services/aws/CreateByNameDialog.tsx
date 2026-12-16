@@ -15,6 +15,7 @@ export function CreateByNameDialog({
   hint,
   create,
   invalidate,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -22,6 +23,8 @@ export function CreateByNameDialog({
   hint?: string;
   create: (name: string) => Promise<unknown>;
   invalidate: QueryKey;
+  /** Called with the name once it exists and the dialog has closed. */
+  onCreated: (name: string) => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -30,8 +33,10 @@ export function CreateByNameDialog({
   const mutation = useMutation({
     mutationFn: () => create(name),
     onSuccess: async () => {
+      const created = name;
       await queryClient.invalidateQueries({ queryKey: invalidate });
       change(false);
+      onCreated(created);
     },
   });
   // closing, by cancel or success, drops the draft and any error so the next open starts clean

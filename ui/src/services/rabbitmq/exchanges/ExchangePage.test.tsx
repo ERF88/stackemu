@@ -115,7 +115,9 @@ it("createExchangeSendsItsType", async () => {
     }),
   );
   let open = true;
-  renderWithProviders(<CreateExchangeDialog open onOpenChange={(next) => (open = next)} />);
+  renderWithProviders(
+    <CreateExchangeDialog open onOpenChange={(next) => (open = next)} onCreated={() => {}} />,
+  );
 
   const dialog = within(await screen.findByRole("dialog"));
   expect(dialog.getByLabelText("Type")).toHaveValue("direct");

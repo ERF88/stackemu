@@ -43,3 +43,21 @@ it("marks the active item whose name holds encoded characters", async () => {
 
   expect(await screen.findByRole("link", { name: "a/b%c" })).toHaveAttribute("aria-current", "page");
 });
+
+it("namesTheCreateButtonAfterWhatItCreates", async () => {
+  let opened = 0;
+  renderWithProviders(
+    <ResourceList
+      groups={[
+        {
+          ...(groups[0] as (typeof groups)[number]),
+          create: { label: "Create bucket", onClick: () => opened++ },
+        },
+      ]}
+      filterLabel="Filter"
+    />,
+    "/",
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Create bucket" }));
+  expect(opened).toBe(1);
+});

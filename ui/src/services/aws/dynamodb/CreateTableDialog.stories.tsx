@@ -5,7 +5,7 @@ import { CreateTableDialog } from "./CreateTableDialog";
 
 const meta = {
   component: CreateTableDialog,
-  args: { open: true, onOpenChange: () => {} },
+  args: { open: true, onOpenChange: () => {}, onCreated: () => {} },
   decorators: [
     (Story) => (
       <WithClient client={seededClient(() => {})}>

@@ -16,7 +16,7 @@ const meta = {
       {
         id: "buckets",
         label: "Buckets",
-        onCreate: () => {},
+        create: { label: "Create bucket", onClick: () => {} },
         items: [
           { id: "uploads", label: "uploads", to: "/buckets/uploads", badge: <Badge>12</Badge> },
           { id: "logs", label: "logs", to: "/buckets/logs" },

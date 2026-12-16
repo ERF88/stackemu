@@ -53,9 +53,12 @@ function KeyFields({
 export function CreateTableDialog({
   open,
   onOpenChange,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called with the name once it exists and the dialog has closed. */
+  onCreated: (name: string) => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -70,11 +73,13 @@ export function CreateTableDialog({
         }),
       ),
     onSuccess: async () => {
+      const created = name;
       await queryClient.invalidateQueries({ queryKey: awsKeys.tables });
       setName("");
       setPk({ name: "", type: "S" });
       setSk({ name: "", type: "S" });
       onOpenChange(false);
+      onCreated(created);
     },
   });
 
