@@ -22,3 +22,15 @@ test("clientRoutesFallBackToTheApp", async ({ page }) => {
   await page.goto(`${stacks.empty.url}/services/unknown`);
   await expect(page.getByRole("navigation", { name: "Services" })).toBeVisible();
 });
+
+test("theAppIsRevalidatedWhileHashedAssetsAreCachedForGood", async ({ request }) => {
+  for (const path of ["/", "/services/unknown"]) {
+    const page = await request.get(`${stacks.empty.url}${path}`);
+    expect(page.headers()["cache-control"]).toBe("no-cache");
+  }
+  const html = await (await request.get(stacks.empty.url)).text();
+  const asset = html.match(/\/assets\/[^"]+\.js/)?.[0];
+  expect(asset).toBeDefined();
+  const script = await request.get(`${stacks.empty.url}${asset}`);
+  expect(script.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
+});
