@@ -15,12 +15,14 @@ um texto "Remove as 1 mensagens". Esta rodada corrige o que a pessoa vê, sem re
    do problema (`service-not-ready`, `not-found`, `conflict`, `invalid-request`, `service-unreachable`,
    `service-error`, `forbidden`, `unsupported`, `failed`), seguida do detalhe que o servidor mandou.
    Tipo desconhecido ou erro sem tipo: só o detalhe, como hoje.
-2. **JSON inválido explica o que houve.** Um corpo que não é JSON válido recebe 400 `invalid-request`
-   com o detalhe "The request body is not valid JSON", em vez de "HTTP 400 Bad Request".
+2. **Corpo malformado explica o que houve.** Um corpo que não é JSON válido recebe 400 `invalid-request`
+   com o detalhe "The request body is not valid JSON", em vez de "HTTP 400 Bad Request". Um JSON com
+   formato errado (um número onde se espera texto, uma lista no lugar de um objeto), que hoje recebe 400
+   sem corpo nenhum, recebe o mesmo problem+json dizendo o campo que falhou.
 3. **Criar abre o que foi criado.** Em AWS (bucket, fila, tópico, tabela), Kafka (tópico) e RabbitMQ
    (fila, exchange), o diálogo de criar fecha e a tela navega até o recurso novo.
-4. **O "+" diz o que cria.** O nome acessível do botão de criar de cada grupo do trilho é a ação no
-   singular ("Criar fila SQS", "Criar tópico", "Criar exchange"), não "Criar Filas".
+4. **O "+" diz o que cria.** O nome acessível do botão de criar de cada grupo do trilho é o título do
+   diálogo que ele abre ("Criar bucket", "Criar fila", "Criar tópico", "Criar exchange"), não "Criar Filas".
 5. **Ressalvas do M3 que quem usa percebe:**
    - o texto de esvaziar fila trata singular e plural ("Remove a 1 mensagem pronta");
    - a lista de exchanges se atualiza sozinha, como a de filas;
