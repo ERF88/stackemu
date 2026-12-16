@@ -234,7 +234,8 @@
       "durable": "durable",
       "purge": "Purge",
       "purgeTitle": "Purge queue",
-      "purgeDescription": "Removes the {{n}} ready messages. Unacknowledged messages stay.",
+      "purgeDescription_one": "Removes the {{count}} ready message. Unacknowledged messages stay.",
+      "purgeDescription_other": "Removes the {{count}} ready messages. Unacknowledged messages stay.",
       "delete": "Delete queue",
       "deleteDescription": "This deletes the queue {{name}} and every message in it. It cannot be undone.",
       "tabOverview": "Overview",
@@ -267,7 +268,8 @@
       "chooseExchange": "Choose an exchange",
       "chooseQueue": "Choose a queue",
       "submit": "Add",
-      "actions": "Actions"
+      "actions": "Actions",
+      "loading": "Loading…"
     },
     "messages": {
       "warning": "Reading puts messages back in the queue marked as redelivered, and may change their order. Consumers connected right now can receive them.",
@@ -304,7 +306,8 @@
       "type": "Type",
       "appId": "App ID",
       "routed": "Routed to at least one queue",
-      "notRouted": "No queue received this message: check the routing key and bindings"
+      "notRouted": "No queue received this message: check the routing key and bindings",
+      "duplicateHeader": "Two headers have the same key."
     },
     "exchange": {
       "loadFailed": "Could not load the exchange",

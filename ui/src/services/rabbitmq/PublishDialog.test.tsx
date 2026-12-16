@@ -81,3 +81,41 @@ it("aMessageWithNothingSetSendsOnlyItsRoutingKeyAndEmptyParts", async () => {
   await dialog.findByText("Routed to at least one queue");
   expect(bodies).toEqual([{ routingKey: "", payload: "", headers: {}, properties: {} }]);
 });
+
+const openPublish = async () => {
+  renderWithProviders(<PublishDialog exchange="events" routingKey="k" open onOpenChange={() => {}} />);
+  return within(await screen.findByRole("dialog"));
+};
+
+it("repeatedHeaderKeysBlockSending", async () => {
+  const dialog = await openPublish();
+  fireEvent.click(dialog.getByRole("button", { name: "Add header" }));
+  fireEvent.click(dialog.getByRole("button", { name: "Add header" }));
+  fireEvent.change(dialog.getByLabelText("Header 1 key"), { target: { value: "a" } });
+  fireEvent.change(dialog.getByLabelText("Header 2 key"), { target: { value: " a " } });
+
+  expect(dialog.getByLabelText("Header 1 key")).toHaveAttribute("aria-invalid", "true");
+  expect(dialog.getByLabelText("Header 2 key")).toHaveAttribute("aria-invalid", "true");
+  expect(dialog.getByText("Two headers have the same key.")).toBeInTheDocument();
+  expect(dialog.getByRole("button", { name: "Publish" })).toBeDisabled();
+});
+
+it("headerKeysAreTrimmedWhenSent", async () => {
+  const bodies = publishing(true);
+  const dialog = await openPublish();
+  fireEvent.click(dialog.getByRole("button", { name: "Add header" }));
+  fireEvent.change(dialog.getByLabelText("Header 1 key"), { target: { value: " x-id " } });
+  fireEvent.change(dialog.getByLabelText("Header 1 value"), { target: { value: "1" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Publish" }));
+
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  expect(bodies[0]).toMatchObject({ headers: { "x-id": "1" } });
+});
+
+it("aNegativeExpirationBlocksSending", async () => {
+  const dialog = await openPublish();
+  fireEvent.change(dialog.getByLabelText("Expiration (ms)"), { target: { value: "-1" } });
+
+  expect(dialog.getByLabelText("Expiration (ms)")).toHaveAttribute("aria-invalid", "true");
+  expect(dialog.getByRole("button", { name: "Publish" })).toBeDisabled();
+});

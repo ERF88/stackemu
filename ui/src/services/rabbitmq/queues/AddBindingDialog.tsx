@@ -29,6 +29,7 @@ export function AddBindingDialog({
   // both lists are read, but only the side to choose is shown
   const exchanges = useExchanges();
   const queues = useQueues();
+  const loading = (chooseExchange ? exchanges : queues).isPending;
   const choices = (chooseExchange ? exchanges.data : queues.data)
     ?.map(({ name }) => name)
     .filter((name) => name !== DEFAULT_EXCHANGE);
@@ -79,9 +80,12 @@ export function AddBindingDialog({
               className="h-8 rounded-md border border-border bg-surface px-2 text-sm"
               value={other}
               onChange={(event) => setOther(event.target.value)}
+              disabled={loading}
             >
               <option value="">
-                {t(chooseExchange ? "rabbitmq.bindings.chooseExchange" : "rabbitmq.bindings.chooseQueue")}
+                {loading
+                  ? t("rabbitmq.bindings.loading")
+                  : t(chooseExchange ? "rabbitmq.bindings.chooseExchange" : "rabbitmq.bindings.chooseQueue")}
               </option>
               {choices?.map((name) => (
                 <option key={name}>{name}</option>

@@ -63,7 +63,9 @@ export function PublishDialog({
             routingKey,
             payload,
             headers: Object.fromEntries(
-              headers.filter((header) => header.key.trim()).map((header) => [header.key, header.value]),
+              headers
+                .filter((header) => header.key.trim())
+                .map((header) => [header.key.trim(), header.value]),
             ),
             properties: {
               ...set,
@@ -105,6 +107,9 @@ export function PublishDialog({
     event.preventDefault();
     publish.mutate();
   };
+  const keys = headers.map((header) => header.key.trim()).filter(Boolean);
+  const repeated = new Set(keys.filter((key, i) => keys.indexOf(key) !== i));
+  const badExpiration = properties.expiration !== "" && !(Number(properties.expiration) >= 0);
   const badPriority =
     properties.priority !== "" &&
     !(
@@ -153,6 +158,7 @@ export function PublishDialog({
                 placeholder={t("rabbitmq.publish.headerKey")}
                 value={header.key}
                 onChange={(event) => updateHeader(index, { key: event.target.value })}
+                aria-invalid={repeated.has(header.key.trim())}
               />
               <Input
                 aria-label={t("rabbitmq.publish.headerValueAt", { n: index + 1 })}
@@ -170,6 +176,9 @@ export function PublishDialog({
               </Button>
             </div>
           ))}
+          {repeated.size > 0 && (
+            <p className="text-danger text-sm">{t("rabbitmq.publish.duplicateHeader")}</p>
+          )}
           <Button
             variant="outline"
             className="self-start"
@@ -202,6 +211,7 @@ export function PublishDialog({
                   min={0}
                   value={properties.expiration}
                   onChange={(event) => updateProperty({ expiration: event.target.value })}
+                  aria-invalid={badExpiration}
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -237,7 +247,10 @@ export function PublishDialog({
             </p>
           )}
           <DialogFooter>
-            <Button type="submit" disabled={badPriority || publish.isPending}>
+            <Button
+              type="submit"
+              disabled={badPriority || badExpiration || repeated.size > 0 || publish.isPending}
+            >
               {t("rabbitmq.publish.submit")}
             </Button>
           </DialogFooter>

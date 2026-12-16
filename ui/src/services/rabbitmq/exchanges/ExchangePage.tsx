@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toProblem, unwrap } from "../../api";
-import { type BindingInfo, DEFAULT_EXCHANGE, rabbitKeys, useExchange } from "../api";
+import { type BindingInfo, DEFAULT_EXCHANGE, rabbitKeys, sameBinding, useExchange } from "../api";
 import { PublishDialog } from "../PublishDialog";
 import { AddBindingDialog } from "../queues/AddBindingDialog";
 import { BindingsTable } from "../queues/BindingsTable";
@@ -115,7 +115,10 @@ function ExchangeView({ name }: { name: string }) {
             </Button>
           </div>
           <BindingsTable bindings={data.bindings} onRemove={(b) => unbind.mutate(b)} />
-          <MutationError mutation={unbind} />
+          {/* a failure stays only while its binding is listed; once gone, unmounting clears it */}
+          {unbind.variables && data.bindings.some((b) => sameBinding(b, unbind.variables)) && (
+            <MutationError mutation={unbind} />
+          )}
           <AddBindingDialog fixed={{ exchange: name }} open={binding} onOpenChange={setBinding} />
         </section>
       )}

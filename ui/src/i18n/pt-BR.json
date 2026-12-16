@@ -234,7 +234,8 @@
       "durable": "durável",
       "purge": "Esvaziar",
       "purgeTitle": "Esvaziar fila",
-      "purgeDescription": "Remove as {{n}} mensagens prontas. As mensagens sem confirmação permanecem.",
+      "purgeDescription_one": "Remove a {{count}} mensagem pronta. As mensagens sem confirmação permanecem.",
+      "purgeDescription_other": "Remove as {{count}} mensagens prontas. As mensagens sem confirmação permanecem.",
       "delete": "Excluir fila",
       "deleteDescription": "Isto exclui a fila {{name}} e todas as mensagens dela. Não dá para desfazer.",
       "tabOverview": "Visão geral",
@@ -267,7 +268,8 @@
       "chooseExchange": "Escolha uma exchange",
       "chooseQueue": "Escolha uma fila",
       "submit": "Adicionar",
-      "actions": "Ações"
+      "actions": "Ações",
+      "loading": "Carregando…"
     },
     "messages": {
       "warning": "Ler devolve as mensagens à fila marcadas como reentregues e pode mudar a ordem delas. Consumidores conectados agora podem recebê-las.",
@@ -304,7 +306,8 @@
       "type": "Tipo",
       "appId": "ID do app",
       "routed": "Roteada para ao menos uma fila",
-      "notRouted": "Nenhuma fila recebeu esta mensagem: confira a routing key e os bindings"
+      "notRouted": "Nenhuma fila recebeu esta mensagem: confira a routing key e os bindings",
+      "duplicateHeader": "Dois cabeçalhos têm a mesma chave."
     },
     "exchange": {
       "loadFailed": "Não foi possível carregar a exchange",

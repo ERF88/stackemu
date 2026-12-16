@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
 import { rabbitKeys } from "../api";
@@ -288,4 +289,41 @@ it("theMessagesTabIsOneOfTheQueueTabs", async () => {
   openTab("Messages");
 
   expect(await screen.findByRole("button", { name: "Get messages" })).toBeInTheDocument();
+});
+
+it("purgeTextIsSingularForOneMessage", async () => {
+  const one = rabbitFixtures.queueDetails("invoices");
+  server.use(
+    http.get(`${base}/queues/invoices`, () =>
+      HttpResponse.json({ ...one, summary: { ...one.summary, ready: 1 } }),
+    ),
+    ...rabbitHandlers,
+  );
+  renderWithProviders(<Harness />);
+  await screen.findByRole("heading", { name: "invoices" });
+  fireEvent.click(screen.getByRole("button", { name: "Purge" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText("Removes the 1 ready message. Unacknowledged messages stay.")).toBeInTheDocument();
+});
+
+it("anUnbindErrorGoesAwayWhenTheBindingLeavesTheList", async () => {
+  let gone = false;
+  server.use(
+    http.get(`${base}/queues/invoices`, () =>
+      HttpResponse.json(rabbitFixtures.queueDetails("invoices", gone ? { bindings: [] } : {})),
+    ),
+    http.delete(`${base}/bindings`, () => problemResponse(404, "not-found", "Binding not found")),
+    ...rabbitHandlers,
+  );
+  const { queryClient } = renderWithProviders(<Harness />);
+  await screen.findByRole("heading", { name: "invoices" });
+  openTab("Bindings");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Remove binding from events to invoices with key invoice.#" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent("Binding not found");
+
+  gone = true; // someone else removed it
+  await queryClient.invalidateQueries();
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 });

@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
+import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
 import { rabbitFixtures, rabbitHandlers } from "../mocks";
@@ -133,4 +134,23 @@ it("createExchangeSendsItsType", async () => {
 
   await waitFor(() => expect(open).toBe(false));
   expect(bodies).toEqual([{ name: "audit", type: "fanout", durable: true }]);
+});
+
+it("anUnbindErrorGoesAwayWhenTheBindingLeavesTheList", async () => {
+  let gone = false;
+  server.use(
+    http.get(`${base}/exchanges/events`, () =>
+      HttpResponse.json(rabbitFixtures.exchangeDetails("events", gone ? { bindings: [] } : {})),
+    ),
+    http.delete(`${base}/bindings`, () => problemResponse(404, "not-found", "Binding not found")),
+    ...rabbitHandlers,
+  );
+  const { queryClient } = renderWithProviders(<ExchangePage exchange="events" />);
+  const row = within(await screen.findByRole("row", { name: /invoices/ }));
+  fireEvent.click(row.getByRole("button", { name: /^Remove binding/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Binding not found");
+
+  gone = true; // someone else removed it
+  await queryClient.invalidateQueries();
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 });

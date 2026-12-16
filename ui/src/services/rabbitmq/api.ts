@@ -21,6 +21,10 @@ export const rabbitKeys = {
   exchange: (name: string) => ["rabbitmq", "exchanges", name] as const,
 };
 
+/** Whether two bindings are the same one: RabbitMQ tells bindings apart by these three. */
+export const sameBinding = (a: BindingInfo, b: BindingInfo) =>
+  a.exchange === b.exchange && a.queue === b.queue && a.propertiesKey === b.propertiesKey;
+
 /** Router paths with the name as one segment: a queue name may hold "/", "?", "#" or "%". */
 export const queuePath = (name: string) => `/services/rabbitmq/queues/${encodeURIComponent(name)}`;
 export const exchangePath = (name: string) => `/services/rabbitmq/exchanges/${encodeURIComponent(name)}`;
@@ -50,6 +54,7 @@ export const useExchanges = () =>
   useQuery({
     queryKey: rabbitKeys.exchanges,
     queryFn: () => unwrap<ExchangeSummary[]>(api.GET("/api/v1/services/rabbitmq/exchanges")),
+    refetchInterval: 5000,
     retry,
   });
 

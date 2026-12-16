@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toProblem, unwrap } from "../../api";
-import { type BindingInfo, DEFAULT_EXCHANGE, rabbitKeys, useQueue } from "../api";
+import { type BindingInfo, DEFAULT_EXCHANGE, rabbitKeys, sameBinding, useQueue } from "../api";
 import { PublishDialog } from "../PublishDialog";
 import { useRateHistory } from "../useRateHistory";
 import { AddBindingDialog } from "./AddBindingDialog";
@@ -105,7 +105,7 @@ function QueueView({
               title={t("rabbitmq.queue.purgeTitle")}
               description={
                 <>
-                  <p>{t("rabbitmq.queue.purgeDescription", { n: data.summary.ready })}</p>
+                  <p>{t("rabbitmq.queue.purgeDescription", { count: data.summary.ready })}</p>
                   <MutationError mutation={purge} />
                 </>
               }
@@ -154,7 +154,10 @@ function QueueView({
             </Button>
           </div>
           <BindingsTable bindings={data.bindings} onRemove={(b) => unbind.mutate(b)} />
-          <MutationError mutation={unbind} />
+          {/* a failure stays only while its binding is listed; once gone, unmounting clears it */}
+          {unbind.variables && data.bindings.some((b) => sameBinding(b, unbind.variables)) && (
+            <MutationError mutation={unbind} />
+          )}
           <AddBindingDialog fixed={{ queue: name }} open={binding} onOpenChange={setBinding} />
         </TabsContent>
       </Tabs>
