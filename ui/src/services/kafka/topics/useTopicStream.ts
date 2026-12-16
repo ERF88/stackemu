@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "@/api/schema";
+import { toProblem } from "../../api";
 import { type StreamOptions, topicStreamUrl } from "../api";
 
 type Content = components["schemas"]["Content"];
@@ -51,8 +52,7 @@ async function refusal(url: string, signal: AbortSignal) {
       await response.body?.cancel(); // it opens now: drop this second stream
       return undefined;
     }
-    const problem: { detail?: string; title?: string } = await response.json();
-    return problem.detail ?? problem.title;
+    return toProblem(await response.json());
   } catch {
     return undefined;
   }
@@ -98,8 +98,8 @@ export function useTopicStream(topic: string, options: StreamOptions) {
     });
     source.addEventListener("failed", (event) => {
       // also how a stream ends when Kafka goes away mid-way: a service-not-ready problem
-      const problem = read<{ detail?: string; title?: string }>(event);
-      stop(problem?.detail ?? problem?.title ?? t("kafka.messages.connectionLost"));
+      const problem = read<object>(event);
+      stop(problem ? toProblem(problem) : t("kafka.messages.connectionLost"));
     });
     source.onerror = () => {
       if (opened) return stop(t("kafka.messages.connectionLost"));

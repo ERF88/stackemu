@@ -1,8 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { http } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "@/i18n";
 import { FakeEventSource } from "@/test/event-source";
+import { problemResponse } from "@/test/handlers";
 import { fakeLayout } from "@/test/layout";
+import { server } from "@/test/server";
 import { MessagesTab } from "./MessagesTab";
 import type { KafkaMessage } from "./useTopicStream";
 
@@ -219,4 +222,26 @@ it("aNewlyChosenOffsetStartIsNotFlaggedBeforeTheUserCommits", () => {
   expect(screen.queryByText("Enter an offset of 0 or more to start from it.")).not.toBeInTheDocument();
   fireEvent.keyDown(offset, { key: "Enter" });
   expect(offset).toHaveAttribute("aria-invalid", "true");
+});
+
+it("aStreamThatFailsStartsItsCauseWithTheKind", () => {
+  render(<MessagesTab topic="orders" />);
+  act(() =>
+    FakeEventSource.latest().emit("failed", {
+      type: "urn:stackemu:problem:service-not-ready",
+      detail: "Kafka is not ready",
+    }),
+  );
+  expect(screen.getByText("The service is not ready yet. Kafka is not ready")).toBeInTheDocument();
+});
+
+it("aStreamRefusedBeforeOpeningStartsItsCauseWithTheKind", async () => {
+  server.use(
+    http.get("*/api/v1/services/kafka/topics/orders/messages/stream", () =>
+      problemResponse(404, "not-found", "Topic orders not found"),
+    ),
+  );
+  render(<MessagesTab topic="orders" />);
+  act(() => FakeEventSource.latest().onerror?.());
+  await waitFor(() => expect(screen.getByText("Not found. Topic orders not found")).toBeInTheDocument());
 });

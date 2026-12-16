@@ -327,3 +327,18 @@ it("anUnbindErrorGoesAwayWhenTheBindingLeavesTheList", async () => {
   await queryClient.invalidateQueries();
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 });
+
+it("purgeTextSaysSoWhenNothingIsReady", async () => {
+  const empty = rabbitFixtures.queueDetails("invoices");
+  server.use(
+    http.get(`${base}/queues/invoices`, () =>
+      HttpResponse.json({ ...empty, summary: { ...empty.summary, ready: 0 } }),
+    ),
+    ...rabbitHandlers,
+  );
+  renderWithProviders(<Harness />);
+  await screen.findByRole("heading", { name: "invoices" });
+  fireEvent.click(screen.getByRole("button", { name: "Purge" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText("There are no ready messages to remove.")).toBeInTheDocument();
+});

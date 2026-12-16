@@ -106,7 +106,7 @@ it("anOpenFailureShowsTheProblemTheServerAnswers", async () => {
 
   act(() => FakeEventSource.latest().fail());
 
-  await waitFor(() => expect(result.current.error).toBe("Kafka is starting"));
+  await waitFor(() => expect(result.current.error).toBe("The service is not ready yet. Kafka is starting"));
   expect(result.current.state).toBe("stopped");
   expect(FakeEventSource.latest().closed).toBe(true);
   expect(FakeEventSource.instances).toHaveLength(1);
@@ -136,7 +136,7 @@ it("kafkaGoingAwayMidStreamStopsWithTheCause", () => {
   );
 
   expect(result.current.state).toBe("stopped");
-  expect(result.current.error).toBe("Kafka is stopped");
+  expect(result.current.error).toBe("The service is not ready yet. Kafka is stopped");
   expect(result.current.rows).toHaveLength(2);
   expect(FakeEventSource.latest().closed).toBe(true);
 });

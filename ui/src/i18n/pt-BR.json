@@ -234,6 +234,7 @@
       "durable": "durável",
       "purge": "Esvaziar",
       "purgeTitle": "Esvaziar fila",
+      "purgeDescription_zero": "Não há mensagens prontas para remover.",
       "purgeDescription_one": "Remove a {{count}} mensagem pronta. As mensagens sem confirmação permanecem.",
       "purgeDescription_other": "Remove as {{count}} mensagens prontas. As mensagens sem confirmação permanecem.",
       "delete": "Excluir fila",

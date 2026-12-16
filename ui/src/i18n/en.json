@@ -234,6 +234,7 @@
       "durable": "durable",
       "purge": "Purge",
       "purgeTitle": "Purge queue",
+      "purgeDescription_zero": "There are no ready messages to remove.",
       "purgeDescription_one": "Removes the {{count}} ready message. Unacknowledged messages stay.",
       "purgeDescription_other": "Removes the {{count}} ready messages. Unacknowledged messages stay.",
       "delete": "Delete queue",
