@@ -29,7 +29,13 @@ export function MessageList({
           <li key={message.messageId} className="flex flex-col gap-2 rounded-lg border p-3">
             <div className="flex items-center gap-3">
               <span className="font-mono text-xs">{message.messageId}</span>
-              <Button variant="outline" size="sm" className="ml-auto" onClick={() => onDelete(message)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto"
+                aria-label={t("aws.sqs.deleteNamed", { id: message.messageId })}
+                onClick={() => onDelete(message)}
+              >
                 {t("aws.sqs.delete")}
               </Button>
             </div>

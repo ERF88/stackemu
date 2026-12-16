@@ -133,12 +133,12 @@
       "key": "Chave",
       "value": "Valor",
       "tombstone": "Valor nulo (tombstone)",
-      "headerKey": "Chave do header",
-      "headerValue": "Valor do header",
-      "headerKeyAt": "Chave do header {{n}}",
-      "headerValueAt": "Valor do header {{n}}",
-      "addHeader": "Adicionar header",
-      "removeHeader": "Remover header {{n}}",
+      "headerKey": "Chave do cabeçalho",
+      "headerValue": "Valor do cabeçalho",
+      "headerKeyAt": "Chave do cabeçalho {{n}}",
+      "headerValueAt": "Valor do cabeçalho {{n}}",
+      "addHeader": "Adicionar cabeçalho",
+      "removeHeader": "Remover cabeçalho {{n}}",
       "producePartition": "Partição (opcional)",
       "partitionRange": "De 0 a {{max}}; deixe vazio para o Kafka escolher.",
       "send": "Enviar registro",
@@ -185,7 +185,7 @@
       "offsets": "Offsets",
       "noOffsets": "Este grupo não tem offsets confirmados.",
       "committed": "Confirmado",
-      "lag": "Lag",
+      "lag": "Atraso",
       "resetOffsets": "Redefinir offsets",
       "resetTitle": "Redefinir offsets de {{topic}}",
       "resetDescription": "O grupo {{group}} voltará a ler {{topic}} a partir da posição escolhida abaixo. Registros já lidos podem ser processados de novo.",
@@ -195,7 +195,7 @@
       "latest": "Mais recente",
       "atTime": "Um horário",
       "time": "Horário",
-      "totalLag": "Lag total",
+      "totalLag": "Atraso total",
       "partition": "Partição",
       "end": "Offset final",
       "states": {
@@ -224,7 +224,7 @@
       "durable": "durável",
       "purge": "Esvaziar",
       "purgeTitle": "Esvaziar fila",
-      "purgeDescription": "Remove as {{n}} mensagens prontas. As mensagens sem confirmação permanecem",
+      "purgeDescription": "Remove as {{n}} mensagens prontas. As mensagens sem confirmação permanecem.",
       "delete": "Excluir fila",
       "deleteDescription": "Isto exclui a fila {{name}} e todas as mensagens dela. Não dá para desfazer.",
       "tabOverview": "Visão geral",
@@ -260,7 +260,7 @@
       "actions": "Ações"
     },
     "messages": {
-      "warning": "Ler devolve as mensagens à fila marcadas como reentregues e pode mudar a ordem delas. Consumidores conectados agora podem recebê-las",
+      "warning": "Ler devolve as mensagens à fila marcadas como reentregues e pode mudar a ordem delas. Consumidores conectados agora podem recebê-las.",
       "count": "Número de mensagens",
       "get": "Ler mensagens",
       "empty": "A fila não tem mensagens.",
@@ -374,13 +374,14 @@
       "groupRequired": "Filas FIFO exigem um ID de grupo de mensagens.",
       "save": "Salvar alterações",
       "saved": "Configurações salvas",
-      "purge": "Limpar fila",
+      "purge": "Esvaziar fila",
       "purgeDescription": "Todas as mensagens de {{name}} serão removidas. Isso não pode ser desfeito.",
       "deleteQueue": "Excluir fila",
       "deleteQueueDescription": "A fila {{name}} e suas mensagens serão removidas. Isso não pode ser desfeito.",
       "createQueue": "Criar fila",
       "queueNameHint": "Termine o nome com .fifo para uma fila FIFO.",
-      "peekHint": "Espiar conta como um recebimento: depois de {{count}} recebimentos a mensagem vai para {{queue}}."
+      "peekHint": "Espiar conta como um recebimento: depois de {{count}} recebimentos a mensagem vai para {{queue}}.",
+      "deleteNamed": "Excluir mensagem {{id}}"
     },
     "sns": {
       "loadFailed": "Não foi possível carregar este tópico",
@@ -433,7 +434,9 @@
       "deleteItemDescription": "Este item será removido. Isso não pode ser desfeito.",
       "deleteTable": "Excluir tabela",
       "deleteTableDescription": "A tabela {{name}} e seus itens serão removidos. Isso não pode ser desfeito.",
-      "createTable": "Criar tabela"
+      "createTable": "Criar tabela",
+      "editNamed": "Editar item {{key}}",
+      "deleteNamed": "Excluir item {{key}}"
     },
     "message": {
       "attributeName": "Nome do atributo",

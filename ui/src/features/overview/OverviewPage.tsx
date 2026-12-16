@@ -108,7 +108,11 @@ export function OverviewPage() {
           </div>
         </Section>
         <Section title={t("overview.connections")}>
-          <ConnectionBlock connections={view.services.flatMap((s) => s.connections)} />
+          <ConnectionBlock
+            groups={view.services
+              .filter((s) => s.connections.length > 0)
+              .map((s) => ({ title: s.displayName, connections: s.connections }))}
+          />
         </Section>
         <Section title={t("activity.title")}>
           <ActivityFeed items={view.activity} />

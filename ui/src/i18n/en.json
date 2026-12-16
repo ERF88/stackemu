@@ -224,7 +224,7 @@
       "durable": "durable",
       "purge": "Purge",
       "purgeTitle": "Purge queue",
-      "purgeDescription": "Removes the {{n}} ready messages. Unacknowledged messages stay",
+      "purgeDescription": "Removes the {{n}} ready messages. Unacknowledged messages stay.",
       "delete": "Delete queue",
       "deleteDescription": "This deletes the queue {{name}} and every message in it. It cannot be undone.",
       "tabOverview": "Overview",
@@ -260,7 +260,7 @@
       "actions": "Actions"
     },
     "messages": {
-      "warning": "Reading puts messages back in the queue marked as redelivered, and may change their order. Consumers connected right now can receive them",
+      "warning": "Reading puts messages back in the queue marked as redelivered, and may change their order. Consumers connected right now can receive them.",
       "count": "Number of messages",
       "get": "Get messages",
       "empty": "The queue has no messages.",
@@ -380,7 +380,8 @@
       "deleteQueueDescription": "The queue {{name}} and its messages will be removed. This cannot be undone.",
       "createQueue": "Create queue",
       "queueNameHint": "End the name with .fifo for a FIFO queue.",
-      "peekHint": "Peeking counts as a receive: after {{count}} receives a message moves to {{queue}}."
+      "peekHint": "Peeking counts as a receive: after {{count}} receives a message moves to {{queue}}.",
+      "deleteNamed": "Delete message {{id}}"
     },
     "sns": {
       "loadFailed": "Could not load this topic",
@@ -433,7 +434,9 @@
       "deleteItemDescription": "This item will be removed. This cannot be undone.",
       "deleteTable": "Delete table",
       "deleteTableDescription": "The table {{name}} and its items will be removed. This cannot be undone.",
-      "createTable": "Create table"
+      "createTable": "Create table",
+      "editNamed": "Edit item {{key}}",
+      "deleteNamed": "Delete item {{key}}"
     },
     "message": {
       "attributeName": "Attribute name",

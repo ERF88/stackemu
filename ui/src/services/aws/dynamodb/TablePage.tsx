@@ -34,6 +34,11 @@ function ItemRow({ table, item }: { table: Table; item: Item }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: awsKeys.tables }),
   });
   const keyNames = [table.partitionKey.name, table.sortKey?.name];
+  const named = {
+    key: [item[table.partitionKey.name], ...(table.sortKey ? [item[table.sortKey.name]] : [])]
+      .map(show)
+      .join(" / "),
+  };
   const rest = Object.fromEntries(Object.entries(item).filter(([name]) => !keyNames.includes(name)));
 
   return (
@@ -42,7 +47,12 @@ function ItemRow({ table, item }: { table: Table; item: Item }) {
       {table.sortKey && <td className="py-2 pr-3">{show(item[table.sortKey.name])}</td>}
       <td className="break-all py-2 pr-3 font-mono text-xs">{JSON.stringify(rest)}</td>
       <td className="whitespace-nowrap py-2 text-right">
-        <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={t("aws.dynamodb.editNamed", named)}
+          onClick={() => setEditing(true)}
+        >
           {t("aws.dynamodb.edit")}
         </Button>{" "}
         <ConfirmDialog
@@ -56,7 +66,7 @@ function ItemRow({ table, item }: { table: Table; item: Item }) {
           confirmLabel={t("aws.dynamodb.deleteItem")}
           onConfirm={() => remove.mutateAsync()}
           trigger={
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" aria-label={t("aws.dynamodb.deleteNamed", named)}>
               {t("aws.dynamodb.delete")}
             </Button>
           }

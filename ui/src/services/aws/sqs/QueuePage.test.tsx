@@ -110,8 +110,7 @@ it("deletesAReceivedMessage", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Receive" }));
   await screen.findByText("m2");
 
-  const second = screen.getByText("m2").closest("li") as HTMLElement;
-  fireEvent.click(within(second).getByRole("button", { name: "Delete" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete message m2" }));
 
   await waitFor(() => expect(screen.queryByText("m2")).not.toBeInTheDocument());
   expect(handles).toEqual(["handle-m2"]);

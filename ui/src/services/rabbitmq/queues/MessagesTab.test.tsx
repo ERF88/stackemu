@@ -38,7 +38,7 @@ it("warnsBeforeReadingThatOrderMayChange", async () => {
 
   expect(
     await screen.findByText(
-      "Reading puts messages back in the queue marked as redelivered, and may change their order. Consumers connected right now can receive them",
+      "Reading puts messages back in the queue marked as redelivered, and may change their order. Consumers connected right now can receive them.",
     ),
   ).toBeInTheDocument();
   expect(screen.getByLabelText("Number of messages")).toHaveValue(10);

@@ -51,7 +51,7 @@ it("pagesWithLoadMore", async () => {
 
   await waitFor(() => expect(cursors).toEqual([null, "c1"]));
   await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument());
-  expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: /^Edit item/ })).toHaveLength(2);
 });
 
 it("savesEditedItem", async () => {
@@ -64,7 +64,7 @@ it("savesEditedItem", async () => {
     }),
   );
   renderWithProviders(<TablePage table="orders" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Edit item/ }));
   const dialog = await screen.findByRole("dialog");
 
   const edited = '{"id":"a","version":1,"total":99999999999999999999.999}';
@@ -77,7 +77,7 @@ it("savesEditedItem", async () => {
 it("warnsWhenKeyChanges", async () => {
   serve(`{"items":[${first}]}`);
   renderWithProviders(<TablePage table="orders" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Edit item/ }));
   const dialog = await screen.findByRole("dialog");
   const warning = "Saving with a new key creates another item; the original stays";
 
@@ -95,7 +95,7 @@ it("doesNotWarnOnOpeningAnItemWithABinaryKey", async () => {
     http.get(`${base}/orders/items`, () => json('{"items":[{"id":{"$binary":"AAE="},"n":1}]}')),
   );
   renderWithProviders(<TablePage table="orders" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Edit item/ }));
   const dialog = await screen.findByRole("dialog");
 
   expect(within(dialog).queryByText(/creates another item/)).not.toBeInTheDocument();
@@ -111,7 +111,7 @@ it("deletesWithTheExactKey", async () => {
     }),
   );
   renderWithProviders(<TablePage table="orders" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Delete item/ }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete item" }));
 
   await waitFor(() => expect(keys).toEqual(['{"id":"a","version":12345678901234567890.123}']));
@@ -125,7 +125,7 @@ it("showsValidationErrorFromServer", async () => {
     ),
   );
   renderWithProviders(<TablePage table="orders" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Edit item/ }));
   const dialog = await screen.findByRole("dialog");
 
   fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -174,9 +174,18 @@ it("showsChangedNumbersAfterARefetch", async () => {
   );
   renderWithProviders(<TablePage table="orders" />);
   expect(await screen.findByText('{"n":1}')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Edit item/ }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save" }));
 
   expect(await screen.findByText('{"n":2}')).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent("rawJSON");
+});
+
+it("namesEachRowActionAfterItsItem", async () => {
+  serve(`{"items":[${first},${second}]}`);
+  renderWithProviders(<TablePage table="orders" />);
+
+  expect(await screen.findByRole("button", { name: "Edit item a / 1" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Edit item b / 2" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Delete item b / 2" })).toBeInTheDocument();
 });

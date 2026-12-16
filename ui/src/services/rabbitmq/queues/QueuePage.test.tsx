@@ -163,7 +163,9 @@ it("purgeExplainsWhatStays", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "Purge" }));
   const dialog = within(await screen.findByRole("dialog"));
-  expect(dialog.getByText("Removes the 12 ready messages. Unacknowledged messages stay")).toBeInTheDocument();
+  expect(
+    dialog.getByText("Removes the 12 ready messages. Unacknowledged messages stay."),
+  ).toBeInTheDocument();
   expect(dialog.queryByRole("textbox")).toBeNull(); // a simple confirm, no typing
   fireEvent.click(dialog.getByRole("button", { name: "Purge queue" }));
 

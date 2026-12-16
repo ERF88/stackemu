@@ -78,7 +78,7 @@ test("SQS FIFO: send needs a group id, then receive and delete", async ({ page }
   await page.getByRole("tab", { name: "Messages" }).click();
   await page.getByRole("button", { name: "Receive" }).click();
   await expect(page.getByText(`fifo ${run}`)).toBeVisible();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: /^Delete message / }).click();
   await expect(page.getByText("No messages to show.")).toBeVisible();
 });
 
@@ -103,7 +103,7 @@ test("DynamoDB: create, edit and delete an item with a string set", async ({ pag
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(row).toContainText("vip");
 
-  await row.getByRole("button", { name: "Delete", exact: true }).click();
+  await row.getByRole("button", { name: /^Delete item c1/ }).click();
   await confirm(page, "Delete item");
   await expect(page.getByRole("row", { name: /c1/ })).toHaveCount(0);
 });

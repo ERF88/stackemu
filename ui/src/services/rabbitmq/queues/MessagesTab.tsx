@@ -111,11 +111,12 @@ export function MessagesTab({ queue }: { queue: string }) {
         {t("rabbitmq.messages.warning")}
       </p>
       <div className="flex items-end gap-3">
-        <div className="flex w-28 flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-count`}>{t("rabbitmq.messages.count")}</Label>
           <Input
             id={`${id}-count`}
             type="number"
+            className="w-28"
             min={1}
             max={MAX_COUNT}
             value={count}
