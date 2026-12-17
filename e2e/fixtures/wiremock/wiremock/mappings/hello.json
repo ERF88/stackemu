@@ -1,0 +1,1 @@
+{"name": "Hello", "request": {"method": "GET", "urlPath": "/hello"}, "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "bodyFileName": "hello.json"}}

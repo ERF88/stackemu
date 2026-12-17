@@ -38,7 +38,7 @@ Testcontainers usa. Leia o [SECURITY.pt-BR.md](SECURITY.pt-BR.md) para entender 
 | AWS (S3, SQS, SNS, DynamoDB) | MiniStack | 4566 | disponível |
 | Apache Kafka | `apache/kafka` (KRaft) | 9092 | disponível |
 | RabbitMQ | `rabbitmq` | 5672 | disponível |
-| WireMock | `wiremock/wiremock` | 8089 | chega no M4 |
+| WireMock | `wiremock/wiremock` | 8089 | disponível |
 
 ## Documentação
 
@@ -47,6 +47,7 @@ Testcontainers usa. Leia o [SECURITY.pt-BR.md](SECURITY.pt-BR.md) para entender 
 - [AWS](docs/pt-BR/services/aws.md)
 - [Kafka](docs/pt-BR/services/kafka.md)
 - [RabbitMQ](docs/pt-BR/services/rabbitmq.md)
+- [WireMock](docs/pt-BR/services/wiremock.md)
 - [Arquitetura](docs/architecture.md) e [decisões](docs/adr/) (em inglês)
 - [Design system](docs/design-system.md) (em inglês)
 - [Como contribuir](CONTRIBUTING.pt-BR.md) · [Segurança](SECURITY.pt-BR.md) · [Código de conduta](CODE_OF_CONDUCT.md)

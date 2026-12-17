@@ -1,0 +1,7 @@
+version: 1
+# examples/wiremock with its own project name and a non-default port, so the run keeps clear of a developer's WireMock on 8089
+project: e2e-wiremock
+services:
+  wiremock:
+    port: 38089
+    mappings: ./wiremock

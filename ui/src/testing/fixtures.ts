@@ -42,7 +42,7 @@ export const services: ServiceView[] = [
     displayName: "WireMock",
     color: "#7c3aed",
     status: "degraded",
-    image: "wiremock/wiremock:3.13.1",
+    image: "wiremock/wiremock:3.13.3-alpine",
     failure: { cause: "PROVISIONING_FAILED", detail: "mappings/orders.json" },
   }),
 ];
