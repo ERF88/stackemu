@@ -36,7 +36,7 @@ class WireMockModuleTest {
     assertThat(container.image())
         .isEqualTo(
             "wiremock/wiremock:3.13.3-alpine@sha256:4bba8a13dcdbd2e822f204fc3920527655db766e43758f91e5a65a2dbe5fbea2");
-    assertThat(container.ports()).containsExactly(new PortSpec("http", 8089, 8080));
+    assertThat(container.ports()).containsExactly(new PortSpec("http", 8080, 8089));
     assertThat(container.env()).isEmpty();
     assertThat(container.command())
         .containsExactly(

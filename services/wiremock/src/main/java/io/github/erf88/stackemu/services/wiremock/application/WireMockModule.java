@@ -35,7 +35,7 @@ public class WireMockModule implements ServiceModule {
           "#059669",
           new ContainerSpec(
               "wiremock/wiremock:3.13.3-alpine@sha256:4bba8a13dcdbd2e822f204fc3920527655db766e43758f91e5a65a2dbe5fbea2",
-              List.of(new PortSpec(HTTP, 8089, 8080)),
+              List.of(new PortSpec(HTTP, 8080, 8089)),
               Map.of(),
               List.of(
                   "--root-dir=" + DATA_PATH,
