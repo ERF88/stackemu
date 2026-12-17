@@ -287,81 +287,6 @@
           }
         }
       },
-      "JsonNode" : {
-        "type" : "object",
-        "properties" : {
-          "empty" : {
-            "type" : "boolean"
-          },
-          "valueNode" : {
-            "type" : "boolean"
-          },
-          "containerNode" : {
-            "type" : "boolean"
-          },
-          "missingNode" : {
-            "type" : "boolean"
-          },
-          "array" : {
-            "type" : "boolean"
-          },
-          "object" : {
-            "type" : "boolean"
-          },
-          "nodeType" : {
-            "$ref" : "#/components/schemas/JsonNodeType"
-          },
-          "pojo" : {
-            "type" : "boolean"
-          },
-          "number" : {
-            "type" : "boolean"
-          },
-          "integralNumber" : {
-            "type" : "boolean"
-          },
-          "floatingPointNumber" : {
-            "type" : "boolean"
-          },
-          "short" : {
-            "type" : "boolean"
-          },
-          "int" : {
-            "type" : "boolean"
-          },
-          "long" : {
-            "type" : "boolean"
-          },
-          "float" : {
-            "type" : "boolean"
-          },
-          "double" : {
-            "type" : "boolean"
-          },
-          "bigDecimal" : {
-            "type" : "boolean"
-          },
-          "bigInteger" : {
-            "type" : "boolean"
-          },
-          "textual" : {
-            "type" : "boolean"
-          },
-          "boolean" : {
-            "type" : "boolean"
-          },
-          "null" : {
-            "type" : "boolean"
-          },
-          "binary" : {
-            "type" : "boolean"
-          }
-        }
-      },
-      "JsonNodeType" : {
-        "type" : "string",
-        "enum" : [ "ARRAY", "BINARY", "BOOLEAN", "MISSING", "NULL", "NUMBER", "OBJECT", "POJO", "STRING" ]
-      },
       "KafkaMessage" : {
         "type" : "object",
         "required" : [ "partition", "offset", "timestamp", "headers" ],
@@ -516,6 +441,33 @@
           },
           "appId" : {
             "type" : "string"
+          }
+        }
+      },
+      "MockSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "urlKind" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fromFolder" : {
+            "type" : "boolean"
           }
         }
       },
@@ -2931,7 +2883,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/JsonNode"
+                    "$ref" : "#/components/schemas/MockSummary"
                   }
                 }
               }
@@ -2939,6 +2891,135 @@
           }
         },
         "summary" : "List"
+      },
+      "post" : {
+        "tags" : [ "WireMock mocks" ],
+        "requestBody" : {
+          "description" : "A WireMock stub mapping",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "The mapping as stored",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Create"
+      }
+    },
+    "/api/v1/services/wiremock/mocks/export" : {
+      "get" : {
+        "tags" : [ "WireMock mocks" ],
+        "responses" : {
+          "200" : {
+            "description" : "Every mock, ready to import into any WireMock",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Export"
+      }
+    },
+    "/api/v1/services/wiremock/mocks/{id}" : {
+      "put" : {
+        "tags" : [ "WireMock mocks" ],
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "description" : "A WireMock stub mapping",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "The mapping as stored",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Update"
+      },
+      "get" : {
+        "tags" : [ "WireMock mocks" ],
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "A WireMock stub mapping",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Mock"
+      },
+      "delete" : {
+        "tags" : [ "WireMock mocks" ],
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete"
       }
     }
   },
