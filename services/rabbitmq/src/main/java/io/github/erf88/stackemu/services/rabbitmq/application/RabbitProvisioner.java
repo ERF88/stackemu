@@ -11,6 +11,7 @@ import io.github.erf88.stackemu.core.module.ServiceConnection;
 import io.github.erf88.stackemu.services.rabbitmq.domain.RabbitSettings;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Map;
 
@@ -24,7 +25,8 @@ public class RabbitProvisioner implements Provisioner {
       new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
   @Override
-  public ProvisionReport provision(ServiceConnection connection, JsonNode settings) {
+  public ProvisionReport provision(
+      ServiceConnection connection, JsonNode settings, Path projectDir) {
     RabbitSettings declared;
     try {
       declared = JSON.treeToValue(settings, RabbitSettings.class);

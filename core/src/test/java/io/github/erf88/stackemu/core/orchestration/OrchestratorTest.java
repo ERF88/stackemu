@@ -67,6 +67,15 @@ class OrchestratorTest {
   }
 
   @Test
+  void provisionerReceivesTheProjectDirectory() throws Exception {
+    var orchestrator = orchestrator(false, alpha);
+
+    await(orchestrator, project("shop", true, service("alpha")));
+
+    assertThat(alpha.provisionedIn()).containsExactly(Configs.DIRECTORY);
+  }
+
+  @Test
   void startsDeclaredServiceAndBecomesReady() throws Exception {
     var orchestrator = orchestrator(false, alpha);
 

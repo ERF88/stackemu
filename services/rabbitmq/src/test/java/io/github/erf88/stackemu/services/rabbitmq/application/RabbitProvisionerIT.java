@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.erf88.stackemu.core.module.ProvisionReport;
 import io.github.erf88.stackemu.core.module.ServiceConnection;
 import io.github.erf88.stackemu.services.rabbitmq.TestRabbit;
+import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -136,6 +137,6 @@ class RabbitProvisionerIT {
 
   private static ProvisionReport provision(String json) throws Exception {
     JsonNode settings = JSON.readTree(json);
-    return new RabbitProvisioner().provision(connection, settings);
+    return new RabbitProvisioner().provision(connection, settings, Path.of("."));
   }
 }

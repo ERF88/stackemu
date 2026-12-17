@@ -11,6 +11,7 @@ import io.github.erf88.stackemu.services.aws.domain.AwsSettings.TableDecl;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +31,8 @@ public class AwsProvisioner implements Provisioner {
       new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
   @Override
-  public ProvisionReport provision(ServiceConnection connection, JsonNode settings) {
+  public ProvisionReport provision(
+      ServiceConnection connection, JsonNode settings, Path projectDir) {
     var endpoint = connection.internal().get(AwsModule.PORT);
     try (var aws =
         AwsClients.connect(URI.create("http://" + endpoint.host() + ":" + endpoint.port()))) {

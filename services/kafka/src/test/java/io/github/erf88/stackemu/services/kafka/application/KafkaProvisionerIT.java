@@ -8,6 +8,7 @@ import io.github.erf88.stackemu.core.module.Endpoint;
 import io.github.erf88.stackemu.core.module.ProvisionReport;
 import io.github.erf88.stackemu.core.module.ServiceConnection;
 import io.github.erf88.stackemu.services.kafka.TestKafka;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.apache.kafka.clients.admin.NewTopic;
@@ -134,7 +135,7 @@ class KafkaProvisionerIT {
 
   private static ProvisionReport provision(String json) throws Exception {
     JsonNode settings = JSON.readTree(json);
-    return new KafkaProvisioner().provision(connection, settings);
+    return new KafkaProvisioner().provision(connection, settings, Path.of("."));
   }
 
   private static int partitions(String topic) {

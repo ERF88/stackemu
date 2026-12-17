@@ -11,6 +11,7 @@ import io.github.erf88.stackemu.core.module.Provisioner;
 import io.github.erf88.stackemu.core.module.ServiceConnection;
 import io.github.erf88.stackemu.core.module.ServiceDescriptor;
 import io.github.erf88.stackemu.core.module.ServiceModule;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ public final class FakeModule implements ServiceModule {
   private final String primaryPort;
   private final ServiceDescriptor descriptor;
   private final List<ServiceConnection> provisioned = new CopyOnWriteArrayList<>();
+  private final List<Path> provisionedIn = new CopyOnWriteArrayList<>();
   private volatile ProvisionReport report = new ProvisionReport(List.of(), List.of(), List.of());
 
   public FakeModule(String id, int containerPort, int hostPort) {
@@ -105,6 +107,11 @@ public final class FakeModule implements ServiceModule {
     return provisioned;
   }
 
+  /** The project directory each provisioning received. */
+  public List<Path> provisionedIn() {
+    return provisionedIn;
+  }
+
   @Override
   public ServiceDescriptor descriptor() {
     return descriptor;
@@ -123,8 +130,9 @@ public final class FakeModule implements ServiceModule {
 
   @Override
   public Provisioner provisioner() {
-    return (connection, settings) -> {
+    return (connection, settings, projectDir) -> {
       provisioned.add(connection);
+      provisionedIn.add(projectDir);
       return report;
     };
   }

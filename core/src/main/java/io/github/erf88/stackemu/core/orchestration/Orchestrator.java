@@ -353,7 +353,11 @@ public final class Orchestrator {
     }
     List<ConnectionInfo> connections = service.module().connections(connection);
     try {
-      var report = service.module().provisioner().provision(connection, service.settings().body());
+      var report =
+          service
+              .module()
+              .provisioner()
+              .provision(connection, service.settings().body(), current.directory());
       if (!report.failed().isEmpty()) {
         degrade(id, String.join(", ", report.failed()), image, connections);
         return;

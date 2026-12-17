@@ -80,7 +80,7 @@ public final class DesiredStateFactory {
                   labels),
               hash));
     }
-    return new DesiredState(config.project(), network, services);
+    return new DesiredState(config.project(), network, services, config.directory());
   }
 
   private ContainerRequest request(

@@ -114,6 +114,17 @@ class ConfigLoaderTest {
   }
 
   @Test
+  void configKnowsItsDirectory() throws IOException {
+    var project = Files.createDirectories(dir.resolve("a").resolve("..").resolve("p"));
+    Files.writeString(project.resolve("stackemu.yaml"), "version: 1\nproject: shop\n");
+
+    var result = loader.load(project);
+
+    assertThat(((ConfigResult.Loaded) result).config().directory())
+        .isEqualTo(dir.resolve("p").toAbsolutePath().normalize());
+  }
+
+  @Test
   void crlfFilesLoad() throws IOException {
     assertThat(load("version: 1\r\nproject: shop\r\n")).isInstanceOf(ConfigResult.Loaded.class);
   }

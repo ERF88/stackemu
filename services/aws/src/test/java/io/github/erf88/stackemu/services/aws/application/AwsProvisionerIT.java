@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.erf88.stackemu.core.module.Endpoint;
 import io.github.erf88.stackemu.core.module.ServiceConnection;
 import io.github.erf88.stackemu.services.aws.MiniStack;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
@@ -61,7 +62,7 @@ class AwsProvisionerIT {
 
   @Test
   void createsEveryDeclaredResource() throws Exception {
-    var report = new AwsProvisioner().provision(connection, JSON.readTree(EXAMPLE));
+    var report = new AwsProvisioner().provision(connection, JSON.readTree(EXAMPLE), Path.of("."));
 
     assertThat(report.failed()).isEmpty();
     assertThat(report.created())
@@ -115,9 +116,9 @@ class AwsProvisionerIT {
                 .replace("orders.fifo", "jobs.fifo")
                 .replace("events", "signals")
                 .replace("customers", "clients"));
-    provisioner.provision(connection, settings);
+    provisioner.provision(connection, settings, Path.of("."));
 
-    var report = provisioner.provision(connection, settings);
+    var report = provisioner.provision(connection, settings, Path.of("."));
 
     assertThat(report.failed()).isEmpty();
     assertThat(report.created()).isEmpty();
@@ -136,7 +137,7 @@ class AwsProvisionerIT {
               "sns": { "topics": [{ "name": "alerts", "subscriptions": [{ "queue": "ghost" }] }] } }
             """);
 
-    var report = new AwsProvisioner().provision(connection, settings);
+    var report = new AwsProvisioner().provision(connection, settings, Path.of("."));
 
     assertThat(report.failed()).containsExactly("alerts→ghost: queue ghost does not exist");
     assertThat(report.created()).containsExactlyInAnyOrder("isolated", "alerts");

@@ -10,6 +10,7 @@ import io.github.erf88.stackemu.services.kafka.domain.KafkaSettings;
 import io.github.erf88.stackemu.services.kafka.domain.KafkaSettings.TopicDecl;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -29,7 +30,8 @@ public class KafkaProvisioner implements Provisioner {
       new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
   @Override
-  public ProvisionReport provision(ServiceConnection connection, JsonNode settings) {
+  public ProvisionReport provision(
+      ServiceConnection connection, JsonNode settings, Path projectDir) {
     var endpoint = connection.internal().get(KafkaModule.PORT);
     try (var kafka = KafkaClients.connect(endpoint.host() + ":" + endpoint.port())) {
       return provision(kafka, JSON.treeToValue(settings, KafkaSettings.class).topics());

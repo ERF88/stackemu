@@ -58,7 +58,8 @@ public final class ConfigLoader {
               .map(ConfigLoader::error)
               .sorted(Comparator.comparing(ConfigError::path))
               .toList());
-    return new ConfigResult.Loaded(config((ObjectNode) document));
+    return new ConfigResult.Loaded(
+        config((ObjectNode) document, projectDir.toAbsolutePath().normalize()));
   }
 
   /**
@@ -91,7 +92,7 @@ public final class ConfigLoader {
     return location.startsWith("$.") ? location.substring(2) : location;
   }
 
-  private static ProjectConfig config(ObjectNode document) {
+  private static ProjectConfig config(ObjectNode document, Path directory) {
     var services = new LinkedHashMap<String, ServiceSettings>();
     document
         .path("services")
@@ -113,6 +114,7 @@ public final class ConfigLoader {
         document.get("version").asInt(),
         document.get("project").asText(),
         services,
-        document.path("persistence").asBoolean(true));
+        document.path("persistence").asBoolean(true),
+        directory);
   }
 }
