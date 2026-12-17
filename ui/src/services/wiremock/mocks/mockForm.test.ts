@@ -101,7 +101,7 @@ it("applyChoosesJsonBodyOrBody", () => {
   expect((applyForm(base, { ...form, body: '{"a":1}' }).response as Mapping).jsonBody).toEqual({ a: 1 });
   expect(applyForm(base, { ...form, body: '{"a":1}' }).response).not.toHaveProperty("body");
   const text = applyForm({ request: {}, response: { jsonBody: { a: 1 } } }, { ...form, body: "plain text" });
-  expect(text.response).toEqual({ status: 200, body: "plain text" });
+  expect(text.response).toEqual({ body: "plain text" });
   expect(applyForm(base, { ...form, body: "" }).response).toEqual({ status: 200 });
   expect(applyForm({ name: "x", request: {}, response: {} }, { ...form, name: "" })).not.toHaveProperty(
     "name",
@@ -125,4 +125,21 @@ it("bodyIsLockedForBodyFiles", () => {
   const base: Mapping = { response: { status: 200, bodyFileName: "a.json" } };
   const saved = applyForm(base, { ...toForm(base).form, status: 201, body: "ignored" });
   expect(saved.response).toEqual({ status: 201, bodyFileName: "a.json" });
+});
+
+it("applyLeavesAnUntouchedTextBodyAlone", () => {
+  for (const body of ['{"id":1}', "42", "null", "  ", "12345678901234567890", '{ "a" :  1 }']) {
+    const original: Mapping = { request: { method: "GET", url: "/x" }, response: { status: 200, body } };
+    const { form } = toForm(original);
+
+    expect(applyForm(original, form)).toEqual(original); // opening the JSON tab changes nothing
+    const saved = applyForm(original, { ...form, status: 201 });
+    expect(saved.response).toEqual({ status: 201, body });
+  }
+});
+
+it("applyLeavesOtherUntouchedFieldsAlone", () => {
+  const original: Mapping = { response: { status: 200, headers: { a: "1" } } };
+  const saved = applyForm(original, toForm(original).form);
+  expect(JSON.stringify(saved)).toBe(JSON.stringify(original));
 });

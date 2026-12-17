@@ -75,31 +75,40 @@ const parseJson = (text: string): { value: unknown } | undefined => {
   }
 };
 
-/** A copy of `m` where only what the form shows changed. */
+/** A copy of `m` where only what the form changed differs: a field left as `toForm` showed it is not written back. */
 export function applyForm(m: Mapping, f: MockForm): Mapping {
   const result = structuredClone(m);
-  if (f.name.trim() === "") delete result.name;
-  else result.name = f.name;
+  const shown = toForm(m).form;
+  const changed = <K extends keyof MockForm>(...keys: K[]) =>
+    keys.some((key) => JSON.stringify(f[key]) !== JSON.stringify(shown[key]));
 
-  const request = record(result.request);
-  for (const kind of URL_KINDS.filter((kind) => kind !== f.urlKind)) delete request[kind];
-  if (f.url === "") delete request[f.urlKind];
-  else request[f.urlKind] = f.url;
-  if (f.method === "ANY" && request.method === undefined) delete request.method;
-  else request.method = f.method;
-  result.request = request;
+  if (changed("name")) {
+    if (f.name.trim() === "") delete result.name;
+    else result.name = f.name;
+  }
+
+  if (changed("method", "urlKind", "url")) {
+    const request = record(result.request);
+    for (const kind of URL_KINDS.filter((kind) => kind !== f.urlKind)) delete request[kind];
+    if (f.url === "") delete request[f.urlKind];
+    else request[f.urlKind] = f.url;
+    if (f.method === "ANY" && request.method === undefined) delete request.method;
+    else request.method = f.method;
+    result.request = request;
+  }
 
   const response = record(result.response);
-  response.status = f.status;
-  const kept = Object.entries(record(response.headers)).filter(([, value]) => typeof value !== "string");
-  const headers = Object.fromEntries([
-    ...f.headers.filter((header) => header.name.trim() !== "").map((header) => [header.name, header.value]),
-    ...kept,
-  ]);
-  if (Object.keys(headers).length === 0) delete response.headers;
-  else response.headers = headers;
-
-  if (!bodyLocked(m)) {
+  if (changed("status")) response.status = f.status;
+  if (changed("headers")) {
+    const kept = Object.entries(record(response.headers)).filter(([, value]) => typeof value !== "string");
+    const headers = Object.fromEntries([
+      ...f.headers.filter((header) => header.name.trim() !== "").map((header) => [header.name, header.value]),
+      ...kept,
+    ]);
+    if (Object.keys(headers).length === 0) delete response.headers;
+    else response.headers = headers;
+  }
+  if (changed("body") && !bodyLocked(m)) {
     // assigning keeps a key where it was; only the key the body does not belong to goes away
     const parsed = f.body.trim() === "" ? undefined : parseJson(f.body);
     const [target, other] = parsed ? (["jsonBody", "body"] as const) : (["body", "jsonBody"] as const);
@@ -107,7 +116,7 @@ export function applyForm(m: Mapping, f: MockForm): Mapping {
     if (f.body.trim() === "") delete response[target];
     else response[target] = parsed ? parsed.value : f.body;
   }
-  result.response = response;
+  if (result.response !== undefined || Object.keys(response).length > 0) result.response = response;
   return result;
 }
 
