@@ -43,6 +43,10 @@ porta do host). Campos marcados com `*` são obrigatórios.
 | `services.rabbitmq.queues` | array |  | Filas a declarar, com seus bindings. |
 | `services.rabbitmq.image` | string |  | Imagem de contêiner a usar no lugar da padrão testada. |
 | `services.rabbitmq.port` | integer |  | Porta no host para o endpoint principal do serviço. |
+| `services.wiremock` | object |  | WireMock, com uma pasta opcional de mappings a importar na partida. |
+| `services.wiremock.mappings` | string |  | Pasta com os mappings e arquivos a importar, relativa ao diretório do projeto (não absoluta, sem segmentos ..). Contém mappings/ e __files/. |
+| `services.wiremock.image` | string |  | Imagem de contêiner a usar no lugar da padrão testada. |
+| `services.wiremock.port` | integer |  | Porta no host para o endpoint principal do serviço. |
 | `persistence` | boolean | `true` | Mantém os dados dos serviços em volumes Docker entre execuções. |
 <!-- generated:end -->
 

@@ -20,6 +20,7 @@
     <module>services/aws</module>
     <module>services/kafka</module>
     <module>services/rabbitmq</module>
+    <module>services/wiremock</module>
     <module>app</module>
   </modules>
   <properties>
@@ -92,6 +93,11 @@
       <dependency>
         <groupId>io.github.erf88.stackemu</groupId>
         <artifactId>stackemu-service-rabbitmq</artifactId>
+        <version>${revision}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.erf88.stackemu</groupId>
+        <artifactId>stackemu-service-wiremock</artifactId>
         <version>${revision}</version>
       </dependency>
       <dependency>

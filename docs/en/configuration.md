@@ -43,6 +43,10 @@ port). Fields marked `*` are required.
 | `services.rabbitmq.queues` | array |  | Queues to declare, with their bindings. |
 | `services.rabbitmq.image` | string |  | Container image to use instead of the tested default. |
 | `services.rabbitmq.port` | integer |  | Host port for the service's main endpoint. |
+| `services.wiremock` | object |  | WireMock, with an optional folder of mappings to import at start. |
+| `services.wiremock.mappings` | string |  | Folder with the mappings and files to import, relative to the project directory (not absolute, without .. segments). It holds mappings/ and __files/. |
+| `services.wiremock.image` | string |  | Container image to use instead of the tested default. |
+| `services.wiremock.port` | integer |  | Host port for the service's main endpoint. |
 | `persistence` | boolean | `true` | Keep service data in Docker volumes between runs. |
 <!-- generated:end -->
 

@@ -391,6 +391,33 @@
               "maximum" : 65535
             }
           }
+        },
+        "wiremock" : {
+          "type" : "object",
+          "description" : "WireMock, with an optional folder of mappings to import at start.",
+          "x-description-pt-BR" : "WireMock, com uma pasta opcional de mappings a importar na partida.",
+          "additionalProperties" : false,
+          "properties" : {
+            "mappings" : {
+              "type" : "string",
+              "description" : "Folder with the mappings and files to import, relative to the project directory (not absolute, without .. segments). It holds mappings/ and __files/.",
+              "x-description-pt-BR" : "Pasta com os mappings e arquivos a importar, relativa ao diretório do projeto (não absoluta, sem segmentos ..). Contém mappings/ e __files/.",
+              "minLength" : 1,
+              "pattern" : "^(?![/\\\\])(?!.*(^|[/\\\\])\\.\\.([/\\\\]|$))"
+            },
+            "image" : {
+              "type" : "string",
+              "description" : "Container image to use instead of the tested default.",
+              "x-description-pt-BR" : "Imagem de contêiner a usar no lugar da padrão testada."
+            },
+            "port" : {
+              "type" : "integer",
+              "description" : "Host port for the service's main endpoint.",
+              "x-description-pt-BR" : "Porta no host para o endpoint principal do serviço.",
+              "minimum" : 1024,
+              "maximum" : 65535
+            }
+          }
         }
       },
       "description" : "Services to run. A service is on when its key is present.",

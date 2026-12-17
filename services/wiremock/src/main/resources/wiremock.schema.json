@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "description": "WireMock, with an optional folder of mappings to import at start.",
+  "x-description-pt-BR": "WireMock, com uma pasta opcional de mappings a importar na partida.",
+  "additionalProperties": false,
+  "properties": {
+    "mappings": {
+      "type": "string",
+      "description": "Folder with the mappings and files to import, relative to the project directory (not absolute, without .. segments). It holds mappings/ and __files/.",
+      "x-description-pt-BR": "Pasta com os mappings e arquivos a importar, relativa ao diretório do projeto (não absoluta, sem segmentos ..). Contém mappings/ e __files/.",
+      "minLength": 1,
+      "pattern": "^(?![/\\\\])(?!.*(^|[/\\\\])\\.\\.([/\\\\]|$))"
+    }
+  }
+}
