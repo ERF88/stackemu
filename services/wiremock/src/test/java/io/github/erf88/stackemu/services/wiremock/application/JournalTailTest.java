@@ -85,6 +85,37 @@ class JournalTailTest {
     assertThat(ids(tail.poll())).containsExactly("b");
     assertThat(ids(tail.poll())).isEmpty();
     var query = new ArrayList<>(queries);
-    assertThat(query.get(1)).contains("since=2025-12-16T00:00:00.122Z");
+    assertThat(query.get(1)).contains("since=2025-12-15T23:59:50.123Z");
+  }
+
+  @Test
+  void anEntryAppendedLateWithAnOlderDateIsStillEmitted() {
+    var tail = new JournalTail(() -> client);
+    journal = List.of(entry("x", 1000));
+    tail.poll();
+    journal = List.of(entry("b", 3000), entry("x", 1000));
+    assertThat(ids(tail.poll())).containsExactly("b");
+    journal = List.of(entry("b", 3000), entry("a", 2000), entry("x", 1000));
+    assertThat(ids(tail.poll())).containsExactly("a");
+    assertThat(ids(tail.poll())).isEmpty();
+  }
+
+  @Test
+  void anEntryAlreadySentIsSkippedWhenReturnedAgain() {
+    var tail = new JournalTail(() -> client);
+    journal = List.of(entry("b", 2000), entry("a", 1000));
+    assertThat(ids(tail.poll())).containsExactly("a", "b");
+    assertThat(ids(tail.poll())).isEmpty();
+  }
+
+  @Test
+  void theSeenSetStaysBounded() {
+    var tail = new JournalTail(() -> client);
+    var all = new ArrayList<String>();
+    for (var i = 1; i <= 1100; i++) all.addFirst(entry("id" + i, i));
+    journal = all;
+    assertThat(tail.poll()).hasSize(1100);
+    // the oldest ids were evicted, so a stub that still returns them re-emits them
+    assertThat(ids(tail.poll())).contains("id1").doesNotContain("id1100");
   }
 }

@@ -5,22 +5,25 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Follows the journal. WireMock's {@code since} is exclusive at millisecond precision, so a poll
- * asks from one millisecond before the newest entry seen and drops the ids it already returned at
- * that millisecond: two requests logged in the same millisecond are never lost.
+ * Follows the journal. WireMock stamps {@code loggedDate} when a request arrives but appends it to
+ * the journal once the response is rendered, so a slow request can show up after a newer one. Each
+ * poll therefore asks from a lookback window before the newest entry seen and skips the ids it
+ * already returned (a bounded set), so neither late entries nor same-millisecond ones are lost.
  */
 public final class JournalTail {
   private static final DateTimeFormatter SINCE =
       DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
+  private static final long LOOKBACK_MS = 10_000;
+  private static final int MAX_SEEN = 1000;
 
   private final Supplier<AdminClient> client;
-  private final Set<String> seenAtCursor = new HashSet<>();
+  private final Set<String> seen = new LinkedHashSet<>(); // insertion order: oldest evicted first
   private Long cursor; // newest loggedDate seen, in epoch ms; null before the first poll
 
   public JournalTail(Supplier<AdminClient> client) {
@@ -32,23 +35,21 @@ public final class JournalTail {
     var path =
         cursor == null
             ? "requests"
-            : "requests?since=" + SINCE.format(Instant.ofEpochMilli(cursor - 1));
+            : "requests?since=" + SINCE.format(Instant.ofEpochMilli(cursor - LOOKBACK_MS));
     var entries = client.get().get(path).path("requests"); // newest first
     var fresh = new ArrayList<RequestSummary>();
     for (var i = entries.size() - 1; i >= 0; i--) {
       var summary = Journal.summarize(entries.get(i));
-      var at = summary.loggedAt().toEpochMilli();
-      if (cursor != null && at == cursor && seenAtCursor.contains(summary.id())) continue;
-      if (cursor != null && at < cursor) continue;
-      fresh.add(summary);
-    }
-    for (var summary : fresh) {
-      var at = summary.loggedAt().toEpochMilli();
-      if (cursor == null || at > cursor) {
-        cursor = at;
-        seenAtCursor.clear();
+      if (seen.add(summary.id())) {
+        fresh.add(summary);
+        var at = summary.loggedAt().toEpochMilli();
+        if (cursor == null || at > cursor) cursor = at;
       }
-      if (at == cursor) seenAtCursor.add(summary.id());
+    }
+    var excess = seen.size() - MAX_SEEN;
+    for (var it = seen.iterator(); excess-- > 0 && it.hasNext(); ) {
+      it.next();
+      it.remove();
     }
     return fresh;
   }
