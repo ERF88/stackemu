@@ -50,6 +50,10 @@ public class WireMockProvisioner implements Provisioner {
 
   private static void uploadBody(
       AdminClient admin, MappingFolder.BodyFile body, List<String> failed) {
+    if (body.error() != null) {
+      failed.add("__files/" + body.path() + ": " + body.error());
+      return;
+    }
     try {
       admin.putBytes("files/" + encoded(body.path()), Files.readAllBytes(body.file()));
     } catch (AdminException e) {

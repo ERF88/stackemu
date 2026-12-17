@@ -21,12 +21,13 @@ import java.util.stream.Stream;
  */
 public final class MappingFolder {
   private static final ObjectMapper JSON = new ObjectMapper();
+  private static final String OUTSIDE = ": is outside the project directory";
 
   /** One mapping file. {@code error} is null when it was readable. */
   public record MappingFile(String path, List<ObjectNode> mappings, String error) {}
 
   /** One body file, {@code path} relative to {@code __files}. */
-  public record BodyFile(String path, Path file) {}
+  public record BodyFile(String path, Path file, String error) {}
 
   private final String problem;
   private final List<MappingFile> files;
@@ -48,17 +49,36 @@ public final class MappingFolder {
       return failed(mappings + ": is not a valid path");
     }
     if (!folder.startsWith(root)) {
-      return failed(mappings + ": is outside the project directory");
+      return failed(mappings + OUTSIDE);
     }
     if (!Files.isDirectory(folder)) return failed(mappings + ": folder not found");
+    Path realRoot;
+    Path realFolder;
+    try {
+      realRoot = root.toRealPath();
+      realFolder = folder.toRealPath();
+    } catch (IOException e) {
+      return failed(mappings + ": folder not found");
+    }
+    if (!realFolder.startsWith(realRoot)) return failed(mappings + OUTSIDE);
     var files = new ArrayList<MappingFile>();
-    for (var file : regularFiles(folder.resolve("mappings"))) {
-      var relative = relative(folder.resolve("mappings"), file);
-      if (relative.endsWith(".json")) files.add(readFile(relative, file));
+    var mappingsDir = folder.resolve("mappings");
+    for (var file : regularFiles(mappingsDir)) {
+      var relative = relative(mappingsDir, file);
+      if (!relative.endsWith(".json")) continue;
+      files.add(
+          inside(file, realRoot)
+              ? readFile(relative, file)
+              : new MappingFile(relative, List.of(), OUTSIDE.substring(2)));
     }
     var bodies = new ArrayList<BodyFile>();
-    for (var file : regularFiles(folder.resolve("__files"))) {
-      bodies.add(new BodyFile(relative(folder.resolve("__files"), file), file));
+    var filesDir = folder.resolve("__files");
+    for (var file : regularFiles(filesDir)) {
+      bodies.add(
+          new BodyFile(
+              relative(filesDir, file),
+              file,
+              inside(file, realRoot) ? null : OUTSIDE.substring(2)));
     }
     return new MappingFolder(null, files, bodies);
   }
@@ -74,6 +94,15 @@ public final class MappingFolder {
 
   public List<BodyFile> bodies() {
     return bodies;
+  }
+
+  /** Whether the file, with symlinks resolved, is inside the project. */
+  private static boolean inside(Path file, Path realRoot) {
+    try {
+      return file.toRealPath().startsWith(realRoot);
+    } catch (IOException e) {
+      return false;
+    }
   }
 
   private static MappingFolder failed(String problem) {

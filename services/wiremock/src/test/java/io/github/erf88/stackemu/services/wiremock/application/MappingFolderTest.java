@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -109,6 +110,36 @@ class MappingFolderTest {
     assertThat(folder.bodies())
         .extracting(MappingFolder.BodyFile::path)
         .containsExactly("sub/a.json", "top.txt");
+  }
+
+  @Test
+  void symlinksPointingOutsideTheProjectAreRefused(@TempDir Path outside) throws IOException {
+    Files.writeString(outside.resolve("secret.json"), "{}");
+    Files.createDirectories(outside.resolve("dir/mappings"));
+    Files.writeString(outside.resolve("dir/mappings/x.json"), "{}");
+    write("wiremock/mappings/ok.json", "{}");
+    try {
+      Files.createSymbolicLink(project.resolve("linked"), outside.resolve("dir"));
+      Files.createSymbolicLink(
+          project.resolve("wiremock/mappings/leak.json"), outside.resolve("secret.json"));
+      Files.createDirectories(project.resolve("wiremock/__files"));
+      Files.createSymbolicLink(
+          project.resolve("wiremock/__files/leak.txt"), outside.resolve("secret.json"));
+    } catch (UnsupportedOperationException | IOException | SecurityException e) {
+      Assumptions.abort("symlinks are not available here: " + e);
+    }
+
+    var linkedFolder = MappingFolder.read(project, "linked");
+    var folder = MappingFolder.read(project, "wiremock");
+
+    assertThat(linkedFolder.problem()).isEqualTo("linked: is outside the project directory");
+    assertThat(folder.files())
+        .extracting(MappingFolder.MappingFile::path)
+        .containsExactly("leak.json", "ok.json");
+    assertThat(folder.files().get(0).error()).isEqualTo("is outside the project directory");
+    assertThat(folder.files().get(0).mappings()).isEmpty();
+    assertThat(folder.files().get(1).error()).isNull();
+    assertThat(folder.bodies().get(0).error()).isEqualTo("is outside the project directory");
   }
 
   private void write(String relative, String content) throws IOException {
