@@ -26,6 +26,7 @@ import { Route as ServicesKafkaGroupsGroupRouteImport } from './routes/services.
 import { Route as ServicesKafkaTopicsTopicRouteImport } from './routes/services.kafka.topics.$topic'
 import { Route as ServicesRabbitmqExchangesExchangeRouteImport } from './routes/services.rabbitmq.exchanges.$exchange'
 import { Route as ServicesRabbitmqQueuesQueueRouteImport } from './routes/services.rabbitmq.queues.$queue'
+import { Route as ServicesWiremockMocksMockRouteImport } from './routes/services.wiremock.mocks.$mock'
 import { Route as ServicesWiremockMocksNewRouteImport } from './routes/services.wiremock.mocks.new'
 import { Route as ServicesWiremockRequestsRequestRouteImport } from './routes/services.wiremock.requests.$request'
 
@@ -119,6 +120,12 @@ const ServicesRabbitmqQueuesQueueRoute =
     path: '/queues/$queue',
     getParentRoute: () => ServicesRabbitmqRoute,
   } as any)
+const ServicesWiremockMocksMockRoute =
+  ServicesWiremockMocksMockRouteImport.update({
+    id: '/mocks/$mock',
+    path: '/mocks/$mock',
+    getParentRoute: () => ServicesWiremockRoute,
+  } as any)
 const ServicesWiremockMocksNewRoute =
   ServicesWiremockMocksNewRouteImport.update({
     id: '/mocks/new',
@@ -150,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/services/kafka/topics/$topic': typeof ServicesKafkaTopicsTopicRoute
   '/services/rabbitmq/exchanges/$exchange': typeof ServicesRabbitmqExchangesExchangeRoute
   '/services/rabbitmq/queues/$queue': typeof ServicesRabbitmqQueuesQueueRoute
+  '/services/wiremock/mocks/$mock': typeof ServicesWiremockMocksMockRoute
   '/services/wiremock/mocks/new': typeof ServicesWiremockMocksNewRoute
   '/services/wiremock/requests/$request': typeof ServicesWiremockRequestsRequestRoute
 }
@@ -167,6 +175,7 @@ export interface FileRoutesByTo {
   '/services/kafka/topics/$topic': typeof ServicesKafkaTopicsTopicRoute
   '/services/rabbitmq/exchanges/$exchange': typeof ServicesRabbitmqExchangesExchangeRoute
   '/services/rabbitmq/queues/$queue': typeof ServicesRabbitmqQueuesQueueRoute
+  '/services/wiremock/mocks/$mock': typeof ServicesWiremockMocksMockRoute
   '/services/wiremock/mocks/new': typeof ServicesWiremockMocksNewRoute
   '/services/wiremock/requests/$request': typeof ServicesWiremockRequestsRequestRoute
 }
@@ -189,6 +198,7 @@ export interface FileRoutesById {
   '/services/kafka/topics/$topic': typeof ServicesKafkaTopicsTopicRoute
   '/services/rabbitmq/exchanges/$exchange': typeof ServicesRabbitmqExchangesExchangeRoute
   '/services/rabbitmq/queues/$queue': typeof ServicesRabbitmqQueuesQueueRoute
+  '/services/wiremock/mocks/$mock': typeof ServicesWiremockMocksMockRoute
   '/services/wiremock/mocks/new': typeof ServicesWiremockMocksNewRoute
   '/services/wiremock/requests/$request': typeof ServicesWiremockRequestsRequestRoute
 }
@@ -212,6 +222,7 @@ export interface FileRouteTypes {
     | '/services/kafka/topics/$topic'
     | '/services/rabbitmq/exchanges/$exchange'
     | '/services/rabbitmq/queues/$queue'
+    | '/services/wiremock/mocks/$mock'
     | '/services/wiremock/mocks/new'
     | '/services/wiremock/requests/$request'
   fileRoutesByTo: FileRoutesByTo
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/services/kafka/topics/$topic'
     | '/services/rabbitmq/exchanges/$exchange'
     | '/services/rabbitmq/queues/$queue'
+    | '/services/wiremock/mocks/$mock'
     | '/services/wiremock/mocks/new'
     | '/services/wiremock/requests/$request'
   id:
@@ -250,6 +262,7 @@ export interface FileRouteTypes {
     | '/services/kafka/topics/$topic'
     | '/services/rabbitmq/exchanges/$exchange'
     | '/services/rabbitmq/queues/$queue'
+    | '/services/wiremock/mocks/$mock'
     | '/services/wiremock/mocks/new'
     | '/services/wiremock/requests/$request'
   fileRoutesById: FileRoutesById
@@ -383,6 +396,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesRabbitmqQueuesQueueRouteImport
       parentRoute: typeof ServicesRabbitmqRoute
     }
+    '/services/wiremock/mocks/$mock': {
+      id: '/services/wiremock/mocks/$mock'
+      path: '/mocks/$mock'
+      fullPath: '/services/wiremock/mocks/$mock'
+      preLoaderRoute: typeof ServicesWiremockMocksMockRouteImport
+      parentRoute: typeof ServicesWiremockRoute
+    }
     '/services/wiremock/mocks/new': {
       id: '/services/wiremock/mocks/new'
       path: '/mocks/new'
@@ -454,12 +474,14 @@ const ServicesRabbitmqRouteWithChildren =
 
 interface ServicesWiremockRouteChildren {
   ServicesWiremockIndexRoute: typeof ServicesWiremockIndexRoute
+  ServicesWiremockMocksMockRoute: typeof ServicesWiremockMocksMockRoute
   ServicesWiremockMocksNewRoute: typeof ServicesWiremockMocksNewRoute
   ServicesWiremockRequestsRequestRoute: typeof ServicesWiremockRequestsRequestRoute
 }
 
 const ServicesWiremockRouteChildren: ServicesWiremockRouteChildren = {
   ServicesWiremockIndexRoute: ServicesWiremockIndexRoute,
+  ServicesWiremockMocksMockRoute: ServicesWiremockMocksMockRoute,
   ServicesWiremockMocksNewRoute: ServicesWiremockMocksNewRoute,
   ServicesWiremockRequestsRequestRoute: ServicesWiremockRequestsRequestRoute,
 }

@@ -475,7 +475,17 @@
       "mocks": "Mocks ({{count}})"
     },
     "mock": {
-      "create": "Create mock"
+      "create": "Create mock",
+      "breadcrumb": "Mocks",
+      "new": "New mock",
+      "notFound": "Mock not found",
+      "loadFailed": "Could not load the mock",
+      "fromFolder": "From the project folder",
+      "folderNotice": "This mock comes from {{source}} in the project folder. Edits last until StackEmu restarts; export to keep them.",
+      "delete": "Delete",
+      "deleteTitle": "Delete mock",
+      "deleteDescription": "{{name}} is removed from WireMock. This cannot be undone.",
+      "saved": "Saved"
     },
     "journal": {
       "title": "Requests",
@@ -522,6 +532,32 @@
       "body": "Body",
       "noBody": "No body.",
       "binary": "binary, {{count}} bytes"
+    },
+    "editor": {
+      "form": "Form",
+      "json": "JSON",
+      "name": "Name",
+      "method": "Method",
+      "urlKind": "URL type",
+      "url": "URL",
+      "urlKinds": {
+        "url": "Exact URL (path and query)",
+        "urlPath": "Exact path",
+        "urlPattern": "URL regex",
+        "urlPathPattern": "Path regex"
+      },
+      "status": "Status",
+      "headers": "Response headers",
+      "headerName": "Header name",
+      "headerValue": "Header value",
+      "addHeader": "Add header",
+      "removeHeader": "Remove header {{name}}",
+      "body": "Body",
+      "bodyLocked": "The body comes from a file or base64. Edit it in the JSON tab.",
+      "hidden": "This mock also uses {{paths}}. Edit them in the JSON tab.",
+      "jsonLabel": "Mock JSON",
+      "invalidJson": "The JSON is not valid. Fix it to go back to the form.",
+      "save": "Save"
     }
   }
 }

@@ -1,8 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NewMockPage } from "@/services/wiremock/mocks/NewMockPage";
 
-/** Placeholder until the mock form lands (Task 8), which keeps the `from` search. */
 export const Route = createFileRoute("/services/wiremock/mocks/new")({
   validateSearch: (search: Record<string, unknown>): { from?: string } =>
     typeof search.from === "string" ? { from: search.from } : {},
-  component: () => null,
+  component: NewMockRoute,
 });
+
+function NewMockRoute() {
+  const { from } = Route.useSearch();
+  // keyed so that moving to another request starts that mock afresh
+  return <NewMockPage key={from} from={from} />;
+}

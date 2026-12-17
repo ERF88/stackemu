@@ -475,7 +475,17 @@
       "mocks": "Mocks ({{count}})"
     },
     "mock": {
-      "create": "Criar mock"
+      "create": "Criar mock",
+      "breadcrumb": "Mocks",
+      "new": "Novo mock",
+      "notFound": "Mock não encontrado",
+      "loadFailed": "Não foi possível carregar o mock",
+      "fromFolder": "Da pasta do projeto",
+      "folderNotice": "Este mock vem de {{source}}, na pasta do projeto. As edições duram até o StackEmu reiniciar; exporte para guardá-las.",
+      "delete": "Excluir",
+      "deleteTitle": "Excluir mock",
+      "deleteDescription": "{{name}} é removido do WireMock. Isso não pode ser desfeito.",
+      "saved": "Salvo"
     },
     "journal": {
       "title": "Requisições",
@@ -522,6 +532,32 @@
       "body": "Corpo",
       "noBody": "Sem corpo.",
       "binary": "binário, {{count}} bytes"
+    },
+    "editor": {
+      "form": "Formulário",
+      "json": "JSON",
+      "name": "Nome",
+      "method": "Método",
+      "urlKind": "Tipo de URL",
+      "url": "URL",
+      "urlKinds": {
+        "url": "URL exata (caminho e consulta)",
+        "urlPath": "Caminho exato",
+        "urlPattern": "Regex da URL",
+        "urlPathPattern": "Regex do caminho"
+      },
+      "status": "Status",
+      "headers": "Cabeçalhos da resposta",
+      "headerName": "Nome do cabeçalho",
+      "headerValue": "Valor do cabeçalho",
+      "addHeader": "Adicionar cabeçalho",
+      "removeHeader": "Remover cabeçalho {{name}}",
+      "body": "Corpo",
+      "bodyLocked": "O corpo vem de um arquivo ou de base64. Edite-o na aba JSON.",
+      "hidden": "Este mock também usa {{paths}}. Edite-os na aba JSON.",
+      "jsonLabel": "JSON do mock",
+      "invalidJson": "O JSON não é válido. Corrija-o para voltar ao formulário.",
+      "save": "Salvar"
     }
   }
 }
