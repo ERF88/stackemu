@@ -446,6 +446,7 @@
       },
       "MockSummary" : {
         "type" : "object",
+        "required" : [ "id", "method", "url", "urlKind", "status", "fromFolder" ],
         "properties" : {
           "id" : {
             "type" : "string"

@@ -2396,14 +2396,14 @@ export interface components {
             appId?: string;
         };
         MockSummary: {
-            id?: string;
+            id: string;
             name?: string;
-            method?: string;
-            url?: string;
-            urlKind?: string;
+            method: string;
+            url: string;
+            urlKind: string;
             /** Format: int32 */
-            status?: number;
-            fromFolder?: boolean;
+            status: number;
+            fromFolder: boolean;
         };
         NewBucket: {
             name: string;
