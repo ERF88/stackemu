@@ -476,6 +476,52 @@
     },
     "mock": {
       "create": "Create mock"
+    },
+    "journal": {
+      "title": "Requests",
+      "connecting": "Connecting…",
+      "live": "● live",
+      "stopped": "Stopped",
+      "pause": "Pause",
+      "resume": "Resume",
+      "reconnect": "Reconnect",
+      "unreadable": "The stream sent data that could not be read.",
+      "connectionLost": "The connection to the stream was lost.",
+      "time": "Time",
+      "method": "Method",
+      "url": "URL",
+      "status": "Status",
+      "result": "Result",
+      "matched": "Matched",
+      "unmatched": "No match",
+      "unmatchedIcon": "Request without a matching mock",
+      "unmatchedCount_one": "{{count}} without a match",
+      "unmatchedCount_other": "{{count}} without a match",
+      "onlyUnmatched": "Only unmatched",
+      "clear": "Clear journal",
+      "clearTitle": "Clear the journal?",
+      "clearDescription": "Every logged request is removed from WireMock's journal. This cannot be undone.",
+      "emptyTitle": "No requests yet",
+      "emptyDescription": "Point your application at {{url}} and its requests show here.",
+      "emptyNoUrl": "Point your application at WireMock and its requests show here.",
+      "noneUnmatched": "Every request so far matched a mock.",
+      "createMock": "Create mock"
+    },
+    "request": {
+      "loadFailed": "Could not load the request",
+      "notFound": "Request not found",
+      "breadcrumb": "Requests",
+      "section": "Request",
+      "response": "Response",
+      "matchedBy": "Matched by",
+      "deletedMock": "{{id}} (no longer exists)",
+      "noMatch": "No mock matched",
+      "createFrom": "Create mock from this request",
+      "headers": "Headers",
+      "noHeaders": "No headers.",
+      "body": "Body",
+      "noBody": "No body.",
+      "binary": "binary, {{count}} bytes"
     }
   }
 }

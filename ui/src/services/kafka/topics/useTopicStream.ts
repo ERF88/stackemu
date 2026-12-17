@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "@/api/schema";
 import { toProblem } from "../../api";
+import { read, refusal } from "../../eventStream";
 import { type StreamOptions, topicStreamUrl } from "../api";
 
 type Content = components["schemas"]["Content"];
@@ -14,7 +15,6 @@ export type KafkaMessage = Omit<components["schemas"]["KafkaMessage"], "key" | "
 type MessageBatch = { messages: KafkaMessage[]; omitted: number };
 
 export const MAX_ROWS = 1000;
-const PROBE_TIMEOUT_MS = 5000;
 
 type Stream = {
   /** The connection these rows came from, so rows of a closed one never show for the next. */
@@ -32,31 +32,6 @@ const opening = (generation: string): Stream => ({
   omitted: 0,
   state: "connecting",
 });
-
-/** An event's JSON data, or undefined when it is not JSON. */
-function read<T>(event: Event): T | undefined {
-  try {
-    return JSON.parse((event as MessageEvent<string>).data);
-  } catch {
-    return undefined;
-  }
-}
-
-/** Why the stream URL refused to open, from the problem it answers; undefined when it does not say in time. */
-async function refusal(url: string, signal: AbortSignal) {
-  try {
-    const response = await fetch(new URL(url, globalThis.location.href), {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_TIMEOUT_MS)]),
-    });
-    if (response.ok) {
-      await response.body?.cancel(); // it opens now: drop this second stream
-      return undefined;
-    }
-    return toProblem(await response.json());
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * A topic's messages over server-sent events: the newest 1,000 rows, how many arrived and how many the server skipped.

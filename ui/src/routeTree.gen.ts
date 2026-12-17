@@ -17,6 +17,7 @@ import { Route as ServicesWiremockRouteImport } from './routes/services.wiremock
 import { Route as ServicesAwsIndexRouteImport } from './routes/services.aws.index'
 import { Route as ServicesKafkaIndexRouteImport } from './routes/services.kafka.index'
 import { Route as ServicesRabbitmqIndexRouteImport } from './routes/services.rabbitmq.index'
+import { Route as ServicesWiremockIndexRouteImport } from './routes/services.wiremock.index'
 import { Route as ServicesAwsDynamodbTableRouteImport } from './routes/services.aws.dynamodb.$table'
 import { Route as ServicesAwsS3BucketRouteImport } from './routes/services.aws.s3.$bucket'
 import { Route as ServicesAwsSnsTopicRouteImport } from './routes/services.aws.sns.$topic'
@@ -26,6 +27,7 @@ import { Route as ServicesKafkaTopicsTopicRouteImport } from './routes/services.
 import { Route as ServicesRabbitmqExchangesExchangeRouteImport } from './routes/services.rabbitmq.exchanges.$exchange'
 import { Route as ServicesRabbitmqQueuesQueueRouteImport } from './routes/services.rabbitmq.queues.$queue'
 import { Route as ServicesWiremockMocksNewRouteImport } from './routes/services.wiremock.mocks.new'
+import { Route as ServicesWiremockRequestsRequestRouteImport } from './routes/services.wiremock.requests.$request'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -66,6 +68,11 @@ const ServicesRabbitmqIndexRoute = ServicesRabbitmqIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ServicesRabbitmqRoute,
+} as any)
+const ServicesWiremockIndexRoute = ServicesWiremockIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ServicesWiremockRoute,
 } as any)
 const ServicesAwsDynamodbTableRoute =
   ServicesAwsDynamodbTableRouteImport.update({
@@ -118,6 +125,12 @@ const ServicesWiremockMocksNewRoute =
     path: '/mocks/new',
     getParentRoute: () => ServicesWiremockRoute,
   } as any)
+const ServicesWiremockRequestsRequestRoute =
+  ServicesWiremockRequestsRequestRouteImport.update({
+    id: '/requests/$request',
+    path: '/requests/$request',
+    getParentRoute: () => ServicesWiremockRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -128,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/services/aws/': typeof ServicesAwsIndexRoute
   '/services/kafka/': typeof ServicesKafkaIndexRoute
   '/services/rabbitmq/': typeof ServicesRabbitmqIndexRoute
+  '/services/wiremock/': typeof ServicesWiremockIndexRoute
   '/services/aws/dynamodb/$table': typeof ServicesAwsDynamodbTableRoute
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
   '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
@@ -137,13 +151,14 @@ export interface FileRoutesByFullPath {
   '/services/rabbitmq/exchanges/$exchange': typeof ServicesRabbitmqExchangesExchangeRoute
   '/services/rabbitmq/queues/$queue': typeof ServicesRabbitmqQueuesQueueRoute
   '/services/wiremock/mocks/new': typeof ServicesWiremockMocksNewRoute
+  '/services/wiremock/requests/$request': typeof ServicesWiremockRequestsRequestRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/services/wiremock': typeof ServicesWiremockRouteWithChildren
   '/services/aws': typeof ServicesAwsIndexRoute
   '/services/kafka': typeof ServicesKafkaIndexRoute
   '/services/rabbitmq': typeof ServicesRabbitmqIndexRoute
+  '/services/wiremock': typeof ServicesWiremockIndexRoute
   '/services/aws/dynamodb/$table': typeof ServicesAwsDynamodbTableRoute
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
   '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
@@ -153,6 +168,7 @@ export interface FileRoutesByTo {
   '/services/rabbitmq/exchanges/$exchange': typeof ServicesRabbitmqExchangesExchangeRoute
   '/services/rabbitmq/queues/$queue': typeof ServicesRabbitmqQueuesQueueRoute
   '/services/wiremock/mocks/new': typeof ServicesWiremockMocksNewRoute
+  '/services/wiremock/requests/$request': typeof ServicesWiremockRequestsRequestRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -164,6 +180,7 @@ export interface FileRoutesById {
   '/services/aws/': typeof ServicesAwsIndexRoute
   '/services/kafka/': typeof ServicesKafkaIndexRoute
   '/services/rabbitmq/': typeof ServicesRabbitmqIndexRoute
+  '/services/wiremock/': typeof ServicesWiremockIndexRoute
   '/services/aws/dynamodb/$table': typeof ServicesAwsDynamodbTableRoute
   '/services/aws/s3/$bucket': typeof ServicesAwsS3BucketRoute
   '/services/aws/sns/$topic': typeof ServicesAwsSnsTopicRoute
@@ -173,6 +190,7 @@ export interface FileRoutesById {
   '/services/rabbitmq/exchanges/$exchange': typeof ServicesRabbitmqExchangesExchangeRoute
   '/services/rabbitmq/queues/$queue': typeof ServicesRabbitmqQueuesQueueRoute
   '/services/wiremock/mocks/new': typeof ServicesWiremockMocksNewRoute
+  '/services/wiremock/requests/$request': typeof ServicesWiremockRequestsRequestRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -185,6 +203,7 @@ export interface FileRouteTypes {
     | '/services/aws/'
     | '/services/kafka/'
     | '/services/rabbitmq/'
+    | '/services/wiremock/'
     | '/services/aws/dynamodb/$table'
     | '/services/aws/s3/$bucket'
     | '/services/aws/sns/$topic'
@@ -194,13 +213,14 @@ export interface FileRouteTypes {
     | '/services/rabbitmq/exchanges/$exchange'
     | '/services/rabbitmq/queues/$queue'
     | '/services/wiremock/mocks/new'
+    | '/services/wiremock/requests/$request'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/services/wiremock'
     | '/services/aws'
     | '/services/kafka'
     | '/services/rabbitmq'
+    | '/services/wiremock'
     | '/services/aws/dynamodb/$table'
     | '/services/aws/s3/$bucket'
     | '/services/aws/sns/$topic'
@@ -210,6 +230,7 @@ export interface FileRouteTypes {
     | '/services/rabbitmq/exchanges/$exchange'
     | '/services/rabbitmq/queues/$queue'
     | '/services/wiremock/mocks/new'
+    | '/services/wiremock/requests/$request'
   id:
     | '__root__'
     | '/'
@@ -220,6 +241,7 @@ export interface FileRouteTypes {
     | '/services/aws/'
     | '/services/kafka/'
     | '/services/rabbitmq/'
+    | '/services/wiremock/'
     | '/services/aws/dynamodb/$table'
     | '/services/aws/s3/$bucket'
     | '/services/aws/sns/$topic'
@@ -229,6 +251,7 @@ export interface FileRouteTypes {
     | '/services/rabbitmq/exchanges/$exchange'
     | '/services/rabbitmq/queues/$queue'
     | '/services/wiremock/mocks/new'
+    | '/services/wiremock/requests/$request'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -297,6 +320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesRabbitmqIndexRouteImport
       parentRoute: typeof ServicesRabbitmqRoute
     }
+    '/services/wiremock/': {
+      id: '/services/wiremock/'
+      path: '/'
+      fullPath: '/services/wiremock/'
+      preLoaderRoute: typeof ServicesWiremockIndexRouteImport
+      parentRoute: typeof ServicesWiremockRoute
+    }
     '/services/aws/dynamodb/$table': {
       id: '/services/aws/dynamodb/$table'
       path: '/dynamodb/$table'
@@ -360,6 +390,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesWiremockMocksNewRouteImport
       parentRoute: typeof ServicesWiremockRoute
     }
+    '/services/wiremock/requests/$request': {
+      id: '/services/wiremock/requests/$request'
+      path: '/requests/$request'
+      fullPath: '/services/wiremock/requests/$request'
+      preLoaderRoute: typeof ServicesWiremockRequestsRequestRouteImport
+      parentRoute: typeof ServicesWiremockRoute
+    }
   }
 }
 
@@ -416,11 +453,15 @@ const ServicesRabbitmqRouteWithChildren =
   ServicesRabbitmqRoute._addFileChildren(ServicesRabbitmqRouteChildren)
 
 interface ServicesWiremockRouteChildren {
+  ServicesWiremockIndexRoute: typeof ServicesWiremockIndexRoute
   ServicesWiremockMocksNewRoute: typeof ServicesWiremockMocksNewRoute
+  ServicesWiremockRequestsRequestRoute: typeof ServicesWiremockRequestsRequestRoute
 }
 
 const ServicesWiremockRouteChildren: ServicesWiremockRouteChildren = {
+  ServicesWiremockIndexRoute: ServicesWiremockIndexRoute,
   ServicesWiremockMocksNewRoute: ServicesWiremockMocksNewRoute,
+  ServicesWiremockRequestsRequestRoute: ServicesWiremockRequestsRequestRoute,
 }
 
 const ServicesWiremockRouteWithChildren =

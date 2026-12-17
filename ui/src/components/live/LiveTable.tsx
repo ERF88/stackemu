@@ -23,6 +23,7 @@ export function LiveTable<T>({
   onPausedChange,
   label,
   renderDetail,
+  rowClassName,
   empty,
 }: {
   rows: T[];
@@ -33,6 +34,8 @@ export function LiveTable<T>({
   onPausedChange: (paused: boolean) => void;
   label: string;
   renderDetail?: (row: T) => ReactNode;
+  /** Extra classes for a row, e.g. a tint that marks it. */
+  rowClassName?: (row: T) => string | undefined;
   empty: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -194,7 +197,7 @@ export function LiveTable<T>({
                     aria-rowindex={item.index + 2}
                     aria-expanded={renderDetail ? open : undefined}
                     tabIndex={item.index === current ? 0 : -1}
-                    className={`grid gap-3 px-3 py-2 text-sm focus-visible:outline-2 ${renderDetail ? "cursor-pointer hover:bg-surface-muted" : ""}`}
+                    className={`grid gap-3 px-3 py-2 text-sm focus-visible:outline-2 ${renderDetail ? "cursor-pointer hover:bg-surface-muted" : ""} ${rowClassName?.(row) ?? ""}`}
                     style={grid}
                     onClick={renderDetail ? () => toggle(key) : undefined}
                     onKeyDown={(event) => onKeyDown(event, item.index, key)}

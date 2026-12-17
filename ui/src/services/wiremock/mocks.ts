@@ -92,10 +92,7 @@ export const wiremockFixtures = { mocks, requests, mapping, requestDetails };
 
 const base = "/api/v1/services/wiremock";
 
-/**
- * The WireMock API as the tests see it. The live stream (`requests/stream`, SSE) has no handler here:
- * the journal page (Task 7) adds the one it needs.
- */
+/** The WireMock API as the tests see it; the journal stream sends the fixture requests once and stays open. */
 export const wiremockHandlers = [
   http.get(`${base}/mocks`, () => HttpResponse.json(mocks)),
   http.post(`${base}/mocks`, async ({ request }) =>
@@ -107,6 +104,19 @@ export const wiremockHandlers = [
     HttpResponse.json({ ...((await request.json()) as Mapping), id: String(params.id) }),
   ),
   http.delete(`${base}/mocks/:id`, () => new HttpResponse(null, { status: 204 })),
+  http.get(
+    `${base}/requests/stream`,
+    () =>
+      new HttpResponse(
+        new ReadableStream({
+          start(controller) {
+            const event = `event: requests\ndata: ${JSON.stringify({ requests })}\n\n`;
+            controller.enqueue(new TextEncoder().encode(event));
+          },
+        }),
+        { headers: { "Content-Type": "text/event-stream" } },
+      ),
+  ),
   http.get(`${base}/requests/:id`, ({ params }) => HttpResponse.json(requestDetails(String(params.id)))),
   http.delete(`${base}/requests`, () => new HttpResponse(null, { status: 204 })),
 ];

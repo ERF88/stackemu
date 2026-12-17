@@ -476,6 +476,52 @@
     },
     "mock": {
       "create": "Criar mock"
+    },
+    "journal": {
+      "title": "Requisições",
+      "connecting": "Conectando…",
+      "live": "● ao vivo",
+      "stopped": "Parado",
+      "pause": "Pausar",
+      "resume": "Retomar",
+      "reconnect": "Reconectar",
+      "unreadable": "O stream enviou dados que não puderam ser lidos.",
+      "connectionLost": "A conexão com o stream foi perdida.",
+      "time": "Hora",
+      "method": "Método",
+      "url": "URL",
+      "status": "Status",
+      "result": "Resultado",
+      "matched": "Casou",
+      "unmatched": "Sem mock",
+      "unmatchedIcon": "Requisição sem mock correspondente",
+      "unmatchedCount_one": "{{count}} sem mock",
+      "unmatchedCount_other": "{{count}} sem mock",
+      "onlyUnmatched": "Só as sem mock",
+      "clear": "Limpar journal",
+      "clearTitle": "Limpar o journal?",
+      "clearDescription": "Toda requisição registrada é removida do journal do WireMock. Isso não pode ser desfeito.",
+      "emptyTitle": "Nenhuma requisição ainda",
+      "emptyDescription": "Aponte sua aplicação para {{url}} e as requisições aparecem aqui.",
+      "emptyNoUrl": "Aponte sua aplicação para o WireMock e as requisições aparecem aqui.",
+      "noneUnmatched": "Todas as requisições até agora casaram com um mock.",
+      "createMock": "Criar mock"
+    },
+    "request": {
+      "loadFailed": "Não foi possível carregar a requisição",
+      "notFound": "Requisição não encontrada",
+      "breadcrumb": "Requisições",
+      "section": "Requisição",
+      "response": "Resposta",
+      "matchedBy": "Casou com",
+      "deletedMock": "{{id}} (não existe mais)",
+      "noMatch": "Nenhum mock casou",
+      "createFrom": "Criar mock a partir desta requisição",
+      "headers": "Cabeçalhos",
+      "noHeaders": "Sem cabeçalhos.",
+      "body": "Corpo",
+      "noBody": "Sem corpo.",
+      "binary": "binário, {{count}} bytes"
     }
   }
 }
