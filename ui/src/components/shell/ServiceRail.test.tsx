@@ -67,3 +67,17 @@ it("showsRabbitMqWhenItRuns", async () => {
     "/services/rabbitmq",
   );
 });
+
+it("showsWireMockWhenItRuns", async () => {
+  server.use(
+    platformIs(
+      platform({ services: [service({ id: "wiremock", displayName: "WireMock", status: "ready" })] }),
+    ),
+  );
+  renderWithProviders(<PlatformServiceRail />, "/");
+
+  expect(await screen.findByRole("link", { name: "WireMock, Ready" })).toHaveAttribute(
+    "href",
+    "/services/wiremock",
+  );
+});

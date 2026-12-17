@@ -27,6 +27,7 @@ a StackEmu-drawn mark in the same grid, with the service's name in plain text.
 | AWS      | three stacked rounded bars (`AwsMark.tsx`, M1)                | StackEmu (own mark) | `#ea580c`                       |
 | Kafka    | two rails around a linked pair of nodes (`KafkaMark.tsx`, M2) | StackEmu (own mark) | `#7c3aed` light, `#a78bfa` dark |
 | RabbitMQ | stacked message bars feeding an arrow (`RabbitMark.tsx`, M3)  | StackEmu (own mark) | `#d97706` light, `#fbbf24` dark |
+| WireMock | a request arrow meeting its answer (`WireMockMark.tsx`, M4)   | StackEmu (own mark) | `#059669` light, `#34d399` dark |
 
 The AWS mark is a plain geometric drawing and imitates no AWS logo or product icon. Its label is the
 plain text "AWS".
@@ -36,6 +37,9 @@ Its label is the plain text "Kafka" ("Apache Kafka" where the full name is neede
 
 The RabbitMQ mark is likewise a plain geometric drawing of message bars feeding an arrow and imitates no RabbitMQ logo.
 Its label is the plain text "RabbitMQ".
+
+The WireMock mark is likewise a plain geometric drawing of a request arrow meeting its answer and imitates no WireMock logo.
+Its label is the plain text "WireMock".
 
 ## Rules for own marks
 

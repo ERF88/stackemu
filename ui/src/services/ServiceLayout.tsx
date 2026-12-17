@@ -35,12 +35,15 @@ export function ServiceLayout({
   serviceName,
   groups,
   filterLabel,
+  header,
   children,
 }: {
   serviceId: string;
   serviceName: string;
   groups: ServiceGroup[];
   filterLabel: string;
+  /** Shown above the page of the chosen resource, e.g. links that apply to the whole service. */
+  header?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -120,6 +123,7 @@ export function ServiceLayout({
         )}
       </aside>
       <div className="min-w-0 flex-1 p-4 md:p-6">
+        {header}
         <Outlet />
       </div>
       {children}

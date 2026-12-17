@@ -32,3 +32,7 @@ it("gives Kafka its violet in light and a lighter one in dark", () => {
 it("gives RabbitMQ its amber in light and a lighter one in dark", () => {
   expect(brandColor("rabbitmq")).toBe("light-dark(#d97706, #fbbf24)");
 });
+
+it("gives WireMock its green in light and a lighter one in dark", () => {
+  expect(brandColor("wiremock")).toBe("light-dark(#059669, #34d399)");
+});

@@ -2,6 +2,7 @@ import type { ComponentType, SVGProps } from "react";
 import { AwsMark } from "@/services/aws/AwsMark";
 import { KafkaMark } from "@/services/kafka/KafkaMark";
 import { RabbitMark } from "@/services/rabbitmq/RabbitMark";
+import { WireMockMark } from "@/services/wiremock/WireMockMark";
 
 /** How a service is recognized in the UI: its mark, colors, and where the mark comes from. */
 export type ServiceBrand = {
@@ -40,6 +41,14 @@ export const serviceBrands: Record<string, ServiceBrand> = {
     label: "RabbitMQ",
     color: { light: "#d97706", dark: "#fbbf24" },
     icon: RabbitMark,
+    source: "StackEmu (own mark)",
+    license: "Apache-2.0",
+  },
+  wiremock: {
+    id: "wiremock",
+    label: "WireMock",
+    color: { light: "#059669", dark: "#34d399" },
+    icon: WireMockMark,
     source: "StackEmu (own mark)",
     license: "Apache-2.0",
   },

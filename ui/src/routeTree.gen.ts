@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ServicesAwsRouteImport } from './routes/services.aws'
 import { Route as ServicesKafkaRouteImport } from './routes/services.kafka'
 import { Route as ServicesRabbitmqRouteImport } from './routes/services.rabbitmq'
+import { Route as ServicesWiremockRouteImport } from './routes/services.wiremock'
 import { Route as ServicesAwsIndexRouteImport } from './routes/services.aws.index'
 import { Route as ServicesKafkaIndexRouteImport } from './routes/services.kafka.index'
 import { Route as ServicesRabbitmqIndexRouteImport } from './routes/services.rabbitmq.index'
@@ -24,6 +25,7 @@ import { Route as ServicesKafkaGroupsGroupRouteImport } from './routes/services.
 import { Route as ServicesKafkaTopicsTopicRouteImport } from './routes/services.kafka.topics.$topic'
 import { Route as ServicesRabbitmqExchangesExchangeRouteImport } from './routes/services.rabbitmq.exchanges.$exchange'
 import { Route as ServicesRabbitmqQueuesQueueRouteImport } from './routes/services.rabbitmq.queues.$queue'
+import { Route as ServicesWiremockMocksNewRouteImport } from './routes/services.wiremock.mocks.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -43,6 +45,11 @@ const ServicesKafkaRoute = ServicesKafkaRouteImport.update({
 const ServicesRabbitmqRoute = ServicesRabbitmqRouteImport.update({
   id: '/services/rabbitmq',
   path: '/services/rabbitmq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServicesWiremockRoute = ServicesWiremockRouteImport.update({
+  id: '/services/wiremock',
+  path: '/services/wiremock',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesAwsIndexRoute = ServicesAwsIndexRouteImport.update({
@@ -105,12 +112,19 @@ const ServicesRabbitmqQueuesQueueRoute =
     path: '/queues/$queue',
     getParentRoute: () => ServicesRabbitmqRoute,
   } as any)
+const ServicesWiremockMocksNewRoute =
+  ServicesWiremockMocksNewRouteImport.update({
+    id: '/mocks/new',
+    path: '/mocks/new',
+    getParentRoute: () => ServicesWiremockRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/services/aws': typeof ServicesAwsRouteWithChildren
   '/services/kafka': typeof ServicesKafkaRouteWithChildren
   '/services/rabbitmq': typeof ServicesRabbitmqRouteWithChildren
+  '/services/wiremock': typeof ServicesWiremockRouteWithChildren
   '/services/aws/': typeof ServicesAwsIndexRoute
   '/services/kafka/': typeof ServicesKafkaIndexRoute
   '/services/rabbitmq/': typeof ServicesRabbitmqIndexRoute
@@ -122,9 +136,11 @@ export interface FileRoutesByFullPath {
   '/services/kafka/topics/$topic': typeof ServicesKafkaTopicsTopicRoute
   '/services/rabbitmq/exchanges/$exchange': typeof ServicesRabbitmqExchangesExchangeRoute
   '/services/rabbitmq/queues/$queue': typeof ServicesRabbitmqQueuesQueueRoute
+  '/services/wiremock/mocks/new': typeof ServicesWiremockMocksNewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/services/wiremock': typeof ServicesWiremockRouteWithChildren
   '/services/aws': typeof ServicesAwsIndexRoute
   '/services/kafka': typeof ServicesKafkaIndexRoute
   '/services/rabbitmq': typeof ServicesRabbitmqIndexRoute
@@ -136,6 +152,7 @@ export interface FileRoutesByTo {
   '/services/kafka/topics/$topic': typeof ServicesKafkaTopicsTopicRoute
   '/services/rabbitmq/exchanges/$exchange': typeof ServicesRabbitmqExchangesExchangeRoute
   '/services/rabbitmq/queues/$queue': typeof ServicesRabbitmqQueuesQueueRoute
+  '/services/wiremock/mocks/new': typeof ServicesWiremockMocksNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -143,6 +160,7 @@ export interface FileRoutesById {
   '/services/aws': typeof ServicesAwsRouteWithChildren
   '/services/kafka': typeof ServicesKafkaRouteWithChildren
   '/services/rabbitmq': typeof ServicesRabbitmqRouteWithChildren
+  '/services/wiremock': typeof ServicesWiremockRouteWithChildren
   '/services/aws/': typeof ServicesAwsIndexRoute
   '/services/kafka/': typeof ServicesKafkaIndexRoute
   '/services/rabbitmq/': typeof ServicesRabbitmqIndexRoute
@@ -154,6 +172,7 @@ export interface FileRoutesById {
   '/services/kafka/topics/$topic': typeof ServicesKafkaTopicsTopicRoute
   '/services/rabbitmq/exchanges/$exchange': typeof ServicesRabbitmqExchangesExchangeRoute
   '/services/rabbitmq/queues/$queue': typeof ServicesRabbitmqQueuesQueueRoute
+  '/services/wiremock/mocks/new': typeof ServicesWiremockMocksNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -162,6 +181,7 @@ export interface FileRouteTypes {
     | '/services/aws'
     | '/services/kafka'
     | '/services/rabbitmq'
+    | '/services/wiremock'
     | '/services/aws/'
     | '/services/kafka/'
     | '/services/rabbitmq/'
@@ -173,9 +193,11 @@ export interface FileRouteTypes {
     | '/services/kafka/topics/$topic'
     | '/services/rabbitmq/exchanges/$exchange'
     | '/services/rabbitmq/queues/$queue'
+    | '/services/wiremock/mocks/new'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/services/wiremock'
     | '/services/aws'
     | '/services/kafka'
     | '/services/rabbitmq'
@@ -187,12 +209,14 @@ export interface FileRouteTypes {
     | '/services/kafka/topics/$topic'
     | '/services/rabbitmq/exchanges/$exchange'
     | '/services/rabbitmq/queues/$queue'
+    | '/services/wiremock/mocks/new'
   id:
     | '__root__'
     | '/'
     | '/services/aws'
     | '/services/kafka'
     | '/services/rabbitmq'
+    | '/services/wiremock'
     | '/services/aws/'
     | '/services/kafka/'
     | '/services/rabbitmq/'
@@ -204,6 +228,7 @@ export interface FileRouteTypes {
     | '/services/kafka/topics/$topic'
     | '/services/rabbitmq/exchanges/$exchange'
     | '/services/rabbitmq/queues/$queue'
+    | '/services/wiremock/mocks/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -211,6 +236,7 @@ export interface RootRouteChildren {
   ServicesAwsRoute: typeof ServicesAwsRouteWithChildren
   ServicesKafkaRoute: typeof ServicesKafkaRouteWithChildren
   ServicesRabbitmqRoute: typeof ServicesRabbitmqRouteWithChildren
+  ServicesWiremockRoute: typeof ServicesWiremockRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -241,6 +267,13 @@ declare module '@tanstack/react-router' {
       path: '/services/rabbitmq'
       fullPath: '/services/rabbitmq'
       preLoaderRoute: typeof ServicesRabbitmqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/services/wiremock': {
+      id: '/services/wiremock'
+      path: '/services/wiremock'
+      fullPath: '/services/wiremock'
+      preLoaderRoute: typeof ServicesWiremockRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services/aws/': {
@@ -320,6 +353,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesRabbitmqQueuesQueueRouteImport
       parentRoute: typeof ServicesRabbitmqRoute
     }
+    '/services/wiremock/mocks/new': {
+      id: '/services/wiremock/mocks/new'
+      path: '/mocks/new'
+      fullPath: '/services/wiremock/mocks/new'
+      preLoaderRoute: typeof ServicesWiremockMocksNewRouteImport
+      parentRoute: typeof ServicesWiremockRoute
+    }
   }
 }
 
@@ -375,11 +415,23 @@ const ServicesRabbitmqRouteChildren: ServicesRabbitmqRouteChildren = {
 const ServicesRabbitmqRouteWithChildren =
   ServicesRabbitmqRoute._addFileChildren(ServicesRabbitmqRouteChildren)
 
+interface ServicesWiremockRouteChildren {
+  ServicesWiremockMocksNewRoute: typeof ServicesWiremockMocksNewRoute
+}
+
+const ServicesWiremockRouteChildren: ServicesWiremockRouteChildren = {
+  ServicesWiremockMocksNewRoute: ServicesWiremockMocksNewRoute,
+}
+
+const ServicesWiremockRouteWithChildren =
+  ServicesWiremockRoute._addFileChildren(ServicesWiremockRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ServicesAwsRoute: ServicesAwsRouteWithChildren,
   ServicesKafkaRoute: ServicesKafkaRouteWithChildren,
   ServicesRabbitmqRoute: ServicesRabbitmqRouteWithChildren,
+  ServicesWiremockRoute: ServicesWiremockRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -465,5 +465,17 @@
   "live": {
     "newMessages_one": "{{count}} mensagem nova",
     "newMessages_other": "{{count}} mensagens novas"
+  },
+  "wiremock": {
+    "filter": "Filtrar mocks",
+    "actions": "WireMock",
+    "requests": "Requisições",
+    "export": "Exportar",
+    "groups": {
+      "mocks": "Mocks ({{count}})"
+    },
+    "mock": {
+      "create": "Criar mock"
+    }
   }
 }
