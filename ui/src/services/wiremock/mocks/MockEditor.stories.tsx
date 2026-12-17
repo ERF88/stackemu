@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
 import { wiremockFixtures } from "../mocks";
 import { MockEditor } from "./MockEditor";
 
@@ -44,5 +44,11 @@ export const Saving: Story = { args: { saving: true } };
 export const Failed: Story = {
   args: {
     error: { title: "invalid-request", status: 400, detail: "Error parsing JSON at /request/foo: unknown" },
+  },
+};
+/** An empty status says why Save is disabled. */
+export const InvalidStatus: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.clear(within(canvasElement).getByLabelText("Status"));
   },
 };

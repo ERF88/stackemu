@@ -25,6 +25,8 @@ type Parsed = { mapping: Mapping } | { error: string };
 const SELECT =
   "h-8 w-full min-w-0 rounded-md border border-border bg-surface px-2 text-sm disabled:opacity-50";
 
+const validStatus = (status: number) => Number.isInteger(status) && status >= 100 && status <= 599;
+
 const parse = (text: string): Parsed => {
   try {
     const value: unknown = JSON.parse(text);
@@ -56,6 +58,7 @@ function FormFields({
 }) {
   const { t } = useTranslation();
   const id = useId();
+  const statusOk = validStatus(form.status);
   const methods = METHODS.includes(form.method) ? METHODS : [...METHODS, form.method];
   const setHeader = (index: number, part: Partial<MockForm["headers"][number]>) =>
     onChange({
@@ -116,8 +119,15 @@ function FormFields({
           max={599}
           className="w-28"
           value={form.status}
+          aria-invalid={!statusOk}
+          aria-describedby={statusOk ? undefined : `${id}-status-hint`}
           onChange={(event) => onChange({ ...form, status: Number(event.target.value) })}
         />
+        {!statusOk && (
+          <p id={`${id}-status-hint`} className="text-danger text-sm">
+            {t("wiremock.editor.invalidStatus")}
+          </p>
+        )}
       </Field>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 font-medium text-sm">{t("wiremock.editor.headers")}</legend>
@@ -126,19 +136,19 @@ function FormFields({
           // biome-ignore lint/suspicious/noArrayIndexKey: rows carry no id
           <div key={index} className="flex items-center gap-2">
             <Input
-              aria-label={t("wiremock.editor.headerName")}
+              aria-label={t("wiremock.editor.headerName", { n: index + 1 })}
               value={header.name}
               onChange={(event) => setHeader(index, { name: event.target.value })}
             />
             <Input
-              aria-label={t("wiremock.editor.headerValue")}
+              aria-label={t("wiremock.editor.headerValue", { n: index + 1 })}
               value={header.value}
               onChange={(event) => setHeader(index, { value: event.target.value })}
             />
             <Button
               variant="ghost"
               size="icon"
-              aria-label={t("wiremock.editor.removeHeader", { name: header.name })}
+              aria-label={t("wiremock.editor.removeHeader", { n: index + 1 })}
               onClick={() => onChange({ ...form, headers: form.headers.filter((_, at) => at !== index) })}
             >
               <X aria-hidden="true" />
@@ -187,14 +197,18 @@ export function MockEditor({
   const [form, setForm] = useState(() => toForm(initial).form);
   const [tab, setTab] = useState<Tab>("form");
   const [text, setText] = useState("");
-  const [refused, setRefused] = useState(false);
+  const problemId = useId();
 
   const parsed = parse(text);
   const hidden = toForm(base).hidden;
 
   const changeTab = (next: string) => {
     if (next === "json") {
-      const current = applyForm(base, form);
+      // an invalid status never reaches the JSON: the mock keeps the one it had
+      const current = applyForm(
+        base,
+        validStatus(form.status) ? form : { ...form, status: toForm(base).form.status },
+      );
       setBase(current);
       setText(JSON.stringify(current, null, 2));
       setTab("json");
@@ -202,7 +216,7 @@ export function MockEditor({
       setBase(parsed.mapping);
       setForm(toForm(parsed.mapping).form);
       setTab("form");
-    } else setRefused(true);
+    }
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -210,7 +224,7 @@ export function MockEditor({
     else if ("mapping" in parsed) onSave(parsed.mapping);
   };
   const problem = "error" in parsed && parsed.error;
-  const valid = tab === "form" ? Number.isInteger(form.status) && form.status >= 100 : !problem;
+  const valid = tab === "form" ? validStatus(form.status) : !problem;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -230,15 +244,12 @@ export function MockEditor({
         <TabsContent value="json" className="flex flex-col gap-2">
           <PayloadEditor
             value={text}
-            onChange={(next) => {
-              setText(next);
-              setRefused(false);
-            }}
+            onChange={setText}
             language="json"
             label={t("wiremock.editor.jsonLabel")}
           />
-          {refused && problem && (
-            <p role="alert" className="text-danger text-sm">
+          {problem && (
+            <p id={problemId} role="alert" className="text-danger text-sm">
               {t("wiremock.editor.invalidJson")}
             </p>
           )}
@@ -249,7 +260,12 @@ export function MockEditor({
           {toProblem(error)}
         </p>
       )}
-      <Button type="submit" className="self-start" disabled={saving || !valid}>
+      <Button
+        type="submit"
+        className="self-start"
+        disabled={saving || !valid}
+        aria-describedby={tab === "json" && problem ? problemId : undefined}
+      >
         {saveLabel ?? t("wiremock.editor.save")}
       </Button>
     </form>
