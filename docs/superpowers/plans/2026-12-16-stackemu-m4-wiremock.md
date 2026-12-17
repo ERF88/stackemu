@@ -33,7 +33,7 @@
 ## Global Constraints
 
 - **Image:** `wiremock/wiremock:3.13.3-alpine@sha256:4bba8a13dcdbd2e822f204fc3920527655db766e43758f91e5a65a2dbe5fbea2` (the digest Docker Hub lists for `3.13.3-alpine`, 2026-12-15).
-- **Port:** `http`: container 8080, default host 8089, published (`new PortSpec("http", 8089, 8080)`). The admin API shares this port, at `/__admin`, so it is reachable on `127.0.0.1:<port>/__admin` like the rest of StackEmu, localhost only.
+- **Port:** `http`: container 8080, default host 8089, published (`new PortSpec("http", 8080, 8089)`). The admin API shares this port, at `/__admin`, so it is reachable on `127.0.0.1:<port>/__admin` like the rest of StackEmu, localhost only.
 - **Command (Docker `Cmd`, appended by the image's entrypoint):** exactly `--root-dir=/home/wiremock`, `--max-request-journal-entries=1000`, `--disable-banner`.
 - **Data path:** `/home/wiremock` (volume `stackemu-<project>-wiremock` when `persistence: true`).
 - **Health:** `HttpCheck("http", "/__admin/health", 60s)`. It answers 200 `{"status":"healthy",…,"version":"3.13.3"}` (verified).
@@ -196,7 +196,7 @@ The M1 kinds are reused. `WireMockProblems` maps:
 - **Produces `@ApplicationScoped WireMockProblems implements ProblemTranslator`**, mapping the table in "Contracts". The `not-found` detail comes from a `NotFound` problem the operations raise (Tasks 4–5); a bare `AdminException` 404 gives "Not found in WireMock: <path>".
 
 - [ ] **Step 1: Write the failing tests.**
-  - `WireMockModuleTest.descriptorMatchesTheSpec`: id, name, colour, image with digest, ports `[PortSpec("http", 8089, 8080)]`, env empty, command exactly the three flags in "Global Constraints", data path `/home/wiremock`, `HttpCheck("http", "/__admin/health", 60s)`.
+  - `WireMockModuleTest.descriptorMatchesTheSpec`: id, name, colour, image with digest, ports `[PortSpec("http", 8080, 8089)]`, env empty, command exactly the three flags in "Global Constraints", data path `/home/wiremock`, `HttpCheck("http", "/__admin/health", 60s)`.
   - `WireMockModuleTest.connectionsGiveTheBaseUrl`: an external `localhost:38089` gives `[ConnectionInfo("wiremock.url", "Base URL", "http://localhost:38089")]`.
   - `WireMockModuleTest.schemaAcceptsTheExampleAndRefusesBadSettings`: the `services.wiremock` section of `examples/wiremock/stackemu.yaml` is valid (create it now with the content in Task 9); `{}` is valid; invalid: `{mappings: ""}`, `{mappings: 3}`, `{stubs: ./x}` (unknown property).
   - `WireMockModuleTest.schemaRefusesPathsOutsideTheProject`: invalid `/abs`, `../up`, `a/../../b`, `..`; valid `./wiremock`, `mocks`, `a/b..c`.
