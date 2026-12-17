@@ -65,9 +65,7 @@ export const useCreateMock = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (mapping: Mapping) =>
-      unwrap<Mapping>(
-        api.POST("/api/v1/services/wiremock/mocks", { body: mapping as Record<string, never> }),
-      ),
+      unwrap<Mapping>(api.POST("/api/v1/services/wiremock/mocks", { body: mapping })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: wiremockKeys.mocks }),
   });
 };
@@ -79,7 +77,7 @@ export const useUpdateMock = (id: string) => {
       unwrap<Mapping>(
         api.PUT("/api/v1/services/wiremock/mocks/{id}", {
           params: { path: { id } },
-          body: mapping as Record<string, never>,
+          body: mapping,
         }),
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: wiremockKeys.mocks }),

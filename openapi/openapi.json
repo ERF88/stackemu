@@ -2992,7 +2992,8 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "type" : "object"
+                "type" : "object",
+                "additionalProperties" : true
               }
             }
           },
@@ -3004,7 +3005,8 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "object"
+                  "type" : "object",
+                  "additionalProperties" : true
                 }
               }
             }
@@ -3025,7 +3027,8 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "object"
+                  "type" : "object",
+                  "additionalProperties" : true
                 }
               }
             }
@@ -3050,7 +3053,8 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "type" : "object"
+                "type" : "object",
+                "additionalProperties" : true
               }
             }
           },
@@ -3062,7 +3066,8 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "object"
+                  "type" : "object",
+                  "additionalProperties" : true
                 }
               }
             }
@@ -3089,7 +3094,8 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "object"
+                  "type" : "object",
+                  "additionalProperties" : true
                 }
               }
             }

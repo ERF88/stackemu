@@ -48,12 +48,16 @@ public class MockResource {
 
   @POST
   @RequestBody(
-      content = @Content(schema = @Schema(type = SchemaType.OBJECT)),
+      content =
+          @Content(
+              schema = @Schema(type = SchemaType.OBJECT, additionalProperties = Schema.True.class)),
       description = MAPPING)
   @APIResponse(
       responseCode = "201",
       description = "The mapping as stored",
-      content = @Content(schema = @Schema(type = SchemaType.OBJECT)))
+      content =
+          @Content(
+              schema = @Schema(type = SchemaType.OBJECT, additionalProperties = Schema.True.class)))
   public Response create(JsonNode mapping, UriInfo uri) {
     var body = object(mapping);
     var created = MockOperations.create(wiremock.client(), body);
@@ -70,7 +74,9 @@ public class MockResource {
   @APIResponse(
       responseCode = "200",
       description = "Every mock, ready to import into any WireMock",
-      content = @Content(schema = @Schema(type = SchemaType.OBJECT)))
+      content =
+          @Content(
+              schema = @Schema(type = SchemaType.OBJECT, additionalProperties = Schema.True.class)))
   public Response export() {
     return Response.ok(MockOperations.export(wiremock.client()))
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"wiremock-mappings.json\"")
@@ -82,7 +88,9 @@ public class MockResource {
   @APIResponse(
       responseCode = "200",
       description = MAPPING,
-      content = @Content(schema = @Schema(type = SchemaType.OBJECT)))
+      content =
+          @Content(
+              schema = @Schema(type = SchemaType.OBJECT, additionalProperties = Schema.True.class)))
   public ObjectNode mock(@PathParam("id") String id) {
     return MockOperations.get(wiremock.client(), id);
   }
@@ -90,12 +98,16 @@ public class MockResource {
   @PUT
   @Path("{id}")
   @RequestBody(
-      content = @Content(schema = @Schema(type = SchemaType.OBJECT)),
+      content =
+          @Content(
+              schema = @Schema(type = SchemaType.OBJECT, additionalProperties = Schema.True.class)),
       description = MAPPING)
   @APIResponse(
       responseCode = "200",
       description = "The mapping as stored",
-      content = @Content(schema = @Schema(type = SchemaType.OBJECT)))
+      content =
+          @Content(
+              schema = @Schema(type = SchemaType.OBJECT, additionalProperties = Schema.True.class)))
   public ObjectNode update(@PathParam("id") String id, JsonNode mapping) {
     var body = object(mapping);
     return MockOperations.update(wiremock.client(), id, body);
