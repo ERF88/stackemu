@@ -2233,6 +2233,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/services/wiremock/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Clear */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/wiremock/requests/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/event-stream": components["schemas"]["JournalBatch"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/wiremock/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Request */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequestDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2337,6 +2445,9 @@ export interface components {
         ItemPage: {
             items: unknown[];
             cursor?: string;
+        };
+        JournalBatch: {
+            requests: components["schemas"]["RequestSummary"][];
         };
         KafkaMessage: {
             /** Format: int32 */
@@ -2638,6 +2749,23 @@ export interface components {
             key: string;
             value: string;
         };
+        RequestDetails: {
+            summary: components["schemas"]["RequestSummary"];
+            requestHeaders: components["schemas"]["WireMockHeader"][];
+            requestBody?: components["schemas"]["WireMockContent"];
+            responseHeaders: components["schemas"]["WireMockHeader"][];
+            responseBody?: components["schemas"]["WireMockContent"];
+        };
+        RequestSummary: {
+            id: string;
+            loggedAt: components["schemas"]["Instant"];
+            method: string;
+            url: string;
+            /** Format: int32 */
+            status: number;
+            matched: boolean;
+            mockId?: string;
+        };
         RuntimeView: {
             available: boolean;
             detail?: string;
@@ -2698,6 +2826,14 @@ export interface components {
             partitions: number;
             /** Format: int64 */
             messages: number;
+        };
+        WireMockContent: {
+            text: string;
+            base64: boolean;
+        };
+        WireMockHeader: {
+            name: string;
+            value: string;
         };
     };
     responses: never;

@@ -57,4 +57,24 @@ class WireMockApiTest {
         .body("type", equalTo("urn:stackemu:problem:invalid-request"))
         .body("detail", equalTo("A mock must be a JSON object"));
   }
+
+  @Test
+  void journalRoutesExist() {
+    var id = "00000000-0000-0000-0000-000000000001";
+    given()
+        .get("/api/v1/services/wiremock/requests/stream")
+        .then()
+        .statusCode(409)
+        .body("type", equalTo("urn:stackemu:problem:service-not-ready"));
+    given()
+        .get("/api/v1/services/wiremock/requests/" + id)
+        .then()
+        .statusCode(409)
+        .body("type", equalTo("urn:stackemu:problem:service-not-ready"));
+    given()
+        .delete("/api/v1/services/wiremock/requests")
+        .then()
+        .statusCode(409)
+        .body("type", equalTo("urn:stackemu:problem:service-not-ready"));
+  }
 }

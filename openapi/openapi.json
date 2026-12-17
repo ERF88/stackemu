@@ -287,6 +287,18 @@
           }
         }
       },
+      "JournalBatch" : {
+        "type" : "object",
+        "required" : [ "requests" ],
+        "properties" : {
+          "requests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RequestSummary"
+            }
+          }
+        }
+      },
       "KafkaMessage" : {
         "type" : "object",
         "required" : [ "partition", "offset", "timestamp", "headers" ],
@@ -1090,6 +1102,62 @@
           }
         }
       },
+      "RequestDetails" : {
+        "type" : "object",
+        "required" : [ "summary", "requestHeaders", "responseHeaders" ],
+        "properties" : {
+          "summary" : {
+            "$ref" : "#/components/schemas/RequestSummary"
+          },
+          "requestHeaders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WireMockHeader"
+            }
+          },
+          "requestBody" : {
+            "$ref" : "#/components/schemas/WireMockContent"
+          },
+          "responseHeaders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WireMockHeader"
+            }
+          },
+          "responseBody" : {
+            "$ref" : "#/components/schemas/WireMockContent"
+          }
+        }
+      },
+      "RequestSummary" : {
+        "type" : "object",
+        "required" : [ "id", "loggedAt", "method", "url", "status", "matched" ],
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "loggedAt" : {
+            "$ref" : "#/components/schemas/Instant",
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "matched" : {
+            "type" : "boolean"
+          },
+          "mockId" : {
+            "type" : "string"
+          }
+        }
+      },
       "RuntimeView" : {
         "type" : "object",
         "required" : [ "available" ],
@@ -1270,6 +1338,30 @@
           "messages" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "WireMockContent" : {
+        "type" : "object",
+        "required" : [ "text", "base64" ],
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "base64" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "WireMockHeader" : {
+        "type" : "object",
+        "required" : [ "name", "value" ],
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
           }
         }
       }
@@ -3022,6 +3114,61 @@
         },
         "summary" : "Delete"
       }
+    },
+    "/api/v1/services/wiremock/requests" : {
+      "delete" : {
+        "tags" : [ "WireMock requests" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Clear"
+      }
+    },
+    "/api/v1/services/wiremock/requests/stream" : {
+      "get" : {
+        "tags" : [ "WireMock requests" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JournalBatch"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Stream"
+      }
+    },
+    "/api/v1/services/wiremock/requests/{id}" : {
+      "get" : {
+        "tags" : [ "WireMock requests" ],
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequestDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Request"
+      }
     }
   },
   "tags" : [ {
@@ -3044,6 +3191,8 @@
     "name" : "RabbitMQ queues"
   }, {
     "name" : "WireMock mocks"
+  }, {
+    "name" : "WireMock requests"
   } ],
   "info" : {
     "title" : "StackEmu API",
