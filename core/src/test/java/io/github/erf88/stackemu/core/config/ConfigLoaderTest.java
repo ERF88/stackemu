@@ -115,10 +115,13 @@ class ConfigLoaderTest {
 
   @Test
   void configKnowsItsDirectory() throws IOException {
-    var project = Files.createDirectories(dir.resolve("a").resolve("..").resolve("p"));
-    Files.writeString(project.resolve("stackemu.yaml"), "version: 1\nproject: shop\n");
+    // both folders exist, because Linux resolves "a/.." on disk while Windows drops it by name
+    Files.createDirectories(dir.resolve("a"));
+    Files.writeString(
+        Files.createDirectories(dir.resolve("p")).resolve("stackemu.yaml"),
+        "version: 1\nproject: shop\n");
 
-    var result = loader.load(project);
+    var result = loader.load(dir.resolve("a").resolve("..").resolve("p"));
 
     assertThat(((ConfigResult.Loaded) result).config().directory())
         .isEqualTo(dir.resolve("p").toAbsolutePath().normalize());
