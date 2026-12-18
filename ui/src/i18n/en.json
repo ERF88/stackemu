@@ -548,6 +548,7 @@
       },
       "status": "Status",
       "invalidStatus": "Status must be a whole number from 100 to 599.",
+      "repeatedHeader": "This header is already set above.",
       "headers": "Response headers",
       "headerName": "Header {{n}} name",
       "headerValue": "Header {{n}} value",

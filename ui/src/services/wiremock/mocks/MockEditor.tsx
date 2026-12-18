@@ -27,6 +27,15 @@ const SELECT =
 
 const validStatus = (status: number) => Number.isInteger(status) && status >= 100 && status <= 599;
 
+/** Whether a header row repeats a name set above it; names ignore case, and WireMock keeps only one value per name. */
+const repeatsAbove = (headers: MockForm["headers"], index: number) => {
+  const name = headers[index]?.name.trim().toLowerCase();
+  return !!name && headers.slice(0, index).some((header) => header.name.trim().toLowerCase() === name);
+};
+
+const validForm = (form: MockForm) =>
+  validStatus(form.status) && form.headers.every((_, index) => !repeatsAbove(form.headers, index));
+
 const parse = (text: string): Parsed => {
   try {
     const value: unknown = JSON.parse(text);
@@ -131,30 +140,42 @@ function FormFields({
       </Field>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 font-medium text-sm">{t("wiremock.editor.headers")}</legend>
-        {form.headers.map((header, index) => (
-          // a header row has no id and rows only leave from the end of the list or by removal, so the position is its identity
-          // biome-ignore lint/suspicious/noArrayIndexKey: rows carry no id
-          <div key={index} className="flex items-center gap-2">
-            <Input
-              aria-label={t("wiremock.editor.headerName", { n: index + 1 })}
-              value={header.name}
-              onChange={(event) => setHeader(index, { name: event.target.value })}
-            />
-            <Input
-              aria-label={t("wiremock.editor.headerValue", { n: index + 1 })}
-              value={header.value}
-              onChange={(event) => setHeader(index, { value: event.target.value })}
-            />
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("wiremock.editor.removeHeader", { n: index + 1 })}
-              onClick={() => onChange({ ...form, headers: form.headers.filter((_, at) => at !== index) })}
-            >
-              <X aria-hidden="true" />
-            </Button>
-          </div>
-        ))}
+        {form.headers.map((header, index) => {
+          const repeated = repeatsAbove(form.headers, index);
+          return (
+            // a header row has no id and rows only leave from the end of the list or by removal, so the position is its identity
+            // biome-ignore lint/suspicious/noArrayIndexKey: rows carry no id
+            <div key={index} className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <Input
+                  aria-label={t("wiremock.editor.headerName", { n: index + 1 })}
+                  value={header.name}
+                  aria-invalid={repeated}
+                  aria-describedby={repeated ? `${id}-header-${index}` : undefined}
+                  onChange={(event) => setHeader(index, { name: event.target.value })}
+                />
+                <Input
+                  aria-label={t("wiremock.editor.headerValue", { n: index + 1 })}
+                  value={header.value}
+                  onChange={(event) => setHeader(index, { value: event.target.value })}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("wiremock.editor.removeHeader", { n: index + 1 })}
+                  onClick={() => onChange({ ...form, headers: form.headers.filter((_, at) => at !== index) })}
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              </div>
+              {repeated && (
+                <p id={`${id}-header-${index}`} className="text-danger text-sm">
+                  {t("wiremock.editor.repeatedHeader")}
+                </p>
+              )}
+            </div>
+          );
+        })}
         <Button
           variant="outline"
           size="sm"
@@ -185,12 +206,15 @@ export function MockEditor({
   saving,
   error,
   saveLabel,
+  onEdit,
 }: {
   initial: Mapping;
   onSave: (mapping: Mapping) => void;
   saving: boolean;
   error?: unknown;
   saveLabel?: string;
+  /** Called on every change the user makes, so a "saved" notice can go away. */
+  onEdit?: () => void;
 }) {
   const { t } = useTranslation();
   const [base, setBase] = useState(initial);
@@ -224,7 +248,7 @@ export function MockEditor({
     else if ("mapping" in parsed) onSave(parsed.mapping);
   };
   const problem = "error" in parsed && parsed.error;
-  const valid = tab === "form" ? validStatus(form.status) : !problem;
+  const valid = tab === "form" ? validForm(form) : !problem;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -239,12 +263,22 @@ export function MockEditor({
               {t("wiremock.editor.hidden", { paths: hidden.join(", ") })}
             </p>
           )}
-          <FormFields form={form} onChange={setForm} locked={bodyLocked(base)} />
+          <FormFields
+            form={form}
+            onChange={(next) => {
+              setForm(next);
+              onEdit?.();
+            }}
+            locked={bodyLocked(base)}
+          />
         </TabsContent>
         <TabsContent value="json" className="flex flex-col gap-2">
           <PayloadEditor
             value={text}
-            onChange={setText}
+            onChange={(next) => {
+              setText(next);
+              onEdit?.();
+            }}
             language="json"
             label={t("wiremock.editor.jsonLabel")}
           />

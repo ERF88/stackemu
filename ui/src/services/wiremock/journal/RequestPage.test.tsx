@@ -4,8 +4,21 @@ import { beforeEach, expect, it } from "vitest";
 import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
-import { wiremockHandlers } from "../mocks";
+import { wiremockFixtures, wiremockHandlers } from "../mocks";
 import { RequestPage } from "./RequestPage";
+
+it("tonesTheStatusByItsClassNotByTheMatch", async () => {
+  server.use(...wiremockHandlers);
+  const details = wiremockFixtures.requestDetails("req-matched");
+  server.use(
+    http.get("/api/v1/services/wiremock/requests/req-matched", () =>
+      HttpResponse.json({ ...details, summary: { ...details.summary, status: 500 } }),
+    ),
+  );
+  renderWithProviders(<RequestPage request="req-matched" />);
+
+  expect(await screen.findByText("500")).toHaveClass("text-danger"); // a mock answering 500 is not a success
+});
 
 beforeEach(() => server.use(...wiremockHandlers));
 

@@ -18,6 +18,9 @@ import {
   type WireMockHeader,
 } from "../api";
 
+/** The badge tone of an HTTP status: whether the answer went well, not whether a mock matched. */
+const statusTone = (status: number) => (status >= 500 ? "danger" : status >= 400 ? "warning" : "success");
+
 /** The size of a base64 payload in bytes. */
 const byteLength = (base64: string) => {
   const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
@@ -137,7 +140,7 @@ export function RequestPage({ request }: { request: string }) {
         title={`${summary.method} ${summary.url}`}
         status={
           <>
-            <Badge tone={summary.matched ? "success" : "warning"}>{summary.status}</Badge>
+            <Badge tone={statusTone(summary.status)}>{summary.status}</Badge>
             <span className="text-sm text-text-muted">{time}</span>
           </>
         }

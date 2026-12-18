@@ -52,3 +52,17 @@ export const InvalidStatus: Story = {
     await userEvent.clear(within(canvasElement).getByLabelText("Status"));
   },
 };
+/** A header name set twice is flagged, since WireMock would keep only one of them. */
+export const RepeatedHeader: Story = {
+  args: {
+    initial: {
+      request: { method: "GET", url: "/twice" },
+      response: { status: 200, headers: { "Content-Type": "application/json", "X-Trace": "1" } },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const second = within(canvasElement).getByLabelText("Header 2 name");
+    await userEvent.clear(second);
+    await userEvent.type(second, "content-type");
+  },
+};

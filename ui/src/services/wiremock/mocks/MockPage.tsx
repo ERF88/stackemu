@@ -83,6 +83,7 @@ function MockView({ id }: { id: string }) {
         saving={update.isPending}
         error={update.error ?? undefined}
         onSave={(next) => update.mutate(next)}
+        onEdit={() => !update.isPending && update.reset()}
       />
       {update.isSuccess && <p role="status">{t("wiremock.mock.saved")}</p>}
     </article>

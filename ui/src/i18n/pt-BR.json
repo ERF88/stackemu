@@ -548,6 +548,7 @@
       },
       "status": "Status",
       "invalidStatus": "O status deve ser um número inteiro de 100 a 599.",
+      "repeatedHeader": "Este cabeçalho já foi definido acima.",
       "headers": "Cabeçalhos da resposta",
       "headerName": "Nome do cabeçalho {{n}}",
       "headerValue": "Valor do cabeçalho {{n}}",

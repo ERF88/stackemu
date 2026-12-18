@@ -69,3 +69,14 @@ it("numbersTheHeaderRowsInTheirLabels", async () => {
   expect(screen.getByLabelText("Header 2 value")).toHaveValue("2");
   expect(screen.getByRole("button", { name: "Remove header 2" })).toBeInTheDocument();
 });
+
+it("flagsARepeatedHeaderName", async () => {
+  render();
+  const second = await screen.findByLabelText("Header 2 name");
+
+  fireEvent.change(second, { target: { value: "a" } }); // header names ignore case
+
+  expect(second).toHaveAttribute("aria-invalid", "true");
+  expect(second).toHaveAccessibleDescription("This header is already set above.");
+  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+});

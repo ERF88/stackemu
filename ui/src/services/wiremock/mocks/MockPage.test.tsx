@@ -6,7 +6,7 @@ import { problemResponse } from "@/test/handlers";
 import { server } from "@/test/server";
 import { renderWithProviders } from "@/testing/render";
 import type { Mapping } from "../api";
-import { wiremockHandlers } from "../mocks";
+import { wiremockFixtures, wiremockHandlers } from "../mocks";
 import { MockPage } from "./MockPage";
 
 const base = "/api/v1/services/wiremock/mocks";
@@ -92,6 +92,40 @@ it("warnsThatFolderMocksAreReimported", async () => {
   expect(screen.getByText(/mappings\/orders\.json/)).toHaveTextContent(
     "Edits last until StackEmu restarts; export to keep them",
   );
+});
+
+it("deletingDoesNotRefetchTheGoneMock", async () => {
+  const reads: string[] = [];
+  let deleted = false;
+  server.use(
+    http.get(`${base}/orders-create`, () => {
+      reads.push(deleted ? "after" : "before");
+      return deleted
+        ? problemResponse(404, "not-found", "Mock orders-create does not exist")
+        : HttpResponse.json(wiremockFixtures.mapping("orders-create"));
+    }),
+    http.delete(`${base}/orders-create`, () => {
+      deleted = true;
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const { router } = renderWithProviders(<MockPage mock="orders-create" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete mock" }));
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/services/wiremock"));
+  expect(reads).not.toContain("after"); // no flash of "Mock not found" before leaving
+});
+
+it("theSavedNoticeGoesAwayOnTheNextEdit", async () => {
+  renderWithProviders(<MockPage mock="orders-create" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Saved")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Status"), { target: { value: "202" } });
+
+  await waitFor(() => expect(screen.queryByText("Saved")).not.toBeInTheDocument()); // query observers notify in a later tick
 });
 
 it("deleteConfirmsAndLeaves", async () => {

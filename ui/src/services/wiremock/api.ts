@@ -89,7 +89,11 @@ export const useDeleteMock = () => {
   return useMutation({
     mutationFn: (id: string) =>
       unwrap(api.DELETE("/api/v1/services/wiremock/mocks/{id}", { params: { path: { id } } })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: wiremockKeys.mocks }),
+    // only the list is refetched: asking for the gone mock would flash "not found" on its page before it leaves
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: wiremockKeys.mock(id), exact: true });
+      return queryClient.invalidateQueries({ queryKey: wiremockKeys.mocks, exact: true });
+    },
   });
 };
 
