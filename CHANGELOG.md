@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.3.0](https://github.com/ERF88/stackemu/compare/stackemu-v0.2.0...stackemu-v0.3.0) (2026-12-18)
+
+
+### Features
+
+* **core:** give provisioners the project directory ([2577a60](https://github.com/ERF88/stackemu/commit/2577a6018d108e9a5b6f72b3c8b2ecdfeea62506))
+* **ui:** edit WireMock mocks with a form and JSON ([168904b](https://github.com/ERF88/stackemu/commit/168904b31136e070a4b427dfd6fe111c2a11b5bc))
+* **ui:** open what a create dialog made, and name each create button after it ([882bf09](https://github.com/ERF88/stackemu/commit/882bf094b14eeeadeefc4929dd497ad690963b07))
+* **ui:** register WireMock in the rail with its mocks ([0baf083](https://github.com/ERF88/stackemu/commit/0baf08378120b83c0235d1ba379a90f4f744ab82))
+* **ui:** show the WireMock journal live with request details ([ac79081](https://github.com/ERF88/stackemu/commit/ac790812ebf840a93aa9fbfbcb74a5475347244f))
+* **ui:** start every error with its kind in the chosen language ([9454675](https://github.com/ERF88/stackemu/commit/9454675d9f90a548c629d5a990362041546c45f8))
+* **wiremock:** add the WireMock service module ([8d7d033](https://github.com/ERF88/stackemu/commit/8d7d033ea0620442852d868b5eaaa738cbf1879f))
+* **wiremock:** import the declared mappings folder ([5e92230](https://github.com/ERF88/stackemu/commit/5e92230a75116d8e19fdeb056c0b6af6bf4d6d4f))
+* **wiremock:** manage mocks and export them ([6f51859](https://github.com/ERF88/stackemu/commit/6f51859bc2413564c7987adb9c04fa1952693daf))
+* **wiremock:** stream the request journal live ([5ba161c](https://github.com/ERF88/stackemu/commit/5ba161cba47efef60b521afc5a996a094c9c85c1))
+
+
+### Bug Fixes
+
+* **app:** answer a malformed request body with an invalid-request problem ([dd81956](https://github.com/ERF88/stackemu/commit/dd81956071eac5b4462c04d13afd4db46eec0e17))
+* **app:** revalidate the UI page on every load and cache hashed assets for good ([4a282fc](https://github.com/ERF88/stackemu/commit/4a282fce03c3b3bfd1a08929650daa52a1aeb91f))
+* **ui:** explain why a mock cannot be saved ([40e1dde](https://github.com/ERF88/stackemu/commit/40e1ddee2b035e06c2e0bdb9de55c05e98286b3c))
+* **ui:** group connection details by service and name row actions ([b234b6b](https://github.com/ERF88/stackemu/commit/b234b6b15639f421a051b0c18214040f687d7ffa))
+* **ui:** leave an untouched mock body as it was ([2e2c1c1](https://github.com/ERF88/stackemu/commit/2e2c1c116e638c066d4ff707ee5cb4ba2c997fb0))
+* **ui:** plural purge text, live exchanges, safer publish headers, and binding feedback ([7b94533](https://github.com/ERF88/stackemu/commit/7b94533dc0898551a5545b0bd917d39b54c9e270))
+* **ui:** polish the WireMock request and mock pages ([d677e91](https://github.com/ERF88/stackemu/commit/d677e91ae2959f0eac6e44663a3bc325a09f75d5))
+* **ui:** start live-tail errors with their kind, and say when a purge has nothing to remove ([17b488d](https://github.com/ERF88/stackemu/commit/17b488dd2793f581ce6f8f5821cedfa420a7e5b5))
+* **wiremock:** keep late journal entries in the live stream ([5228dec](https://github.com/ERF88/stackemu/commit/5228dec5e75592a4ad8864b63580570d41f668ec))
+* **wiremock:** mark required fields in the mock contract ([56ed0e9](https://github.com/ERF88/stackemu/commit/56ed0e9387213567fe5252f932841e7535b6ebc7))
+* **wiremock:** publish the container's 8080 on host 8089, not the reverse ([68cb27e](https://github.com/ERF88/stackemu/commit/68cb27eeb98d5c2e7651bd634e0f6140bddd4801))
+* **wiremock:** refuse mapping folder files that symlink outside the project ([ffd72b8](https://github.com/ERF88/stackemu/commit/ffd72b8bccb4f4cfac0e681c5728313c4c2bb7e4))
+* **wiremock:** type mock bodies as free-form objects in the API contract ([353404f](https://github.com/ERF88/stackemu/commit/353404fc3422c2a78689d90c41eee1d586f71c00))
+
 ## [0.2.0](https://github.com/ERF88/stackemu/compare/stackemu-v0.1.0...stackemu-v0.2.0) (2026-12-15)
 
 
